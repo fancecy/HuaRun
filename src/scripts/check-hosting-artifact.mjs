@@ -31,11 +31,18 @@ try {
     readFileSync(new URL("../../vercel.json", import.meta.url), "utf8"),
   );
   assert.equal(vercel.outputDirectory, "src/dist/client");
-  assert.match(vercel.rewrites[0].source, /^\/api\/v1\//);
-  assert.match(vercel.rewrites[1].source, /^\/health\//);
+  const [apiRewrite, healthRewrite] = vercel.rewrites;
+  assert.deepEqual(apiRewrite, {
+    source: "/api/v1/([^/]+(?:/[^/]+)*)?",
+    destination: "/api/handler?__huarun_route=api/v1/$1",
+  });
+  assert.deepEqual(healthRewrite, {
+    source: "/health/([^/]+(?:/[^/]+)*)?",
+    destination: "/api/handler?__huarun_route=health/$1",
+  });
   assert.ok(vercel.functions["api/handler.mjs"].maxDuration > 30);
   const health = await inject(handler, {
-    url: "/api/handler?__huarun_route=health/live",
+    url: healthRewrite.destination.replace("$1", "live"),
   });
   assert.equal(health.statusCode, 200, health.body);
   assert.equal(health.json().data.status, "live");
@@ -44,6 +51,23 @@ try {
   const config = await inject(handler, { url: "/api/v1/config" });
   assert.equal(config.statusCode, 200, config.body);
   assert.equal(config.json().data.durable_execution, true);
+  const releaseUrl = apiRewrite.destination.replace("$1", "releases/active");
+  const release = await inject(handler, { url: releaseUrl });
+  assert.equal(release.statusCode, 409, release.body);
+  assert.equal(release.json().error.code, "NO_PUBLISHED_RELEASE");
+  assert.equal(release.headers["cache-control"], "no-store");
+  for (const query of ["route=releases%2Factive", "unexpected=true"]) {
+    const invalid = await inject(handler, { url: `${releaseUrl}&${query}` });
+    assert.equal(invalid.statusCode, 422, invalid.body);
+    assert.equal(invalid.json().error.code, "VALIDATION_ERROR");
+  }
+  const catalogue = await inject(handler, {
+    url:
+      apiRewrite.destination.replace("$1", "pathways") + "&module=hk&limit=1",
+  });
+  assert.equal(catalogue.statusCode, 200, catalogue.body);
+  assert.equal(catalogue.json().data.items.length, 1);
+  assert.equal(catalogue.json().data.items[0].module, "hk");
   const absent = await inject(handler, {
     url: "/api/handler?__huarun_route=api/v1/not-found",
   });

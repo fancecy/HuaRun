@@ -13,12 +13,12 @@
   },
   "rewrites": [
     {
-      "source": "/api/v1/:route*",
-      "destination": "/api/handler?__huarun_route=api/v1/:route*"
+      "source": "/api/v1/([^/]+(?:/[^/]+)*)?",
+      "destination": "/api/handler?__huarun_route=api/v1/$1"
     },
     {
-      "source": "/health/:route*",
-      "destination": "/api/handler?__huarun_route=health/:route*"
+      "source": "/health/([^/]+(?:/[^/]+)*)?",
+      "destination": "/api/handler?__huarun_route=health/$1"
     },
     { "source": "/assistant", "destination": "/assistant.html" },
     { "source": "/policy", "destination": "/policy.html" },
