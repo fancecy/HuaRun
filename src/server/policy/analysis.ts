@@ -11,7 +11,10 @@ import {
 import { canonicalJson } from "../rules/replay-fixtures.js";
 import { id, type Store } from "../storage/store.js";
 import type { RuleNamespace } from "../storage/rule-packages.js";
-import type { WorkflowQueue } from "../storage/workflow-queue.js";
+import type {
+  PublicBudgetReservation,
+  WorkflowQueue,
+} from "../storage/workflow-queue.js";
 import { evidenceAssertionVersion } from "./affirmative-evidence.js";
 import { sourceById, type PolicyIntake } from "./intake.js";
 import {
@@ -188,6 +191,7 @@ export class PolicyAnalysis {
     const token = id(),
       now = Date.now(),
       expires = now + timeout + 8000;
+    let publicBudgetReservation: PublicBudgetReservation | undefined;
     const queued = await this.store.transaction(async () => {
       const same = await this.prior(key, requestHash);
       if (same) return same;
@@ -218,11 +222,12 @@ export class PolicyAnalysis {
               this.config.maxTokens * this.config.outputPrice) /
             1e6;
           const pricing = `${this.config.pricingVersion}:${this.config.inputPrice}:${this.config.outputPrice}:${this.config.model}:${this.config.maxTokens}`;
-          await this.queue.reservePublic(
+          publicBudgetReservation = await this.queue.reservePublic(
             approved,
             reviewer.access_actor,
             pricing,
             estimate,
+            { phase: "policy_analysis", namespace: diff.namespace },
           );
         }
       }
@@ -257,6 +262,7 @@ export class PolicyAnalysis {
           phase: "policy_analysis",
           messages: messagesForModel,
           signal,
+          publicBudgetReservation,
         });
         if (signal.aborted) throw new AppError("LLM_TIMEOUT", 504);
         draft = readPolicyDraft(output, diff, after, rules);

@@ -1,6 +1,10 @@
 import { toolSchema } from "../../shared/schema.js";
 import { AppError } from "../../shared/types.js";
 import type { Config } from "../config.js";
+import {
+  consumePublicBudgetReservation,
+  type PublicBudgetReservation,
+} from "../storage/workflow-queue.js";
 import { mockUserAgentCompletion } from "./user-agent-mock.js";
 import { mockPolicyCompletion } from "./policy-mock.js";
 export type Message = {
@@ -28,6 +32,7 @@ export type ProviderRequest = {
   signal: AbortSignal;
   tools?: ToolDescriptor[];
   namedTool?: string;
+  publicBudgetReservation?: PublicBudgetReservation;
 };
 export type ProviderResult = {
   message: any;
@@ -177,7 +182,22 @@ export class DeepSeekProvider implements Provider {
   }
   async generate(r: ProviderRequest): Promise<ProviderResult> {
     const c = this.config;
-    if (!c.liveApproved || !c.apiKey)
+    let authorized = c.liveApproved && r.phase !== "policy_analysis";
+    if (r.publicBudgetReservation) {
+      const scope = consumePublicBudgetReservation(
+        r.publicBudgetReservation,
+        c.publicLive,
+      );
+      authorized = Boolean(
+        scope &&
+        scope.phase === r.phase &&
+        (scope.phase === "policy_analysis"
+          ? c.policyLiveEnabled &&
+            c.policyLiveNamespaces.includes(scope.namespace)
+          : c.dataMode === "published_only" && !c.replay),
+      );
+    }
+    if (!authorized || !c.apiKey)
       throw new AppError("PROVIDER_NOT_CONFIGURED", 503);
     const body: any = {
       model: c.model,

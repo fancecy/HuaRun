@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { DeepSeekProvider } from "../../server/llm/provider.js";
 import { loadConfig } from "../../server/config.js";
 import { Store } from "../../server/storage/store.js";
+import {
+  WorkflowQueue,
+  type PublicBudgetReservation,
+} from "../../server/storage/workflow-queue.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -94,6 +98,94 @@ test("gates do not read key before explicit approval; no live fallback and repla
   );
   assert.throws(() => loadConfig({ LLM_BASE_URL: "https://evil.example" }));
 });
+
+test("the provider consumes a reservation once and validates its phase and Policy namespace", async () => {
+  const dir = fs.mkdtempSync(
+    path.join(os.tmpdir(), "huarun-reserved-provider-"),
+  );
+  const store = await Store.open(dir);
+  try {
+    const now = Date.now();
+    const policy = {
+      id: "receipt-test",
+      amount: 1,
+      currency: "USD",
+      maxAttempts: 8,
+      ownerAttempts: 8,
+      opensAt: now - 100,
+      closesAt: now + 30_000,
+    };
+    const config = { ...fakeConfig(), liveApproved: false, publicLive: policy };
+    const queue = new WorkflowQueue(store);
+    const reserve = async (
+      scope: NonNullable<Parameters<WorkflowQueue["reservePublic"]>[4]>,
+    ) => {
+      const reservation = await store.transaction(() =>
+        queue.reservePublic(
+          policy,
+          "synthetic-owner",
+          "fixture-pricing",
+          0.01,
+          scope,
+        ),
+      );
+      assert.ok(reservation);
+      return reservation;
+    };
+    let calls = 0;
+    const provider = new DeepSeekProvider(config, async () => {
+      calls++;
+      return Response.json({
+        choices: [{ message: { content: "{}" }, finish_reason: "stop" }],
+      });
+    });
+    const generate = (
+      phase: "user_agent_match" | "tool_turn" | "policy_analysis",
+      publicBudgetReservation: PublicBudgetReservation,
+    ) =>
+      provider.generate({
+        phase,
+        publicBudgetReservation,
+        messages: [],
+        signal: AbortSignal.timeout(1000),
+      });
+    const rejection = { code: "PROVIDER_NOT_CONFIGURED" };
+    await assert.rejects(
+      generate("user_agent_match", {} as PublicBudgetReservation),
+      rejection,
+    );
+    const wrongPhase = await reserve({ phase: "user_agent_match" });
+    await assert.rejects(generate("tool_turn", wrongPhase), rejection);
+    await assert.rejects(generate("user_agent_match", wrongPhase), rejection);
+    await assert.rejects(
+      generate(
+        "policy_analysis",
+        await reserve({ phase: "policy_analysis", namespace: "demo" }),
+      ),
+      rejection,
+    );
+    config.policyLiveEnabled = true;
+    await assert.rejects(
+      generate(
+        "policy_analysis",
+        await reserve({ phase: "policy_analysis", namespace: "genuine" }),
+      ),
+      rejection,
+    );
+    assert.equal(calls, 0);
+    const accepted = await reserve({
+      phase: "policy_analysis",
+      namespace: "demo",
+    });
+    await generate("policy_analysis", accepted);
+    await assert.rejects(generate("policy_analysis", accepted), rejection);
+    assert.equal(calls, 1);
+  } finally {
+    store.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 for (const [status, code] of [
   [401, "PROVIDER_AUTH_ERROR"],
   [402, "PROVIDER_INSUFFICIENT_BALANCE"],

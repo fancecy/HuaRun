@@ -23,6 +23,7 @@ import { Store, id, hash, type Turn } from "../storage/store.js";
 import {
   WorkflowQueue,
   providerRequestHash,
+  type PublicBudgetReservation,
   type WorkflowClaim,
 } from "../storage/workflow-queue.js";
 const checkpointYield = Symbol("checkpointYield");
@@ -193,6 +194,7 @@ export class Orchestrator {
           if (e) failure = new AppError(e.code, 502, e.retryable, e.details);
         } else {
           if (claim && dispatched) throw checkpointYield;
+          let publicBudgetReservation: PublicBudgetReservation | undefined;
           const reserveModel = async () => {
             if (this.provider.kind !== "deepseek") return;
             const budgetAmount =
@@ -212,14 +214,27 @@ export class Orchestrator {
                 c.maxTokens * c.outputPrice) /
               1e6;
             if (c.publicLive && agent?.publicBudgetOwner) {
-              await this.durable.reservePublic(
+              if (
+                !claim ||
+                claim.input.kind !== "user_agent" ||
+                c.dataMode !== "published_only" ||
+                c.replay ||
+                phase === "tool_turn" ||
+                phase === "final_structured" ||
+                phase === "policy_analysis"
+              )
+                throw new AppError("USER_AGENT_LIVE_NOT_AUTHORIZED", 403);
+              publicBudgetReservation = await this.durable.reservePublic(
                 c.publicLive,
                 agent.publicBudgetOwner,
                 priceIdentity,
                 reserve,
+                { phase },
               );
               return;
             }
+            if (!c.liveApproved)
+              throw new AppError("PROVIDER_NOT_CONFIGURED", 503);
             const runId =
               agent?.liveBudget?.runId ??
               (agent ? "" : process.env.LIVE_SMOKE_RUN_ID || "");
@@ -273,6 +288,7 @@ export class Orchestrator {
               messages,
               signal: attempt.signal,
               ...(options ?? {}),
+              publicBudgetReservation,
             });
             if (attempt.signal.aborted) throw new AppError("LLM_TIMEOUT", 504);
           } catch (e) {

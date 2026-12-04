@@ -19,6 +19,7 @@ import {
   type MainOverlay,
 } from "../../server/adapters/main-overlay.js";
 import {
+  DeepSeekProvider,
   MockProvider,
   type ProviderRequest,
 } from "../../server/llm/provider.js";
@@ -1667,6 +1668,174 @@ test("Chinese scoped evidence rejects ambiguous currency and unsupported HK or S
     ]),
     "en",
   );
+});
+
+test("published public User Agent spends its reserved budget without needing local smoke flags", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "huarun-public-provider-fixture-"));
+  const now = Date.now();
+  const config = loadConfig({
+    APP_ENV: "test",
+    APP_ORIGIN: origin,
+    DATA_MODE: "published_only",
+    LLM_PROVIDER: "deepseek",
+    LLM_API_KEY: "synthetic-key-for-injected-transport-only",
+    LIVE_SMOKE_ENABLED: "false",
+    LIVE_API_USER_APPROVED: "false",
+    LIVE_INPUT_PRICE_PER_MILLION: "1",
+    LIVE_OUTPUT_PRICE_PER_MILLION: "1",
+    LIVE_PRICING_VERSION: "public-test-pricing",
+    DATABASE_URL: pathToFileURL(join(dir, "private.sqlite")).href,
+    DATABASE_NAMESPACE: "public-test-only",
+    REVIEWER_PASSWORD_VERIFIER: verify,
+    REVIEWER_SESSION_SIGNING_SECRET:
+      "synthetic-test-signing-secret-for-public-test",
+    PUBLIC_LIVE_ENABLED: "true",
+    PUBLIC_LIVE_BUDGET_ID: "public-test-budget",
+    PUBLIC_LIVE_BUDGET_AMOUNT: "1",
+    PUBLIC_LIVE_BUDGET_CURRENCY: "CNY",
+    PUBLIC_LIVE_WINDOW_START: new Date(now - 1000).toISOString(),
+    PUBLIC_LIVE_WINDOW_END: new Date(now + 60000).toISOString(),
+    PUBLIC_LIVE_MAX_ATTEMPTS: "5",
+    PUBLIC_LIVE_OWNER_MAX_ATTEMPTS: "3",
+  });
+  assert.equal(config.liveApproved, false);
+  let app: Instance | undefined;
+  t.after(async () => {
+    await app?.app.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const paidAttempts = () =>
+    app!.store.db
+      .prepare("SELECT attempts FROM live_budget WHERE id=?")
+      .get("public:public-test-budget");
+  const calls: string[] = [];
+  const provider = new DeepSeekProvider(config, async (url, init) => {
+    assert.equal(url, "https://api.deepseek.com/chat/completions");
+    const sent = JSON.parse(String(init?.body));
+    assert.equal(sent.publicBudgetReservation, undefined);
+    const name = sent.tool_choice?.function?.name;
+    calls.push(name ?? "final");
+    assert.equal((await paidAttempts())?.attempts, calls.length);
+    const instruction = JSON.parse(sent.messages.at(-1).content);
+    const payload =
+      name === "update_user_profile" ? { changes: [] } : instruction.scope;
+    return Response.json({
+      choices: [
+        {
+          finish_reason: name ? "tool_calls" : "stop",
+          message: name
+            ? {
+                role: "assistant",
+                tool_calls: [
+                  {
+                    id: `test-tool-${calls.length}`,
+                    type: "function",
+                    function: { name, arguments: JSON.stringify(payload) },
+                  },
+                ],
+              }
+            : {
+                role: "assistant",
+                content: JSON.stringify({
+                  run_id: instruction.run_id,
+                  highlight_pathway_ids: instruction.pathway_ids,
+                }),
+              },
+        },
+      ],
+    });
+  });
+  for (const phase of [
+    "user_agent_extract",
+    "tool_turn",
+    "policy_analysis",
+  ] as const)
+    await assert.rejects(
+      provider.generate({
+        phase,
+        messages: [],
+        signal: AbortSignal.timeout(1000),
+      }),
+      { code: "PROVIDER_NOT_CONFIGURED" },
+    );
+  assert.deepEqual(calls, []);
+  app = await createApp(config, provider);
+  await publishPrivateHongKongSwedenFixture(app);
+  const release = result(
+    await app.app.inject({ url: "/api/v1/releases/active" }),
+  );
+  const created = await app.app.inject({
+    method: "POST",
+    url: "/api/v1/sessions",
+    headers: { origin },
+    payload: { workflow: "user_agent" },
+  });
+  let owner = result(created, 201);
+  const headers = {
+    origin,
+    cookie: `${created.cookies[0].name}=${created.cookies[0].value}`,
+    "x-csrf-token": owner.csrf_token,
+  };
+  const base = "/api/v1/sessions/" + owner.session_id;
+  owner = result(
+    await app.app.inject({
+      method: "PATCH",
+      url: base + "/profile",
+      headers: { ...headers, "if-match": String(owner.revision) },
+      payload: {
+        profile: {
+          hkIncome: { state: "known", value: "over250" },
+          swedenSignedEmploymentAgreement: { state: "known", value: true },
+        },
+      },
+    }),
+  );
+  const run = async () => {
+    const accepted = result(
+      await app!.app.inject({
+        method: "POST",
+        url: base + "/turns",
+        headers: { ...headers, "idempotency-key": crypto.randomUUID() },
+        payload: {
+          message: "请比较香港和瑞典的工作路径。",
+          expected_profile_revision_id: owner.profile_revision_id,
+          scope: {
+            modules: ["hk", "main"],
+            pathway_ids: ["hk:ttps-a", "main:se-work"],
+          },
+        },
+      }),
+      202,
+    );
+    for (let n = 0; n < 8; n++) {
+      const step = await app!.app.inject({
+        method: "POST",
+        url: `${accepted.status_url}/advance`,
+        headers,
+        payload: {},
+      });
+      assert.ok([200, 202].includes(step.statusCode), step.body);
+      const current = result(
+        await app!.app.inject({ url: accepted.status_url, headers }),
+      );
+      if (!["queued", "running"].includes(current.state)) return current;
+    }
+    throw new Error("Public test turn did not finish");
+  };
+  const screened = await run();
+  assert.equal(screened.state, "succeeded", JSON.stringify(screened.error));
+  assert.equal(screened.result.provenance.release_hash, release.release_hash);
+  assert.deepEqual(
+    screened.result.results.map(({ pathway_id }: any) => pathway_id).sort(),
+    ["hk:ttps-a", "main:se-work"],
+  );
+  assert.deepEqual(calls, ["update_user_profile", "match_pathways", "final"]);
+
+  const exhausted = await run();
+  assert.equal(exhausted.state, "failed");
+  assert.equal(exhausted.error.code, "BUDGET_EXCEEDED");
+  assert.equal((await paidAttempts())?.attempts, 3);
+  assert.equal(calls.length, 3);
 });
 
 test("the Policy prompt supplies an exact response envelope and preserves strict evidence and date checks", async (t) => {

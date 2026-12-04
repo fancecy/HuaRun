@@ -1,6 +1,10 @@
 import { AppError, safeError } from "../../shared/types.js";
 import type { PublicLivePolicy } from "../config.js";
-import type { ProviderPhase, ProviderResult } from "../llm/provider.js";
+import type {
+  ProviderPhase,
+  ProviderResult,
+  UserAgentProviderPhase,
+} from "../llm/provider.js";
 import type { AgentInvoke } from "../agents/orchestrator.js";
 import type { TurnInput } from "../agents/user-agent-tools.js";
 import type { UserAgentLiveBudget } from "../agents/user-agent-live.js";
@@ -40,6 +44,34 @@ export type WorkflowClaim = {
   checkpoints: ModelCheckpoint[];
 };
 const leaseLost = () => new AppError("WORKFLOW_LEASE_LOST", 409, true);
+
+type PublicBudgetScope =
+  | { phase: UserAgentProviderPhase }
+  | { phase: "policy_analysis"; namespace: "genuine" | "demo" };
+declare const reservationBrand: unique symbol;
+export type PublicBudgetReservation = { readonly [reservationBrand]: true };
+const publicReservations = new WeakMap<
+  PublicBudgetReservation,
+  { policy: PublicLivePolicy; scope: PublicBudgetScope }
+>();
+
+export function consumePublicBudgetReservation(
+  reservation: PublicBudgetReservation,
+  policy: PublicLivePolicy | undefined,
+): PublicBudgetScope | undefined {
+  const entry = publicReservations.get(reservation);
+  if (!entry) return undefined;
+  publicReservations.delete(reservation);
+  const now = Date.now();
+  if (
+    !policy ||
+    entry.policy !== policy ||
+    now < policy.opensAt ||
+    now >= policy.closesAt
+  )
+    return undefined;
+  return entry.scope;
+}
 
 export class WorkflowQueue {
   constructor(private readonly store: Store) {}
@@ -263,6 +295,7 @@ export class WorkflowQueue {
     owner: string,
     pricingIdentity: string,
     reserve: number,
+    scope?: PublicBudgetScope,
   ) {
     const now = Date.now();
     if (now < policy.opensAt || now >= policy.closesAt)
@@ -290,6 +323,11 @@ export class WorkflowQueue {
       !(await this.store.reserve(key, policy.maxAttempts, reserve))
     )
       throw new AppError("BUDGET_EXCEEDED", 409);
+    if (scope) {
+      const reservation = Object.freeze({}) as PublicBudgetReservation;
+      publicReservations.set(reservation, { policy, scope: { ...scope } });
+      return reservation;
+    }
   }
 }
 
