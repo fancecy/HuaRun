@@ -33,6 +33,8 @@ import {
 } from "../../server/policy/fixtures.js";
 import { sourceById } from "../../server/policy/intake.js";
 import { provesOverlay } from "../../server/policy/semantic.js";
+import { conversationLanguage } from "../../server/agents/user-agent-language.js";
+import { validateChineseProfileEvidence } from "../../server/agents/user-agent-chinese-profile.js";
 const origin = "http://127.0.0.1:3100",
   prefix = "/api/v1/internal/policy",
   scenario = "/api/v1/course-demo";
@@ -1222,8 +1224,7 @@ test("the selected research export is reviewer-scoped, bounded and omits operati
   );
 });
 
-test("reviewed Sweden evaluates only an explicitly confirmed signed employment agreement for Sweden", async (t) => {
-  const { app } = await setup(t);
+async function publishPrivateHongKongSwedenFixture(app: Instance) {
   const reviewer = await login(app);
   const paths = ["hk:ttps-a", "main:se-work"] as const;
   const bindings = [];
@@ -1288,13 +1289,18 @@ test("reviewed Sweden evaluates only an explicitly confirmed signed employment a
       .status,
     "passed",
   );
-  result(
+  return result(
     await reviewer.post(
       approved.path + "/publish",
       approved.body,
       "sweden-fixture-local-publish",
     ),
   );
+}
+
+test("reviewed Sweden evaluates only an explicitly confirmed signed employment agreement for Sweden", async (t) => {
+  const { app } = await setup(t);
+  await publishPrivateHongKongSwedenFixture(app);
 
   const opened = await app.app.inject({
     method: "POST",
@@ -1360,6 +1366,307 @@ test("reviewed Sweden evaluates only an explicitly confirmed signed employment a
   ).results;
   assert.equal(unreviewed.condition_states[0].status, "met");
   assert.deepEqual(unreviewed.condition_states[0].fields, ["hasOffer"]);
+});
+
+test("Chinese turns retain exact evidence, switch real candidate questions, and screen both reviewed paths in a private test-only database", async (t) => {
+  const firstText = "🙂我28岁，想去香港工作。";
+  const switchText = "计划有变，我想去瑞典工作。";
+  const income = "我申请前一年的应税就业收入为260万港元";
+  const agreement = "我与雇主已共同签署在瑞典工作的劳动合同";
+  const finalText = `我考虑香港和瑞典。${income}。${agreement}。`;
+  const proposals = new Map<string, [string, string, unknown][]>([
+    [
+      firstText,
+      [
+        ["age", "28岁", 28],
+        ["destinationPreferences", "想去香港工作", ["中国香港"]],
+      ],
+    ],
+    [switchText, [["destinationPreferences", "想去瑞典工作", ["瑞典"]]]],
+    [
+      finalText,
+      [
+        ["destinationPreferences", "我考虑香港和瑞典", ["中国香港", "瑞典"]],
+        ["hkIncome", income, "over250"],
+        ["swedenSignedEmploymentAgreement", agreement, true],
+      ],
+    ],
+  ]);
+  const provider = new (class extends ControlledPolicyMock {
+    override async generate(request: ProviderRequest) {
+      const completion = await super.generate(request);
+      if (request.phase !== "user_agent_extract") return completion;
+      const text = request.messages.find(
+        (message) => message.role === "user",
+      )!.content!;
+      assert.deepEqual(
+        request.messages
+          .filter((message) => message.role === "user")
+          .map(({ content }) => content),
+        [text],
+      );
+      assert.match(
+        request.messages[0].content!,
+        /Hong Kong and HK map to 中国香港/,
+      );
+      const instruction = JSON.parse(request.messages.at(-1)?.content ?? "{}");
+      assert.equal(instruction.conversation_language, "zh");
+      const call = completion.message.tool_calls?.[0];
+      assert.ok(call);
+      call.function.arguments = JSON.stringify({
+        changes: (proposals.get(text) ?? []).map(([field, excerpt, value]) => {
+          const start = text.indexOf(excerpt);
+          assert.ok(start >= 0);
+          return {
+            field,
+            proposed: { state: "known", value },
+            reason: "normalized",
+            span: { start, end: start + excerpt.length, text: excerpt },
+          };
+        }),
+      });
+      return completion;
+    }
+  })();
+  const { app } = await setup(t, provider);
+  await publishPrivateHongKongSwedenFixture(app);
+  const published = result(
+    await app.app.inject({ url: "/api/v1/releases/active" }),
+  );
+  const created = await app.app.inject({
+    method: "POST",
+    url: "/api/v1/sessions",
+    headers: { origin },
+    payload: { workflow: "user_agent" },
+  });
+  let owner = result(created, 201);
+  const headers = {
+    origin,
+    cookie: `${created.cookies[0].name}=${created.cookies[0].value}`,
+    "x-csrf-token": owner.csrf_token,
+  };
+  const base = "/api/v1/sessions/" + owner.session_id;
+  const refresh = async () =>
+    (owner = result(await app.app.inject({ url: base, headers })));
+  const turn = async (input: object) => {
+    const accepted = result(
+      await app.app.inject({
+        method: "POST",
+        url: base + "/turns",
+        headers: { ...headers, "idempotency-key": crypto.randomUUID() },
+        payload: {
+          expected_profile_revision_id: owner.profile_revision_id,
+          ...input,
+        },
+      }),
+      202,
+    );
+    for (let attempt = 0; attempt < 300; attempt++) {
+      const completed = result(
+        await app.app.inject({ url: accepted.status_url, headers }),
+      );
+      if (completed.state === "succeeded") return completed;
+      assert.ok(
+        ["queued", "running"].includes(completed.state),
+        JSON.stringify(completed.error),
+      );
+      await sleep(10);
+    }
+    throw new Error("Synthetic turn did not finish");
+  };
+  const confirm = async (pending: any) => {
+    owner = result(
+      await app.app.inject({
+        method: "POST",
+        url: `${base}/profile/candidates/${pending.patch_id}/resolve`,
+        headers: { ...headers, "if-match": String(owner.revision) },
+        payload: {
+          decisions: pending.candidates.map(({ candidate_id }: any) => ({
+            candidate_id,
+            action: "accept",
+          })),
+        },
+      }),
+    );
+  };
+
+  const first = await turn({ message: firstText });
+  assert.equal(first.result.kind, "needs_confirmation");
+  assert.equal((await refresh()).profile.age, undefined);
+  assert.deepEqual(first.result.pending_patch.candidates[0].span, {
+    start: 3,
+    end: 6,
+    text: "28岁",
+  });
+  await confirm(first.result.pending_patch);
+  assert.equal(owner.profile.age.value, 28);
+  assert.deepEqual(owner.profile.destinationPreferences.value, ["中国香港"]);
+  const hk = await turn({ action: "continue" });
+  assert.deepEqual(
+    hk.result.questions.map(({ field }: any) => field),
+    ["hkIncome"],
+  );
+  assert.match(
+    hk.result.questions[0].question,
+    /香港高才通 A 类前一年的应税就业或经营收入/,
+  );
+
+  const numeric = await turn({ message: "2600000" });
+  assert.equal(numeric.result.kind, "insufficient_information");
+  assert.match(numeric.result.display_message, /所选路径/);
+  assert.equal((await refresh()).profile.hkIncome, undefined);
+  assert.equal(owner.conversation.questions.length, 1);
+
+  const switched = await turn({ message: switchText });
+  assert.equal(switched.result.pending_patch.candidates[0].conflict, true);
+  assert.deepEqual((await refresh()).profile.destinationPreferences.value, [
+    "中国香港",
+  ]);
+  await confirm(switched.result.pending_patch);
+  const se = await turn({ action: "continue" });
+  assert.deepEqual(
+    se.result.questions.map(({ field }: any) => field),
+    ["swedenSignedEmploymentAgreement"],
+  );
+  assert.match(
+    se.result.questions[0].question,
+    /您和雇主是否都已签署在瑞典工作的雇佣合同/,
+  );
+
+  owner = result(
+    await app.app.inject({
+      method: "PATCH",
+      url: base + "/profile",
+      headers: { ...headers, "if-match": String(owner.revision) },
+      payload: {
+        profile: { swedenSignedEmploymentAgreement: { state: "declined" } },
+      },
+    }),
+  );
+  const declined = await turn({ action: "continue" });
+  assert.equal(declined.result.kind, "insufficient_information");
+  assert.equal((await refresh()).conversation.questions.length, 2);
+
+  const qualified = await turn({ message: finalText });
+  assert.equal(
+    (await refresh()).profile.swedenSignedEmploymentAgreement.state,
+    "declined",
+  );
+  await confirm(qualified.result.pending_patch);
+  const screened = await turn({ action: "continue" });
+  assert.equal(screened.result.provenance.release_id, published.release_id);
+  assert.equal(screened.result.provenance.release_hash, published.release_hash);
+  assert.deepEqual(
+    screened.result.results.map(({ pathway_id }: any) => pathway_id).sort(),
+    ["hk:ttps-a", "main:se-work"],
+  );
+  for (const row of screened.result.results) {
+    assert.ok(row.condition_states.some(({ status }: any) => status === "met"));
+    assert.ok(
+      row.source_references.some(({ url }: any) => url?.startsWith("https://")),
+    );
+  }
+  const compared = result(
+    await app.app.inject({
+      method: "POST",
+      url: base + "/comparisons",
+      headers: {
+        ...headers,
+        "if-match": String(owner.revision),
+        "idempotency-key": crypto.randomUUID(),
+      },
+      payload: {
+        profile_revision_id: owner.profile_revision_id,
+        source_turn_ids: [screened.turn_id],
+        pathway_ids: ["hk:ttps-a", "main:se-work"],
+      },
+    }),
+    201,
+  );
+  assert.equal(compared.provenance.release_hash, published.release_hash);
+  assert.equal(compared.columns.length, 2);
+});
+
+test("Chinese scoped evidence rejects ambiguous currency and unsupported HK or Sweden assertions", () => {
+  const check = (field: string, value: unknown, text: string) =>
+    validateChineseProfileEvidence(text, [
+      {
+        field,
+        proposed: { state: "known", value },
+        span: { start: 0, end: text.length, text },
+      },
+    ]);
+  check("hkIncome", "over250", "我申請前一年的應課稅就業收入是250萬港幣");
+  check("hkIncome", "over250", "申请前一年的受雇应课税收入合计260万港元");
+  check(
+    "swedenSignedEmploymentAgreement",
+    false,
+    "我和雇主双方尚未签署在瑞典工作的劳动合同",
+  );
+  check(
+    "funds",
+    {
+      currency: "EUR",
+      amount: { min: 20_000, max: 30_000 },
+      period: "available",
+    },
+    "我可动用的资金是2万至3万欧元",
+  );
+  for (const text of [
+    "我有260万港元储蓄",
+    "申请前一年我有260万港元投资收入",
+    "我在申请前一年的月薪是260万港元",
+    "去年我的应税就业收入是260万港元",
+    "申请前一年的应税就业收入为260万元",
+    "申请前一年的应税就业收入是240万港元",
+  ]) {
+    assert.throws(() => check("hkIncome", "over250", text), {
+      code: "VALIDATION_ERROR",
+    });
+  }
+  for (const text of [
+    "我拿到瑞典的工作录用通知",
+    "瑞典雇主给了我 offer，但我和雇主还没签合同",
+    "我和雇主只有我签了在瑞典工作的合同",
+    "德国的雇主和我已共同签署在德国工作的合同",
+    "我和雇主可能都已签署在瑞典工作的合同",
+    "我与雇主在瑞典共同签署了德国工作合同",
+    "我和雇主双方尚未签署在瑞典工作的劳动合同",
+  ]) {
+    assert.throws(() => check("swedenSignedEmploymentAgreement", true, text), {
+      code: "VALIDATION_ERROR",
+    });
+  }
+  assert.throws(
+    () =>
+      check(
+        "funds",
+        { currency: "USD", amount: 30_000, period: "available" },
+        "我的资金大约是3万元",
+      ),
+    { code: "VALIDATION_ERROR" },
+  );
+  const user = (text: string) => ({ role: "user", text });
+  assert.equal(
+    conversationLanguage([user("Please reply in Chinese."), user("123")]),
+    "zh",
+  );
+  assert.equal(
+    conversationLanguage([
+      user("想去香港工作"),
+      user("Please reply in English."),
+      user("123"),
+    ]),
+    "en",
+  );
+  assert.equal(
+    conversationLanguage([
+      user("I want to work in Sweden."),
+      { role: "assistant", text: "请用中文回答" },
+      user("123"),
+    ]),
+    "en",
+  );
 });
 
 test("the Policy prompt supplies an exact response envelope and preserves strict evidence and date checks", async (t) => {

@@ -30,6 +30,12 @@ import {
   userAgentPromptVersion,
 } from "./prompts/user-agent.js";
 import {
+  chineseQuestionLabels,
+  conversationLanguage,
+  type ConversationLanguage,
+} from "./user-agent-language.js";
+import { validateChineseProfileEvidence } from "./user-agent-chinese-profile.js";
+import {
   evidenceToolFor,
   readToolCall,
   readJsonOutput,
@@ -122,12 +128,13 @@ function scopeFor(
       modules: ["main", "student", "hk"],
       filters: { destinations: destinations.value },
     };
-  return prior?.scope ?? { modules: ["main", "student", "hk"] };
+  return { modules: ["main", "student", "hk"] };
 }
 
 function candidatesFor(
   screening: Requirements,
   snapshot: Snapshot,
+  language: ConversationLanguage,
 ): CandidateQuestion[] {
   const best = new Map<
     UserAgentFieldId,
@@ -166,15 +173,19 @@ function candidatesFor(
   }
   return [...best]
     .map(([field, { priority, ruleIds }]): CandidateQuestion => {
-      const label = questionLabels[field]!;
+      const english = questionLabels[field]!;
+      const chinese = chineseQuestionLabels[field];
       return {
         field,
         priority: priority === 2 && ruleIds.size === 1 ? 3 : priority,
         rule_ids: [...ruleIds].sort().slice(0, 5),
-        options: [
-          `Could you indicate ${label}?`,
-          `What can you confirm about ${label}?`,
-        ],
+        options:
+          language === "zh" && chinese
+            ? [`请问，${chinese}？`, `您能否补充这项信息：${chinese}？`]
+            : [
+                `Could you indicate ${english}?`,
+                `What can you confirm about ${english}?`,
+              ],
       };
     })
     .sort(
@@ -234,6 +245,11 @@ export class UserAgentWorkflow {
     const { turn, context } = input;
     const ownerSession = (await this.store.session(context.sessionId))!;
     let snapshot = await this.sessions.view(ownerSession);
+    const language = conversationLanguage(snapshot.conversation.messages);
+    const confirmation =
+      language === "zh"
+        ? "请先确认建议更新的资料，再继续规划。"
+        : "Review the suggested profile changes before continuing.";
     const profile = await this.sessions.screeningProfile(context);
     let previous;
     for (const run of snapshot.runs.toReversed()) {
@@ -268,9 +284,16 @@ export class UserAgentWorkflow {
       selection_scope_explicit: Boolean(input.scope || prior?.explicit),
       data_mode: this.config.dataMode,
     };
-    const questionsPreviouslyAsked = snapshot.conversation.questions
-      .filter((q) => q.profile_revision_id === turn.profileId)
-      .map(({ field }) => field);
+    const questionsPreviouslyAsked =
+      prior && canonicalJson(prior.scope) === canonicalJson(scope)
+        ? snapshot.conversation.questions
+            .filter(
+              (q) =>
+                q.profile_revision_id === turn.profileId &&
+                (!profile[q.field] || profile[q.field]?.state === "unknown"),
+            )
+            .map(({ field }) => field)
+        : [];
     const askTool = async (
       phase: UserAgentProviderPhase,
       permitted: readonly UserAgentTool[],
@@ -406,11 +429,13 @@ export class UserAgentWorkflow {
           instruction:
             "Extract planning facts from the exact current user message. Use an empty changes array if there is nothing grounded to suggest. Confirmed fields are not changed here.",
           previously_asked_fields: questionsPreviouslyAsked,
+          conversation_language: language,
           field_value_schemas: userAgentValueSchemas,
         },
         async (_name, args) => {
           if (args.changes.length) {
             try {
+              validateChineseProfileEvidence(input.message, args.changes);
               pending = await this.sessions.proposePatch(context, args.changes);
             } catch (error) {
               if (
@@ -437,8 +462,7 @@ export class UserAgentWorkflow {
           kind: "needs_confirmation",
           pending_patch: pending,
           results: [],
-          display_message:
-            "Review the suggested profile changes before continuing.",
+          display_message: confirmation,
         };
       }
     } else if (
@@ -450,8 +474,7 @@ export class UserAgentWorkflow {
         kind: "needs_confirmation",
         pending_patch: snapshot.pending_patch,
         results: [],
-        display_message:
-          "Review the suggested profile changes before continuing.",
+        display_message: confirmation,
       };
     }
 
@@ -464,7 +487,7 @@ export class UserAgentWorkflow {
     );
     rulesContext = binding;
     const preflight = await this.rules.profileRequirements(binding, scope);
-    const candidates = candidatesFor(preflight, snapshot);
+    const candidates = candidatesFor(preflight, snapshot, language);
     if (input.action !== "show_conditional_results" && candidates.length) {
       const proposed = candidates.slice(0, 2);
       await askTool(
@@ -481,7 +504,11 @@ export class UserAgentWorkflow {
             binding,
             scope,
           );
-          const selected = candidatesFor(requirements, snapshot).slice(0, 2);
+          const selected = candidatesFor(
+            requirements,
+            snapshot,
+            language,
+          ).slice(0, 2);
           return {
             field_ids: selected.map((q) => q.field),
             questions: selected.map(({ field, priority, rule_ids }) => ({
@@ -528,7 +555,7 @@ export class UserAgentWorkflow {
       }));
       await requireCurrentRules();
       await record(
-        questions.map((q) => q.question).join(" "),
+        questions.map((q) => q.question).join(language === "zh" ? "" : " "),
         true,
         questions.map(({ field, question }) => ({ field, question })),
       );
@@ -618,14 +645,24 @@ export class UserAgentWorkflow {
         : input.action === "show_conditional_results" || conditional
           ? "conditional_results"
           : "results";
-    const display = {
-      no_match: "No pathways remain after the selected filters.",
-      insufficient_information:
-        "The selected paths need more confirmed information before their conditions can be evaluated.",
-      conditional_results:
-        "Review the potential paths and their unresolved conditions.",
-      results: "Review the paths and their modeled conditions.",
-    }[kind];
+    const display = (
+      language === "zh"
+        ? {
+            no_match: "当前筛选条件下没有剩余路径。",
+            insufficient_information:
+              "所选路径需要更多已确认的信息，才能核对相关条件。",
+            conditional_results: "您可以查看可能适用的路径和仍待确认的条件。",
+            results: "您可以查看筛选出的路径和已建模的条件。",
+          }
+        : {
+            no_match: "No pathways remain after the selected filters.",
+            insufficient_information:
+              "The selected paths need more confirmed information before their conditions can be evaluated.",
+            conditional_results:
+              "Review the potential paths and their unresolved conditions.",
+            results: "Review the paths and their modeled conditions.",
+          }
+    )[kind];
     await record(
       display,
       kind === "insufficient_information" || kind === "conditional_results",
