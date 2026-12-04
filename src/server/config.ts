@@ -91,7 +91,13 @@ export function loadConfig(
     env.LIVE_SMOKE_ENABLED === "true" && env.LIVE_API_USER_APPROVED === "true";
   if (cloud && appEnv !== "production")
     throw new AppError("PROVIDER_NOT_CONFIGURED", 503);
-  const rawDatabase = env.DATABASE_URL;
+  const explicitDatabase = Boolean(env.DATABASE_URL || env.DATABASE_AUTH_TOKEN);
+  const rawDatabase = explicitDatabase
+    ? env.DATABASE_URL
+    : env.TURSO_DATABASE_URL;
+  const databaseAuthToken = explicitDatabase
+    ? env.DATABASE_AUTH_TOKEN
+    : env.TURSO_AUTH_TOKEN;
   const namespace = env.DATABASE_NAMESPACE;
   let database: Config["database"];
   if (rawDatabase) {
@@ -108,19 +114,19 @@ export function loadConfig(
         target.hash ||
         !namespace ||
         !/^[a-z][a-z0-9-]{2,62}$/.test(namespace) ||
-        (remote && !env.DATABASE_AUTH_TOKEN)
+        (remote && !databaseAuthToken)
       )
         throw new Error("database");
       database = {
         url: rawDatabase,
-        authToken: env.DATABASE_AUTH_TOKEN,
+        authToken: databaseAuthToken,
         namespace,
       };
     } catch {
       throw new AppError("DATABASE_NOT_CONFIGURED", 503);
     }
   }
-  if ((cloud || appEnv === "production") && !database)
+  if ((cloud || appEnv === "production" || databaseAuthToken) && !database)
     throw new AppError("DATABASE_NOT_CONFIGURED", 503);
   if (
     cloud &&

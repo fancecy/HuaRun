@@ -519,6 +519,53 @@ test("cloud configuration refuses local files, wrong database namespace and non-
   );
 });
 
+const marketplaceEnv = {
+  VERCEL: "1",
+  VERCEL_ENV: "preview",
+  APP_ENV: "production",
+  APP_ORIGIN: "https://preview.example.test",
+  LLM_PROVIDER: "mock",
+  DATABASE_NAMESPACE: "preview-course",
+  TURSO_DATABASE_URL: "libsql://marketplace.example.test",
+  TURSO_AUTH_TOKEN: "synthetic-marketplace-token",
+};
+
+test("cloud configuration accepts the Turso Marketplace pair on its own", () => {
+  assert.deepEqual(loadConfig(marketplaceEnv).database, {
+    url: marketplaceEnv.TURSO_DATABASE_URL,
+    authToken: marketplaceEnv.TURSO_AUTH_TOKEN,
+    namespace: marketplaceEnv.DATABASE_NAMESPACE,
+  });
+});
+
+test("explicit database credentials take priority as a pair", () => {
+  const explicit = {
+    DATABASE_URL: "https://explicit-db.example.test",
+    DATABASE_AUTH_TOKEN: "synthetic-explicit-token",
+  };
+  assert.deepEqual(loadConfig({ ...marketplaceEnv, ...explicit }).database, {
+    url: explicit.DATABASE_URL,
+    authToken: explicit.DATABASE_AUTH_TOKEN,
+    namespace: marketplaceEnv.DATABASE_NAMESPACE,
+  });
+});
+
+test("Preview fails closed on mixed or incomplete pairs and applies the same hosted checks to Marketplace credentials", () => {
+  for (const change of [
+    { DATABASE_URL: "libsql://explicit-db.example.test" },
+    { DATABASE_AUTH_TOKEN: "synthetic-explicit-token" },
+    { TURSO_DATABASE_URL: "" },
+    { TURSO_AUTH_TOKEN: "" },
+    { TURSO_DATABASE_URL: "http://marketplace.example.test" },
+    { TURSO_DATABASE_URL: "file:/tmp/disallowed.db" },
+    { DATABASE_NAMESPACE: "production-course" },
+  ]) {
+    assert.throws(() => loadConfig({ ...marketplaceEnv, ...change }), {
+      code: "DATABASE_NOT_CONFIGURED",
+    });
+  }
+});
+
 async function openProcess(t: TestContext) {
   const fixture = fileURLToPath(
     new URL("../fixtures/hosting-process.ts", import.meta.url),

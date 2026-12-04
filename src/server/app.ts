@@ -3,7 +3,6 @@ import { installPolicyRoutes } from "./policy/routes.js";
 import { versions } from "./provenance.js";
 import Fastify from "fastify";
 import cookie from "@fastify/cookie";
-import staticFiles from "@fastify/static";
 import fs from "node:fs";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
@@ -895,6 +894,7 @@ export async function createApp(
     options.serveStatic !== false &&
     fs.existsSync(path.join(staticRoot, "index.html"))
   ) {
+    const { default: staticFiles } = await import("@fastify/static");
     await app.register(staticFiles, { root: staticRoot, prefix: "/" });
     for (const page of ["assistant", "policy", "course-demo", "credits"])
       for (const route of ["/" + page, "/" + page + "/"])

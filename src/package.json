@@ -9,7 +9,7 @@
   "scripts": {
     "prepare:upstream": "node scripts/prepare-upstream.mjs",
     "verify:baseline": "node scripts/verify-baseline.mjs",
-    "test:hosting-artifact": "node scripts/check-hosting-artifact.mjs",
+    "test:hosting-artifact": "node --no-experimental-require-module scripts/check-hosted-runtime.mjs && node scripts/check-hosting-artifact.mjs",
     "predev": "npm run prepare:upstream",
     "dev": "node scripts/dev.mjs",
     "dev:server": "node --watch --import tsx server/index.ts",
