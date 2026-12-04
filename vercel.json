@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm --prefix src ci",
+  "buildCommand": "npm --prefix src run build",
+  "outputDirectory": "src/dist/client",
+  "functions": {
+    "api/handler.mjs": {
+      "maxDuration": 50,
+      "includeFiles": "src/dist/server/**",
+      "excludeFiles": "{baselines/**,src/.runtime/**,src/tests/**}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/v1/:route*",
+      "destination": "/api/handler?__huarun_route=api/v1/:route*"
+    },
+    {
+      "source": "/health/:route*",
+      "destination": "/api/handler?__huarun_route=health/:route*"
+    },
+    { "source": "/assistant", "destination": "/assistant.html" },
+    { "source": "/policy", "destination": "/policy.html" },
+    { "source": "/course-demo", "destination": "/course-demo.html" },
+    { "source": "/credits", "destination": "/credits.html" }
+  ]
+}

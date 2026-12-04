@@ -1,0 +1,53 @@
+# Credentials and local environment
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+.aws/
+.secrets/
+
+# Real user data must be stored outside tracked source
+data/private/
+data/raw/
+src/data/private/
+src/data/raw/
+
+# Dependency and language caches; refine after the stack is confirmed
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pnpm-store/
+.npm/
+
+# Generated builds, local tests and temporary output
+dist/
+build/
+.next/
+coverage/
+.coverage
+htmlcov/
+playwright-report/
+test-results/
+*.log
+tmp/
+temp/
+.cache/
+.worktrees/
+
+# Editor and operating-system files
+.DS_Store
+.idea/
+.vscode/
+~$*.docx
+*.swp

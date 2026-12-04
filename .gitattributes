@@ -1,0 +1,8 @@
+* text=auto
+*.md text eol=lf
+*.toml text eol=lf
+*.docx binary
+*.pdf binary
+# Preserve the original license bytes, including upstream trailing whitespace.
+src/client/public/licenses/cormorant-garamond-ofl.txt -whitespace
+src/client/public/licenses/krona-one-ofl.txt -whitespace

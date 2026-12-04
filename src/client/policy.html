@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-workspace-mode="reviewer">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Review and publish versioned policy evidence in HuaRun."
+    />
+    <link rel="stylesheet" href="/workspace-nav.css" />
+    <title>Policy Review · HuaRun</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#policy-main">Skip to policy review</a>
+    <!-- workspace-navigation policy -->
+    <main class="wrap policy-main" id="policy-main" tabindex="-1">
+      <div class="page-heading"><h1>Policy review</h1></div>
+      <p class="notice" id="policy-notice" role="status" hidden></p>
+      <section
+        id="sign-in"
+        class="panel policy-login"
+        aria-labelledby="sign-in-title"
+        hidden
+      >
+        <h2 id="sign-in-title">Reviewer sign in</h2>
+        <form id="login">
+          <label for="password">Reviewer passphrase</label>
+          <input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            maxlength="200"
+          />
+          <button class="button primary" type="submit">Sign in</button>
+        </form>
+      </section>
+      <div id="reviewer" hidden>
+        <div class="policy-toolbar">
+          <nav class="section-links" aria-label="Policy sections">
+            <a href="#sources">Sources</a>
+            <a href="#changes">Changes</a>
+            <a href="#history">Versions</a>
+            <a href="#research">Research export</a>
+          </nav>
+          <button class="button secondary small" type="button" id="logout">
+            Sign out
+          </button>
+        </div>
+        <section
+          class="panel policy-section"
+          id="sources"
+          aria-labelledby="sources-title"
+        >
+          <h2 id="sources-title">Official sources</h2>
+          <p>
+            Register exact source and rule mappings before capturing evidence.
+            Restricted or dynamically rendered pages may require a traceable
+            manual import.
+          </p>
+          <div id="source-list"></div>
+          <div id="initial-review"></div>
+        </section>
+        <section
+          class="panel policy-section"
+          id="changes"
+          aria-labelledby="changes-title"
+        >
+          <h2 id="changes-title">Changes and proposals</h2>
+          <label for="namespace">Review scope</label>
+          <select id="namespace">
+            <option value="genuine">Genuine policy</option>
+            <option value="demo">Synthetic course scenario</option>
+          </select>
+          <div id="review-list"></div>
+          <section
+            id="review-content"
+            tabindex="-1"
+            aria-label="Selected policy item"
+          ></section>
+        </section>
+        <section
+          class="panel policy-section"
+          id="history"
+          aria-labelledby="history-title"
+        >
+          <h2 id="history-title">Rule versions</h2>
+          <div id="release-list"></div>
+        </section>
+        <section
+          class="panel policy-section"
+          id="research"
+          aria-labelledby="research-title"
+        >
+          <h2 id="research-title">Research export</h2>
+          <p>
+            Select anonymous tasks or policy proposals to download their
+            recorded activity as JSON.
+          </p>
+          <button class="button secondary" id="load-research" type="button">
+            Load export selections
+          </button>
+          <div id="research-form"></div>
+        </section>
+      </div>
+    </main>
+    <dialog id="confirm-dialog" class="drawer" aria-labelledby="confirm-title">
+      <div class="drawer-inner">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-text"></p>
+        <form method="dialog" class="policy-actions">
+          <button class="button secondary" value="cancel">Cancel</button>
+          <button
+            class="button primary"
+            value="confirm"
+            id="confirm-action"
+          ></button>
+        </form>
+      </div>
+    </dialog>
+    <script type="module" src="/policy.ts"></script>
+  </body>
+</html>

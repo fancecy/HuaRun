@@ -1,0 +1,182 @@
+{
+  "repository": "https://github.com/RadishXN/run-abroad",
+  "commit": "29ce96e5cbf0f702e697bf7381fd7d3244fd7194",
+  "tree": "9210179406c95486b047523ec0a3d3f94519fc99",
+  "captured_at": "2026-12-03T15:21:58.845633+08:00",
+  "upstream_commit_time": "2026-10-30T22:25:24+08:00",
+  "ref_at_capture": "refs/heads/main",
+  "source_files": 24,
+  "source_archive_sha256": "88d33b162464c2884ccdfd511f62ee8f7ec8c3705a0d9b5068634c045582db35",
+  "git_bundle_sha256": "96dc5500b6f14a069fd15ed380c0c243fe11fa48228db3367beaf8f9e1fec673",
+  "files": [
+    {
+      "path": ".github/workflows/pages.yml",
+      "mode": "100644",
+      "git_blob": "f4e5e6e7c3db4970f3ed5d2f60695afe5dce9034",
+      "sha256": "bfa6547dce471b38e007a75a601050562683640551f24b5ac028c186ff7c6dfd",
+      "bytes": 568
+    },
+    {
+      "path": ".gitignore",
+      "mode": "100644",
+      "git_blob": "bc20d7b65a97e702cf8bcb5605f3d099c0cd7e0e",
+      "sha256": "116d843a680e4167f3a2567392affac3187a76f82f8431a8760dccad5cbd0720",
+      "bytes": 46
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "mode": "100644",
+      "git_blob": "9242f8bcd7abe41543cec756a6883e2fabbdae4e",
+      "sha256": "c7c765e5e1529523a8ffa80167715290f285952ea873158aa94ca7592d542a67",
+      "bytes": 4659
+    },
+    {
+      "path": "LICENSE",
+      "mode": "100644",
+      "git_blob": "2b8c042578fdc5a354804dc236a86746ea6b1c63",
+      "sha256": "5eb02e456268b302769e1c126583ea4ad2b422de0bf8f439f818e06e89fb6143",
+      "bytes": 1080
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "git_blob": "253066b58f6f6284e9e5f21a836d604b183c8147",
+      "sha256": "d21fbb7041e75b429900f8bf4fda42f4b2f82b599c4bf719a5f6a47c6536a0f8",
+      "bytes": 24369
+    },
+    {
+      "path": "css/style.css",
+      "mode": "100644",
+      "git_blob": "9d1c1f6f7e718c37be272f4a43f062095b4d10d9",
+      "sha256": "bf4bb68903eb688dab69da9f200e984403ad66cfc0d293a9c199bd8043f5fda9",
+      "bytes": 45159
+    },
+    {
+      "path": "hk.html",
+      "mode": "100644",
+      "git_blob": "94be41f06a7c6f79ff35c184736d286d2e7fa852",
+      "sha256": "e25b56c30aacc8c12ec34f99101c8850447116b18d937c5f168c95336d963f50",
+      "bytes": 7120
+    },
+    {
+      "path": "index.html",
+      "mode": "100644",
+      "git_blob": "ea5c6aa974cd5d14eaa1c5c04fee3678693beb3c",
+      "sha256": "25f77a6ccdc4a8b131c5aa34e5ecb89d18d6af8790d21dc0f498207533c80edf",
+      "bytes": 7040
+    },
+    {
+      "path": "js/app.js",
+      "mode": "100644",
+      "git_blob": "f183f60f8bc662f44bb3fa42d16e3a2e433441df",
+      "sha256": "1ae07d27ce8b171b68220dc88c330f2d7605fdabaa2e158b1a65a361226bbee3",
+      "bytes": 27889
+    },
+    {
+      "path": "js/data.js",
+      "mode": "100644",
+      "git_blob": "c79f39282a33f4e89762008904b310db2cacf49c",
+      "sha256": "ec39ea69ba66814c8ea977be0a130157abc57b2c8b9d4767308ba87e8c5596c4",
+      "bytes": 167047
+    },
+    {
+      "path": "js/detail.js",
+      "mode": "100644",
+      "git_blob": "9fd300808031e951e0d36f02ccf60f1dd6b41d7f",
+      "sha256": "6472381a8000b996fcfcd234fe23cdcfffd0b9409ba62911121b168c7ef8ef08",
+      "bytes": 6121
+    },
+    {
+      "path": "js/engine.js",
+      "mode": "100644",
+      "git_blob": "29ec9fe8b209a64b7ed0ce9091087516f0f3e605",
+      "sha256": "0a128b38f2ce4593d8c42d73ad55e5bd6ed35aaedd81100709e14e7d56fc88fc",
+      "bytes": 20421
+    },
+    {
+      "path": "js/hk-data.js",
+      "mode": "100644",
+      "git_blob": "90f5574dc5b4c8e746a4ebd09ab394dd6fa8cee6",
+      "sha256": "fdb8013005223f9c53484b0652cc57f280825ff9e4ff680dc6ecfa356854575a",
+      "bytes": 7507
+    },
+    {
+      "path": "js/hk.js",
+      "mode": "100644",
+      "git_blob": "f9f58eb4b548c0df30bd35671734a8eeba044357",
+      "sha256": "8a429d5634b6539136718d2f9be8b24eb6bf63c4186b8561803edfd48b85ca94",
+      "bytes": 10570
+    },
+    {
+      "path": "js/nomad.js",
+      "mode": "100644",
+      "git_blob": "60dde5f6367c76afb4fe15a307ac4d7d56448fba",
+      "sha256": "cf1a3d360b02cca87234cdfd58ccd119b31179e26d3c29cc84531f5399a0825a",
+      "bytes": 3984
+    },
+    {
+      "path": "js/student-data.js",
+      "mode": "100644",
+      "git_blob": "a11d7c877d6195d53eaa684f850bf464bb50caad",
+      "sha256": "0b7243f09f64dff59f9e49807c8317426a98bee4009844086638fb042feb8e37",
+      "bytes": 81615
+    },
+    {
+      "path": "js/student-detail.js",
+      "mode": "100644",
+      "git_blob": "d9f62dfdc5fde8796f3af7b7eaa2415afab14355",
+      "sha256": "c7e726659ea7c8036218521af50374d8024f363918729cf10fcaeb0d51f15180",
+      "bytes": 8544
+    },
+    {
+      "path": "js/student-guides.js",
+      "mode": "100644",
+      "git_blob": "99a463f8e285bc357376f7f250966d84099b31bd",
+      "sha256": "ba01d12303cdcfb111135bb3959a82e30d06816fa29dc7f9ee29274ed5faea19",
+      "bytes": 25866
+    },
+    {
+      "path": "js/student.js",
+      "mode": "100644",
+      "git_blob": "9681a30640ae5f21be5f3ca8027a5bffc6fc1d5e",
+      "sha256": "e583215fae92ffa047d9b15e8a77063a1bf5cb717d488b8a40674e8f482dccc6",
+      "bytes": 9695
+    },
+    {
+      "path": "js/updates.js",
+      "mode": "100644",
+      "git_blob": "0e3c67176ffef59b066ba4f675f8e6798978e5c5",
+      "sha256": "f8f08a58161fba856c5b2d6904869955db023422d87dd0f0259ae9c2690a1b5e",
+      "bytes": 2527
+    },
+    {
+      "path": "nomad.html",
+      "mode": "100644",
+      "git_blob": "22edd75a57c55c049604581c8610a1ae6b5c66a0",
+      "sha256": "c5270d53b61473972a6d368f2d0432f9a5ac4c4406ff502550dfd6399fa80296",
+      "bytes": 5111
+    },
+    {
+      "path": "pathway.html",
+      "mode": "100644",
+      "git_blob": "9dce8f800cd1bc92883980c9eb82fb3586f76c01",
+      "sha256": "e86a22d53c372f3c45e28254ed3ab86121eeaa8918899d72b1cc1d6c9cb9ab8d",
+      "bytes": 1683
+    },
+    {
+      "path": "student-pathway.html",
+      "mode": "100644",
+      "git_blob": "76f3985284024e48383bc47b785cb2ae9bc28786",
+      "sha256": "ba9839b2a79b98c0ae79646dc2ad3498add324f8a7e511de7853957cbd3ef4eb",
+      "bytes": 917
+    },
+    {
+      "path": "student.html",
+      "mode": "100644",
+      "git_blob": "b230b0e1aa488884622abc8f91d59c8730a1a6ba",
+      "sha256": "24c75eb3a5b47273a9d17dc476c91afec7abb0cf223b6529b1e19d24bc50cf05",
+      "bytes": 5138
+    }
+  ],
+  "immutability": "Baseline files are retained unchanged; verify SHA-256 and Git blobs before experiments. This is not a filesystem access-control boundary."
+}

@@ -1,0 +1,1804 @@
+import {
+  maxClientMonotonicMs,
+  type ExperimentAcknowledgement,
+  type ExperimentActivity,
+  type ExperimentTarget,
+} from "../shared/experiment-events.js";
+import "./assistant.css";
+import { userAgentLiveCase as example } from "../shared/user-agent-live-fixtures.js";
+import type {
+  ProfileField,
+  UserAgentFieldId,
+} from "../shared/user-agent-profile.js";
+import {
+  body,
+  fetchApi,
+  opaqueId,
+  RequestError,
+  type Accepted,
+  type Candidate,
+  type Catalogue,
+  type Comparison,
+  type Condition,
+  type Config,
+  type Details,
+  type Evidence,
+  type Pathway,
+  type Provenance,
+  type Scope,
+  type Session,
+  type Source,
+  type Turn,
+} from "./assistant-api.js";
+import {
+  createFieldControl,
+  displayField,
+  nameFor,
+  setDestinationLabels,
+  sortedProfileFields,
+  stateLabel,
+  titleFor,
+  validatedField,
+} from "./assistant-profile.js";
+
+const get = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
+const storageKey = "huarun.assistant.session";
+const active = (turn: { state: string }) =>
+  turn.state === "queued" || turn.state === "running";
+const screeningKinds = new Set([
+  "results",
+  "conditional_results",
+  "insufficient_information",
+  "no_match",
+]);
+const state = {
+  session: null as Session | null,
+  config: null as Config | null,
+  turnId: undefined as string | undefined,
+  latest: undefined as Turn | undefined,
+  result: undefined as Turn | undefined,
+  resultRows: [] as Pathway[],
+  nextCursor: null as string | null,
+  toolScope: undefined as Scope | undefined,
+  busy: false,
+  uncertain: undefined as Operation | undefined,
+  accepted: undefined as Operation | undefined,
+  failed: undefined as Operation | undefined,
+  selected: new Set<string>(),
+  detailEpoch: 0,
+  finishingTask: false,
+  offeredRelease: null as { release_id: string; release_hash: string } | null,
+  updatedRules: false,
+};
+type Action = "message" | "continue" | "show_conditional_results";
+type Operation = {
+  key: string;
+  input: {
+    expected_profile_revision_id: string;
+    action: Action;
+    message?: string;
+    client_monotonic_ms?: number;
+    scope?: Scope;
+  };
+  draft?: string;
+};
+type Button = HTMLButtonElement;
+const work = get<HTMLDialogElement>("profile-dialog");
+const resource = get<HTMLDialogElement>("resource-dialog");
+let editableCandidate: Candidate | undefined;
+let editingField: UserAgentFieldId;
+let readValue: () => unknown = () => undefined;
+let connecting = false;
+const shownViews = new Map<string, Promise<ExperimentAcknowledgement>>();
+type ExperimentView = Extract<
+  ExperimentActivity,
+  {
+    event_type: "recommendations_shown" | "comparison_shown";
+  }
+>;
+const clientTime = () =>
+  Math.min(maxClientMonotonicMs, Math.round(performance.now()));
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  text?: string,
+  className?: string,
+) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function button(
+  label: string,
+  action: () => void,
+  variant = "secondary small",
+) {
+  const item = el("button", label, "button " + variant);
+  item.type = "button";
+  item.onclick = action;
+  return item;
+}
+const isBusy = () => state.busy || Boolean(state.turnId);
+const path = () => "/sessions/" + state.session!.session_id;
+const modeText = () =>
+  state.config
+    ? `${state.config.provider === "mock" ? "Mock model" : "DeepSeek"} · ${
+        state.config.replay
+          ? "Synthetic inputs only · Unreviewed baseline · For evaluation only"
+          : "Published rules only"
+      }`
+    : "Model and rules mode unavailable";
+const storage = {
+  get() {
+    try {
+      return sessionStorage.getItem(storageKey);
+    } catch {
+      return null;
+    }
+  },
+  set(id?: string) {
+    try {
+      id
+        ? sessionStorage.setItem(storageKey, id)
+        : sessionStorage.removeItem(storageKey);
+    } catch {}
+  },
+};
+
+function messageFor(error: unknown) {
+  if (!(error instanceof RequestError))
+    return "HuaRun could not finish this action. Please retry.";
+  const messages: Record<string, string> = {
+    NO_PUBLISHED_RELEASE:
+      "Published rules are unavailable. You can still update your profile and browse the catalogue.",
+    BASELINE_REPLAY_NOT_ALLOWED:
+      "This profile is outside the configured synthetic replay cases.",
+    LLM_TIMEOUT:
+      "The model took too long to respond. Retry when you are ready.",
+    RATE_LIMITED: "The service is busy right now. Wait a moment, then retry.",
+    STALE_PROFILE:
+      "Your profile changed. Continue planning to calculate recommendations again.",
+    REVISION_MISMATCH:
+      "Your profile changed in another view. It has been refreshed.",
+    SESSION_BUSY: "A request is already in progress for this owner.",
+    RUN_INTERRUPTED:
+      "The server restarted before this request finished. You can retry it.",
+    TOOL_NOT_ALLOWED: "The model requested an unavailable tool. You can retry.",
+    LLM_INVALID_OUTPUT: "The response could not be validated. You can retry.",
+    TOOL_CALL_REQUIRED:
+      "The model did not request the required screening tool. You can retry.",
+    PROVIDER_REFUSAL:
+      "The model declined this request. Try rephrasing the planning details.",
+    NETWORK_ERROR: "Could not reach HuaRun. Check the connection and retry.",
+    PATHWAY_NOT_RELEASED:
+      "This pathway is available in the catalogue. It has no reviewed evaluation for this session.",
+    VERSION_CONFLICT: "The rule version changed. This result cannot be reused.",
+    EXPERIMENT_RESULT_NOT_ELIGIBLE:
+      "View a current result before marking the task complete.",
+    RELEASE_REVOKED:
+      "The rule release was withdrawn. This result cannot be reused.",
+  };
+  return messages[error.code] ?? error.message;
+}
+function notify(text?: string, reconnect = false) {
+  get("notice").hidden = !text;
+  get("notice-text").textContent = text ?? "";
+  get<Button>("retry-connection").hidden = !reconnect;
+}
+function renderButtons() {
+  const connected = Boolean(state.session);
+  const retrying = Boolean(state.uncertain);
+  const locked = !connected || isBusy();
+  get<Button>("send").disabled = locked;
+  get<Button>("send").textContent = retrying ? "Retry request" : "Send message";
+  get<HTMLTextAreaElement>("message").readOnly = retrying;
+  get<Button>("cancel").hidden = !state.turnId;
+  get<Button>("cancel").disabled = state.busy;
+  get<Button>("profile-open").disabled = locked || retrying;
+  get<Button>("clear").disabled = !connected || state.busy;
+  get<Button>("example").disabled =
+    locked || retrying || Boolean(state.session?.conversation.messages.length);
+  get<Button>("example").hidden = !(
+    state.config?.replay && state.config.provider === "mock"
+  );
+}
+
+function updateMode(provenance?: Provenance) {
+  const label = modeText();
+  get("mode").textContent = provenance
+    ? `${label} · ${provenance.release_id ?? "Baseline " + provenance.baseline_commit.slice(0, 7)} · As of ${provenance.as_of}`
+    : label;
+}
+function renderConversation() {
+  const list = get("messages");
+  const messages = state.session?.conversation.messages ?? [];
+  if (!messages.length)
+    list.replaceChildren(
+      el(
+        "li",
+        "Start by telling me about your background, goals and preferred destinations.",
+        "empty",
+      ),
+    );
+  else
+    list.replaceChildren(
+      ...messages.map((entry) => {
+        const row = el("li", undefined, "message " + entry.role);
+        row.append(
+          el(
+            "strong",
+            entry.role === "user" ? "You" : "HuaRun",
+            "message-name",
+          ),
+          el("p", entry.text),
+        );
+        return row;
+      }),
+    );
+  list.scrollTop = list.scrollHeight;
+  const actions = get("dialogue-actions");
+  actions.replaceChildren();
+  if (
+    !state.session ||
+    !messages.some((entry) => entry.role === "user") ||
+    isBusy() ||
+    state.uncertain
+  )
+    return;
+  const last = state.latest?.result;
+  if (
+    !state.session.pending_patch &&
+    (state.session.recalculation_required ||
+      last?.kind === "needs_confirmation" ||
+      (!last && !state.failed))
+  ) {
+    actions.append(button("Continue planning", () => void submit("continue")));
+  }
+  if (
+    state.session.pending_patch ||
+    last?.kind === "follow_up" ||
+    last?.kind === "insufficient_information" ||
+    state.session.conversation.show_conditional_option
+  ) {
+    actions.append(
+      button(
+        "Show conditional results",
+        () => void submit("show_conditional_results"),
+      ),
+    );
+  }
+  if (state.failed)
+    actions.append(
+      button("Retry last turn", () => {
+        const operation = state.failed!;
+        if (
+          operation.input.action === "message" &&
+          operation.draft !== get<HTMLTextAreaElement>("message").value
+        ) {
+          notify("Your message changed. Send it as a new turn.");
+          return;
+        }
+        void submit(operation.input.action);
+      }),
+    );
+  const question =
+    last?.kind === "follow_up" && !state.latest?.stale
+      ? last.questions?.find(
+          ({ field }) =>
+            !["known", "declined"].includes(
+              state.session!.profile[field]?.state ?? "unknown",
+            ),
+        )
+      : undefined;
+  if (question) {
+    actions.append(
+      button(
+        `Prefer not to answer ${nameFor(question.field).toLowerCase()}`,
+        () => {
+          void saveProfileField(question.field, { state: "declined" });
+        },
+      ),
+    );
+  }
+}
+function renderProfile() {
+  const region = get("profile-summary");
+  const candidates = get("candidate-list");
+  region.replaceChildren();
+  candidates.replaceChildren();
+  if (!state.session) {
+    region.append(el("p", "Your saved profile will appear here.", "empty"));
+    return;
+  }
+  const fields = sortedProfileFields.filter(
+    (field) => state.session?.profile[field],
+  );
+  if (!fields.length)
+    region.append(el("p", "No confirmed information yet.", "empty"));
+  else {
+    const list = el("dl", undefined, "profile-list");
+    for (const field of fields) {
+      list.append(
+        el("dt", nameFor(field)),
+        el("dd", displayField(field, state.session.profile[field]!)),
+      );
+    }
+    region.append(list);
+  }
+  const patch = state.session.pending_patch;
+  if (!patch) return;
+  candidates.append(el("h3", "Review profile suggestions"));
+  for (const candidate of patch.candidates) {
+    const card = el("div", undefined, "candidate");
+    card.append(
+      el("strong", nameFor(candidate.field)),
+      el("p", displayField(candidate.field, candidate.proposed)),
+    );
+    if (candidate.span?.text)
+      card.append(el("p", `“${candidate.span.text}”`, "muted"));
+    if (candidate.conflict)
+      card.append(
+        el("p", "This differs from your saved value.", "status-label"),
+      );
+    const action = el("div", undefined, "actions");
+    action.setAttribute("role", "group");
+    action.setAttribute(
+      "aria-label",
+      `Suggestion for ${nameFor(candidate.field)}`,
+    );
+    const accept = button(
+      "Accept suggestion",
+      () => void resolveCandidate(candidate, "accept"),
+    );
+    const edit = button("Edit suggestion", () => openProfile(candidate));
+    const discard = button(
+      "Discard suggestion",
+      () => void resolveCandidate(candidate, "discard"),
+    );
+    for (const btn of [accept, edit, discard])
+      btn.disabled = isBusy() || Boolean(state.uncertain);
+    action.append(accept, edit, discard);
+    card.append(action);
+    candidates.append(card);
+  }
+}
+
+function render() {
+  renderButtons();
+  renderConversation();
+  renderProfile();
+  renderResults();
+  renderRuleUpdate();
+}
+function resetResults() {
+  state.result = undefined;
+  state.resultRows = [];
+  state.nextCursor = null;
+  state.selected.clear();
+  state.updatedRules = false;
+  state.offeredRelease = null;
+}
+function useTurn(turn: Turn) {
+  state.latest = turn;
+  const rows = turn.result?.results;
+  if (
+    !turn.result ||
+    !screeningKinds.has(turn.result.kind) ||
+    !Array.isArray(rows)
+  )
+    return;
+  if (state.result?.turn_id !== turn.turn_id) state.selected.clear();
+  state.result = turn;
+  if (!turn.stale) state.updatedRules = false;
+  state.resultRows = rows;
+  state.nextCursor = turn.result.pagination?.next_cursor ?? null;
+}
+function resultLabel(pathway: Pathway) {
+  const labels: Record<string, string> = {
+    meets_modeled_conditions: "Meets modeled conditions",
+    conditional_match: "Conditional match",
+    insufficient_information: "Insufficient information",
+    does_not_meet: "Does not meet modeled conditions",
+    not_evaluated: "Not evaluated",
+  };
+  return (
+    labels[pathway.qualification_status ?? ""] ??
+    (pathway.match_status ? titleFor(pathway.match_status) : "Catalogue entry")
+  );
+}
+function sourceState(value?: string) {
+  const labels: Record<string, string> = {
+    unreviewed_baseline: "Unreviewed baseline",
+    reviewed: "Reviewed",
+    unmapped: "Source mapping unavailable",
+    missing: "Source missing",
+  };
+  return value
+    ? (labels[value] ?? titleFor(value))
+    : "Source status unavailable";
+}
+function reviewStatus(value?: string, reviewedAt?: string | null) {
+  if (value === "reviewed")
+    return reviewedAt
+      ? `Reviewed ${reviewedAt}`
+      : "Reviewed · Review date unavailable";
+  return sourceState(value);
+}
+function conditionList(conditions: Condition[]) {
+  const list = el("ul", undefined, "condition-list");
+  for (const condition of conditions) {
+    const item = el("li");
+    const label = condition.fields?.length
+      ? condition.fields.map(nameFor).join(", ")
+      : titleFor(condition.dimension ?? "Condition");
+    const current = condition.condition_state ?? condition.status;
+    const labelState = current === "unmet" ? "Not met" : titleFor(current);
+    item.append(el("strong", `${label}: ${labelState}`));
+    if (condition.unit)
+      item.append(el("div", `Unit: ${titleFor(condition.unit)}`, "muted"));
+    if (condition.text_original) {
+      const excerpt = el("p", condition.text_original);
+      excerpt.lang = "zh";
+      item.append(excerpt);
+    }
+    list.append(item);
+  }
+  return list;
+}
+function postActivity(session: Session, activity: ExperimentActivity) {
+  return fetchApi<ExperimentAcknowledgement>(
+    `/sessions/${session.session_id}/experiment/events`,
+    body(
+      "POST",
+      { ...activity, client_monotonic_ms: clientTime() },
+      session,
+      true,
+    ),
+  );
+}
+
+function recordView(session: Session, view: ExperimentView) {
+  const key = JSON.stringify([session.session_id, view]);
+  let recorded = shownViews.get(key);
+  if (!recorded) {
+    recorded = postActivity(session, view).catch((error: unknown) => {
+      shownViews.delete(key);
+      throw error;
+    });
+    shownViews.set(key, recorded);
+  }
+  return recorded;
+}
+
+function completionStatus() {
+  const status = el("p", "Task marked complete.");
+  status.setAttribute("role", "status");
+  status.tabIndex = -1;
+  return status;
+}
+
+function addTaskCompletion(root: HTMLElement, view?: ExperimentView) {
+  const session = state.session;
+  if (!session) return;
+  if (session.task_completed_at) {
+    root.append(completionStatus());
+    return;
+  }
+  if (!view || isBusy() || !session.experiment_task_active) return;
+  const controls = el("div", undefined, "actions");
+  const errorText = el("p", undefined, "form-error");
+  errorText.setAttribute("role", "alert");
+  errorText.hidden = true;
+  const mark = button("Mark task complete", async () => {
+    if (
+      state.finishingTask ||
+      state.session?.session_id !== session.session_id ||
+      state.session.profile_revision_id !== session.profile_revision_id ||
+      isBusy()
+    )
+      return;
+    state.finishingTask = true;
+    mark.disabled = true;
+    errorText.hidden = true;
+    try {
+      let acknowledgement = await recordView(session, view);
+      if (!acknowledgement.completed_at) {
+        const target: ExperimentTarget =
+          view.event_type === "comparison_shown"
+            ? "comparison"
+            : "recommendations";
+        acknowledgement = await postActivity(session, {
+          event_type: "task_completed",
+          target,
+          run_id: view.run_id,
+        });
+      }
+      if (
+        state.session?.session_id === session.session_id &&
+        acknowledgement.completed_at
+      ) {
+        state.session.experiment_task_active = false;
+        state.session.task_completed_at = acknowledgement.completed_at;
+        if (root.id === "results") {
+          renderResults();
+          root.querySelector<HTMLElement>('[role="status"]')?.focus();
+        } else {
+          if (controls.isConnected) {
+            const status = completionStatus();
+            controls.replaceChildren(status);
+            status.focus();
+          }
+          renderResults();
+        }
+      }
+    } catch (error) {
+      errorText.textContent = messageFor(error);
+      errorText.hidden = false;
+    } finally {
+      state.finishingTask = false;
+      mark.disabled = false;
+    }
+  });
+  controls.append(mark, errorText);
+  root.append(controls);
+  requestAnimationFrame(() => {
+    if (
+      controls.isConnected &&
+      !document.hidden &&
+      state.session?.session_id === session.session_id
+    )
+      void recordView(session, view).catch(() => undefined);
+  });
+}
+
+function renderResults() {
+  const root = get("results");
+  root.replaceChildren();
+  const turn = state.result;
+  const data = turn?.result;
+  if (!turn || !data) {
+    const kind = state.latest?.result?.kind;
+    root.append(
+      el(
+        "p",
+        kind === "follow_up"
+          ? "Answer the follow-up to narrow the pathways."
+          : kind === "needs_confirmation" || state.session?.pending_patch
+            ? "Review the suggested profile before screening."
+            : "Recommendations appear after you run a pathway screening.",
+        "empty",
+      ),
+    );
+    return;
+  }
+  const stale =
+    turn.stale ||
+    turn.profile_revision_id !== state.session?.profile_revision_id;
+  if (stale)
+    root.append(
+      el(
+        "p",
+        state.updatedRules ||
+          turn.profile_revision_id === state.session?.profile_revision_id
+          ? "Showing results from the previous rule version. Continue planning to recalculate."
+          : "Previous results are based on an older profile. Continue planning to recalculate.",
+        "stale",
+      ),
+    );
+  else if (
+    state.latest?.state === "failed" &&
+    state.latest.turn_id !== turn.turn_id
+  )
+    root.append(
+      el("p", "Showing previous results. The latest request failed.", "stale"),
+    );
+  const caption: Record<string, string> = {
+    no_match: "No pathways remain after the selected filters.",
+    insufficient_information:
+      "More confirmed information is needed to evaluate these pathways.",
+    conditional_results: "Potential pathways have unresolved conditions.",
+    results: "Review the conditions and sources for these pathways.",
+  };
+  root.append(el("p", caption[data.kind] ?? "Screening complete."));
+  if (data.provenance) {
+    const p = data.provenance;
+    root.append(
+      el(
+        "p",
+        `${p.release_id ?? "Baseline " + p.baseline_commit.slice(0, 7)} · As of ${p.as_of}`,
+        "muted",
+      ),
+    );
+  }
+  if (!turn.stale && state.resultRows.length) {
+    const set = el("div", undefined, "actions");
+    const compare = button(
+      `Compare selected pathways (${state.selected.size})`,
+      () => void compareSelected(),
+    );
+    compare.disabled = state.selected.size < 2 || isBusy() || stale;
+    set.append(compare);
+    root.append(set);
+  }
+  for (const pathway of state.resultRows) {
+    const card = el("article", undefined, "result-card");
+    card.append(
+      el("h3", pathway.title),
+      el(
+        "p",
+        `${pathway.destination_label} · ${titleFor(pathway.opportunity_kind)}`,
+        "muted",
+      ),
+    );
+    card.append(el("p", resultLabel(pathway), "status-label"));
+    card.append(
+      el(
+        "p",
+        reviewStatus(pathway.source_review_state, pathway.reviewed_at),
+        "muted",
+      ),
+    );
+    if (pathway.missing_fields?.length)
+      card.append(
+        el(
+          "p",
+          "Still needed: " + pathway.missing_fields.map(nameFor).join(", "),
+          "muted",
+        ),
+      );
+    const actions = el("div", undefined, "actions");
+    const detail = button(
+      "Pathway details",
+      () => void showPathway(pathway, false),
+    );
+    detail.setAttribute("aria-label", `Pathway details for ${pathway.title}`);
+    const evidence = button(
+      "View evidence",
+      () => void showPathway(pathway, true),
+    );
+    evidence.setAttribute("aria-label", `View evidence for ${pathway.title}`);
+    detail.disabled = evidence.disabled = stale;
+    if (!stale) {
+      const compare = el("label", undefined, "selected");
+      const selection = el("input");
+      selection.type = "checkbox";
+      selection.checked = state.selected.has(pathway.pathway_id);
+      selection.setAttribute(
+        "aria-label",
+        `Select ${pathway.title} for comparison`,
+      );
+      selection.onchange = () => {
+        if (selection.checked && state.selected.size >= 6) {
+          selection.checked = false;
+          notify("Select at most six pathways for comparison.");
+          return;
+        }
+        if (selection.checked) state.selected.add(pathway.pathway_id);
+        else state.selected.delete(pathway.pathway_id);
+        const row = root.querySelector(".actions > button") as Button | null;
+        if (row) {
+          row.textContent = `Compare selected pathways (${state.selected.size})`;
+          row.disabled = state.selected.size < 2 || isBusy();
+        }
+      };
+      compare.append(selection, document.createTextNode("Compare"));
+      actions.append(compare);
+    }
+    actions.append(detail, evidence);
+    card.append(actions);
+    root.append(card);
+  }
+  const total = data.pagination?.total;
+  if (total !== undefined && total > 0)
+    root.append(
+      el(
+        "p",
+        `Showing ${state.resultRows.length} of ${total} pathways`,
+        "muted",
+      ),
+    );
+  if (state.nextCursor)
+    root.append(button("Load more recommendations", () => void moreResults()));
+  const current = !stale && state.latest?.turn_id === turn.turn_id;
+  addTaskCompletion(
+    root,
+    current && (state.resultRows.length || data.kind === "no_match")
+      ? {
+          event_type: "recommendations_shown",
+          run_id: turn.turn_id,
+          pathway_ids: state.resultRows.map(({ pathway_id }) => pathway_id),
+        }
+      : undefined,
+  );
+}
+
+async function refreshSession() {
+  if (!state.session) return;
+  const previous = state.session.profile_revision_id;
+  state.session = await fetchApi<Session>(path());
+  if (state.session.profile_revision_id !== previous) state.selected.clear();
+}
+async function connect() {
+  if (connecting) return;
+  connecting = true;
+  get<Button>("retry-connection").hidden = true;
+  try {
+    state.config = await fetchApi<Config>("/config");
+    setDestinationLabels(state.config.destinations);
+    updateMode();
+    const saved = state.session?.session_id ?? storage.get();
+    if (opaqueId(saved)) {
+      try {
+        state.session = await fetchApi<Session>("/sessions/" + saved);
+      } catch (error) {
+        if (
+          !(error instanceof RequestError) ||
+          ![401, 404].includes(error.status)
+        )
+          throw error;
+        state.session = null;
+        storage.set();
+        resetResults();
+        shownViews.clear();
+        state.latest = undefined;
+        state.turnId = undefined;
+        state.uncertain = undefined;
+      }
+    }
+    if (!state.session) {
+      state.session = await fetchApi<Session>(
+        "/sessions",
+        body("POST", { workflow: "user_agent" }),
+      );
+      storage.set(state.session.session_id);
+    }
+    get<Button>("browse").disabled = false;
+    notify();
+    const runs = state.session.runs.toReversed();
+    const newest = runs[0];
+    if (newest) {
+      const loaded = await readTurn(newest.run_id);
+      useTurn(loaded);
+      if (!state.result) {
+        for (const previous of runs.slice(1)) {
+          if (previous.state !== "succeeded") continue;
+          const previousTurn = await readTurn(previous.run_id);
+          if (
+            !previousTurn.result ||
+            !screeningKinds.has(previousTurn.result.kind)
+          )
+            continue;
+          useTurn(previousTurn);
+          state.latest = loaded;
+          break;
+        }
+      }
+      if (active(loaded)) {
+        const alreadyPolling = state.turnId === loaded.turn_id;
+        state.turnId = loaded.turn_id;
+        if (!alreadyPolling) void poll(loaded.turn_id);
+      } else {
+        state.turnId = undefined;
+        updateMode(
+          loaded.result?.provenance ?? state.result?.result?.provenance,
+        );
+        if (loaded.error)
+          notify(
+            messageFor(
+              new RequestError(loaded.error.code, loaded.error.message, 0),
+            ),
+          );
+      }
+    }
+    const route = new URL(location.href);
+    if (route.searchParams.get("view") === "pathways") {
+      route.searchParams.delete("view");
+      history.replaceState(null, "", route);
+      openCatalogue();
+    }
+  } catch (error) {
+    notify(messageFor(error), true);
+  } finally {
+    connecting = false;
+    render();
+  }
+}
+
+function renderRuleUpdate() {
+  const box = get("rule-update");
+  box.replaceChildren();
+  box.hidden =
+    !state.session ||
+    !state.config ||
+    state.config.replay ||
+    !state.session.conversation.messages.some(({ role }) => role === "user");
+  if (box.hidden) return;
+  const offered = state.offeredRelease;
+  const trigger = offered
+    ? button(
+        "Use latest rules and recalculate",
+        () => void applyRuleUpdate(),
+        "secondary small",
+      )
+    : button(
+        "Check latest reviewed rules",
+        () => void checkRuleUpdate(),
+        "secondary small",
+      );
+  trigger.disabled =
+    isBusy() || Boolean(state.uncertain || state.session?.pending_patch);
+  if (offered)
+    box.append(
+      el("p", `Available rule version: ${offered.release_id}`, "hint"),
+    );
+  box.append(trigger);
+}
+async function checkRuleUpdate() {
+  try {
+    const active = await fetchApi<{ release_id: string; release_hash: string }>(
+      "/releases/active",
+    );
+    const current = state.result?.result?.provenance;
+    state.offeredRelease =
+      current?.release_hash === active.release_hash && !state.result?.stale
+        ? null
+        : active;
+    renderRuleUpdate();
+    if (!state.offeredRelease)
+      notify("Your results already use the latest reviewed rules.");
+    else get("rule-update").querySelector("button")?.focus();
+  } catch (error) {
+    notify(messageFor(error));
+  }
+}
+async function applyRuleUpdate() {
+  if (!state.session || isBusy() || !state.offeredRelease) return;
+  state.busy = true;
+  render();
+  try {
+    const update = await fetchApi<{ changed: boolean; provenance: Provenance }>(
+      path() + "/rules/latest",
+      body("POST", {}, state.session, true),
+    );
+    state.offeredRelease = null;
+    state.updatedRules = update.changed;
+    if (update.changed && state.result) {
+      state.result.stale = true;
+      state.selected.clear();
+    }
+    await refreshSession();
+    updateMode(update.provenance);
+  } catch (error) {
+    notify(messageFor(error));
+    return;
+  } finally {
+    state.busy = false;
+    render();
+  }
+  await submit("continue");
+}
+
+function readTurn(turnId: string, cursor?: string) {
+  const params = new URLSearchParams({ limit: "8" });
+  if (cursor) params.set("cursor", cursor);
+  return fetchApi<Turn>(
+    path() + "/turns/" + encodeURIComponent(turnId) + "?" + params,
+  );
+}
+async function poll(turnId: string) {
+  let phase = "";
+  while (state.turnId === turnId) {
+    try {
+      const turn = await readTurn(turnId);
+      if (state.turnId !== turnId) return;
+      if (active(turn)) {
+        if (phase !== turn.state) {
+          phase = turn.state;
+          notify(
+            phase === "queued"
+              ? "Waiting for the User Agent…"
+              : "The User Agent is working…",
+          );
+        }
+        if (state.config?.durable_execution && state.session)
+          await fetchApi(
+            path() + "/turns/" + turnId + "/advance",
+            body("POST", {}, state.session),
+          );
+        if (state.turnId === turnId)
+          await new Promise((resolve) => setTimeout(resolve, 350));
+        continue;
+      }
+      state.turnId = undefined;
+      const operation = state.accepted;
+      state.accepted = undefined;
+      useTurn(turn);
+      updateMode(turn.result?.provenance ?? state.result?.result?.provenance);
+      if (turn.state === "succeeded") {
+        const input = get<HTMLTextAreaElement>("message");
+        if (operation?.draft !== undefined && input.value === operation.draft)
+          input.value = "";
+        state.failed = undefined;
+        const outcomes: Record<string, string> = {
+          needs_confirmation: "Review the suggested profile before continuing.",
+          follow_up: "A follow-up question is ready.",
+          results: "Recommendations are ready.",
+          conditional_results: "Conditional results are ready to review.",
+          insufficient_information:
+            "The selected pathways need more information.",
+          no_match: "No pathways match the selected filters.",
+        };
+        notify(outcomes[turn.result?.kind ?? ""] ?? "Turn complete.");
+      } else {
+        state.failed = operation;
+        notify(
+          turn.state === "cancelled"
+            ? "Request cancelled. Your draft is still available."
+            : turn.error
+              ? messageFor(
+                  new RequestError(turn.error.code, turn.error.message, 0),
+                )
+              : "This request did not complete.",
+        );
+      }
+      try {
+        await refreshSession();
+      } catch (error) {
+        notify(messageFor(error), true);
+      }
+      render();
+      if (turn.result?.kind === "needs_confirmation")
+        get("candidate-list").querySelector("button")?.focus();
+      return;
+    } catch (error) {
+      if (state.turnId !== turnId) return;
+      state.turnId = undefined;
+      notify(
+        "Could not check the accepted request. Reconnect to restore its status.",
+        true,
+      );
+      render();
+      return;
+    }
+  }
+}
+
+async function submit(action: Action) {
+  if (!state.session || isBusy()) return;
+  const editor = get<HTMLTextAreaElement>("message");
+  if (state.uncertain) {
+    return sendOperation(state.uncertain);
+  }
+  const input: Operation["input"] = {
+    expected_profile_revision_id: state.session.profile_revision_id,
+    action,
+    ...(state.toolScope ? { scope: state.toolScope } : {}),
+  };
+  if (action === "message") {
+    if (!editor.value.trim()) {
+      notify("Enter a planning message before sending.");
+      editor.focus();
+      return;
+    }
+    input.message = editor.value;
+    input.client_monotonic_ms = clientTime();
+  }
+  await sendOperation({
+    key: crypto.randomUUID(),
+    input,
+    ...(action === "message" ? { draft: editor.value } : {}),
+  });
+}
+
+async function sendOperation(operation: Operation) {
+  if (!state.session || isBusy()) return;
+  state.busy = true;
+  state.failed = undefined;
+  renderButtons();
+  notify("Sending request…");
+  try {
+    const options = body("POST", operation.input, state.session);
+    const accepted = await fetchApi<Accepted>(path() + "/turns", {
+      ...options,
+      headers: { ...options.headers, "Idempotency-Key": operation.key },
+    });
+    if (!opaqueId(accepted.turn_id))
+      throw new RequestError(
+        "UNEXPECTED_RESPONSE",
+        "No turn was returned.",
+        0,
+        true,
+      );
+    state.uncertain = undefined;
+    state.accepted = operation;
+    state.turnId = accepted.turn_id;
+    try {
+      await refreshSession();
+    } catch {
+      /* The accepted ID is sufficient to poll. */
+    }
+    void poll(accepted.turn_id);
+  } catch (error) {
+    if (
+      error instanceof RequestError &&
+      (error.uncertain || error.status >= 500)
+    ) {
+      state.uncertain = operation;
+      notify(
+        "Request status unknown. Retry the same request to recover the accepted turn.",
+      );
+    } else {
+      state.uncertain = undefined;
+      if (
+        error instanceof RequestError &&
+        ["STALE_PROFILE", "REVISION_MISMATCH"].includes(error.code)
+      )
+        await refreshSession().catch(() => undefined);
+      notify(messageFor(error));
+    }
+  } finally {
+    state.busy = false;
+    render();
+  }
+}
+
+async function cancelTurn() {
+  if (!state.session || !state.turnId) return;
+  const id = state.turnId;
+  state.busy = true;
+  renderButtons();
+  try {
+    await fetchApi(
+      path() + "/turns/" + encodeURIComponent(id) + "/cancel",
+      body("POST", {}, state.session),
+    );
+  } catch (error) {
+    notify(messageFor(error));
+  } finally {
+    state.busy = false;
+    renderButtons();
+  }
+}
+
+async function saveProfileField(
+  field: UserAgentFieldId,
+  value: ProfileField,
+  fromDialog = false,
+) {
+  if (!state.session || isBusy() || state.uncertain) return false;
+  state.busy = true;
+  get<Button>("profile-save").disabled = true;
+  renderButtons();
+  try {
+    state.session = await fetchApi<Session>(
+      path() + "/profile",
+      body("PATCH", { profile: { [field]: value } }, state.session, true),
+    );
+    state.selected.clear();
+    state.failed = undefined;
+    notify("Profile saved.");
+    return true;
+  } catch (error) {
+    await handleEditError(error, fromDialog);
+    return false;
+  } finally {
+    state.busy = false;
+    get<Button>("profile-save").disabled = false;
+    render();
+  }
+}
+async function handleEditError(error: unknown, fromDialog: boolean) {
+  if (
+    error instanceof RequestError &&
+    ["REVISION_MISMATCH", "PRECONDITION_REQUIRED"].includes(error.code)
+  ) {
+    await refreshSession().catch(() => undefined);
+    if (fromDialog) work.close();
+  }
+  if (fromDialog && work.open) setProfileError(messageFor(error));
+  else notify(messageFor(error));
+}
+async function resolveCandidate(
+  candidate: Candidate,
+  action: "accept" | "edit" | "discard",
+  value?: ProfileField,
+) {
+  const patch = state.session?.pending_patch;
+  if (!state.session || !patch || isBusy() || state.uncertain) return;
+  state.busy = true;
+  get<Button>("profile-save").disabled = true;
+  renderButtons();
+  try {
+    state.session = await fetchApi<Session>(
+      path() +
+        "/profile/candidates/" +
+        encodeURIComponent(patch.patch_id) +
+        "/resolve",
+      body(
+        "POST",
+        {
+          decisions: [
+            {
+              candidate_id: candidate.candidate_id,
+              action,
+              ...(action === "edit" ? { field_value: value } : {}),
+            },
+          ],
+        },
+        state.session,
+        true,
+      ),
+    );
+    state.selected.clear();
+    const dialogWasOpen = action === "edit" && work.open;
+    if (dialogWasOpen) work.close();
+    notify(
+      state.session.pending_patch
+        ? "Suggestion updated."
+        : "Profile review complete. Continue planning when ready.",
+    );
+  } catch (error) {
+    await handleEditError(error, action === "edit");
+  } finally {
+    state.busy = false;
+    get<Button>("profile-save").disabled = false;
+    render();
+    if (state.session?.pending_patch)
+      get("candidate-list").querySelector("button")?.focus();
+    else get("dialogue-actions").querySelector("button")?.focus();
+  }
+}
+
+function openProfile(candidate?: Candidate) {
+  if (!state.session || isBusy() || state.uncertain) return;
+  editableCandidate = candidate;
+  const choice = get<HTMLSelectElement>("profile-field");
+  get("profile-field-choice").hidden = Boolean(candidate);
+  get("profile-dialog-title").textContent = candidate
+    ? "Edit suggestion"
+    : "Edit profile";
+  get<Button>("profile-save").textContent = candidate
+    ? "Save edited suggestion"
+    : "Save profile";
+  const applicable = state.latest?.result?.questions?.[0]?.field;
+  const initial = candidate?.field ?? applicable ?? sortedProfileFields[0];
+  choice.value = initial;
+  chooseField(initial, candidate?.proposed ?? state.session.profile[initial]);
+  openDialog(work);
+}
+function chooseField(
+  field: UserAgentFieldId,
+  initial: ProfileField | undefined,
+) {
+  editingField = field;
+  get<HTMLSelectElement>("profile-state").value = initial?.state ?? "unknown";
+  const editor = createFieldControl(
+    field,
+    initial?.state === "known" ? initial.value : undefined,
+  );
+  const target = get("profile-value");
+  target.replaceChildren(editor.node);
+  target.hidden = initial?.state !== "known";
+  readValue = editor.read;
+  setProfileError();
+}
+function setProfileError(text?: string) {
+  get("profile-error").hidden = !text;
+  get("profile-error").textContent = text ?? "";
+}
+const dialogOrigins = new WeakMap<HTMLDialogElement, HTMLElement>();
+function openDialog(dialog: HTMLDialogElement) {
+  if (dialog.open) return;
+  if (document.activeElement instanceof HTMLElement)
+    dialogOrigins.set(dialog, document.activeElement);
+  dialog.showModal();
+}
+for (const dialog of [work, resource, get<HTMLDialogElement>("clear-dialog")]) {
+  dialog.addEventListener("close", () => {
+    const origin = dialogOrigins.get(dialog);
+    if (origin?.isConnected) origin.focus();
+    if (dialog === resource) state.detailEpoch++;
+  });
+}
+async function moreResults() {
+  if (!state.result || !state.nextCursor || state.busy || !state.session)
+    return;
+  const captured = state.result.turn_id;
+  const cursor = state.nextCursor;
+  state.busy = true;
+  renderButtons();
+  try {
+    const turn = await readTurn(captured, cursor);
+    if (state.result?.turn_id !== captured) return;
+    state.result = turn;
+    const ids = new Set(state.resultRows.map(({ pathway_id }) => pathway_id));
+    state.resultRows.push(
+      ...(turn.result?.results ?? []).filter(
+        ({ pathway_id }) => !ids.has(pathway_id),
+      ),
+    );
+    state.nextCursor = turn.result?.pagination?.next_cursor ?? null;
+  } catch (error) {
+    notify(messageFor(error));
+  } finally {
+    state.busy = false;
+    render();
+  }
+}
+
+function provenanceBlock(p: Provenance) {
+  const box = el("section");
+  const list = el("dl", undefined, "facts");
+  const facts = [
+    ["Data version", p.release_id ?? p.baseline_commit],
+    ["Version hash", p.release_hash ?? p.baseline_manifest_sha256],
+    ["As of", p.as_of],
+    ["Profile revision", p.profile_revision_id],
+    ["Rule engine", p.engine_version],
+  ];
+  for (const [label, value] of facts)
+    list.append(el("dt", label), el("dd", value));
+  box.append(list);
+  if (p.data_mode === "baseline_replay")
+    box.append(el("p", "Unreviewed baseline · For evaluation only", "muted"));
+  return box;
+}
+function linkFor(raw: string | null) {
+  if (!raw) return null;
+  try {
+    const uri = new URL(raw);
+    return (uri.protocol === "https:" || uri.protocol === "http:") &&
+      !uri.username &&
+      !uri.password
+      ? uri.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+function sourceCard(source: Source) {
+  const entry = el("section", undefined, "source-row");
+  const address = linkFor(source.url);
+  const title = source.title_original || "Source reference";
+  if (address) {
+    const link = el("a", title);
+    link.href = address;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    if (source.source_language) link.lang = source.source_language;
+    entry.append(link);
+  } else entry.append(el("strong", title), el("p", "Source link unavailable."));
+  const attribution: Record<string, string> = {
+    upstream_labelled_official: "Official link as labeled in the baseline",
+    upstream_labelled_secondary: "Secondary link as labeled in the baseline",
+    upstream_attribution: "Baseline attribution",
+    upstream_detail_link: "Baseline detail link",
+  };
+  const status = reviewStatus(source.source_review_state, source.reviewed_at);
+  const sourceType =
+    source.attribution &&
+    (attribution[source.attribution] ?? titleFor(source.attribution));
+  entry.append(
+    el("p", sourceType ? `${sourceType} · ${status}` : status, "muted"),
+  );
+  if (source.source_language)
+    entry.append(
+      el("p", "Source language: " + source.source_language, "muted"),
+    );
+  for (const [label, date] of [
+    ["Retrieved", source.retrieved_at],
+    ["Published", source.published_at],
+    ["Effective", source.effective_on],
+  ]) {
+    if (date) entry.append(el("p", `${label}: ${date}`, "muted"));
+  }
+  const provenance = el("details");
+  provenance.append(
+    el("summary", "Source record"),
+    el("p", `Evidence ID: ${source.evidence_id}`, "muted"),
+  );
+  if (source.source) {
+    provenance.append(
+      el("p", `Original file: ${source.source.source_file}`, "muted"),
+      el("p", `Source blob: ${source.source.source_blob}`, "muted"),
+      el("p", `Location: ${source.source.selector}`, "muted"),
+    );
+  }
+  if (source.snapshot_id)
+    provenance.append(el("p", `Snapshot: ${source.snapshot_id}`, "muted"));
+  if (source.snapshot_sha256)
+    provenance.append(
+      el("p", `Snapshot hash: ${source.snapshot_sha256}`, "muted"),
+    );
+  entry.append(provenance);
+  return entry;
+}
+function renderEvidence(evidence: Evidence, root: HTMLElement) {
+  root.append(provenanceBlock(evidence.provenance));
+  if (evidence.upstream_date_label?.value)
+    root.append(
+      el(
+        "p",
+        "Upstream date label: " + evidence.upstream_date_label.value,
+        "muted",
+      ),
+    );
+  if (evidence.rules.length) {
+    root.append(el("h3", "Rule-to-source mapping"));
+    const mapping = el("ul", undefined, "condition-list");
+    for (const rule of evidence.rules) {
+      const row = el("li");
+      row.append(
+        el(
+          "strong",
+          (rule.fields?.length
+            ? rule.fields.map(nameFor).join(", ")
+            : titleFor(rule.dimension)) + ": ",
+        ),
+        el("span", sourceState(rule.source_review_state)),
+      );
+      if (rule.evidence_ids.length)
+        row.append(
+          el("p", "Bound evidence: " + rule.evidence_ids.join(", "), "muted"),
+        );
+      mapping.append(row);
+    }
+    root.append(mapping);
+  }
+  if (evidence.reviewed_sources.length) {
+    root.append(
+      el("h3", "Reviewed evidence"),
+      ...evidence.reviewed_sources.map(sourceCard),
+    );
+  }
+  if (evidence.candidate_sources.length) {
+    root.append(
+      el("h3", "Baseline source candidates"),
+      ...evidence.candidate_sources.map(sourceCard),
+    );
+  }
+  if (!evidence.reviewed_sources.length && !evidence.candidate_sources.length)
+    root.append(
+      el("p", "No stored source is available for this selection.", "empty"),
+    );
+}
+async function showPathway(
+  pathway: Pathway,
+  evidenceOnly: boolean,
+  catalogueOnly = false,
+) {
+  if (!state.session) return;
+  const epoch = ++state.detailEpoch;
+  const id = encodeURIComponent(pathway.pathway_id);
+  const root = get("resource-body");
+  get("resource-title").textContent = evidenceOnly
+    ? "Policy evidence"
+    : "Pathway details";
+  root.replaceChildren(el("p", "Loading pathway information…", "empty"));
+  openDialog(resource);
+  try {
+    if (catalogueOnly) {
+      const catalogue = await fetchApi<Pathway>("/pathways/" + id);
+      if (epoch !== state.detailEpoch) return;
+      root.replaceChildren(
+        el("h3", catalogue.title),
+        el(
+          "p",
+          `${catalogue.destination_label} · ${titleFor(catalogue.opportunity_kind)}`,
+        ),
+        el("p", "Catalogue entry · No personalized screening result", "muted"),
+      );
+      if (
+        catalogue.title_original &&
+        catalogue.title_original !== catalogue.title
+      ) {
+        const original = el("p", catalogue.title_original, "muted");
+        original.lang = "zh";
+        root.append(original);
+      }
+      root.append(el("p", sourceState(catalogue.source_review_state), "muted"));
+      if (catalogue.source_references?.length)
+        root.append(...catalogue.source_references.map(sourceCard));
+      return;
+    }
+    const route = path() + "/pathways/" + id;
+    if (evidenceOnly) {
+      const evidence = await fetchApi<Evidence>(route + "/evidence");
+      if (epoch !== state.detailEpoch) return;
+      root.replaceChildren(el("h3", pathway.title));
+      renderEvidence(evidence, root);
+      return;
+    }
+    const details = await fetchApi<Details>(route);
+    if (epoch !== state.detailEpoch) return;
+    root.replaceChildren(
+      el("h3", pathway.title),
+      el("p", resultLabel(details.result), "status-label"),
+      provenanceBlock(details.provenance),
+    );
+    if (details.result.condition_states?.length)
+      root.append(
+        el("h3", "Conditions"),
+        conditionList(details.result.condition_states),
+      );
+    else
+      root.append(el("p", "This record has no modeled conditions.", "empty"));
+    for (const [name, fact] of [
+      ["Duration", details.facts?.duration],
+      ["Work rights", details.facts?.work_rights],
+    ] as const) {
+      if (!fact) continue;
+      const original = el("p", fact.text_original);
+      original.lang = fact.source_language;
+      root.append(el("h3", name), original);
+    }
+    root.append(
+      button("View policy evidence", () => void showPathway(pathway, true)),
+    );
+  } catch (error) {
+    if (epoch !== state.detailEpoch) return;
+    root.replaceChildren(
+      el("p", messageFor(error), "form-error"),
+      button(
+        "Retry details",
+        () => void showPathway(pathway, evidenceOnly, catalogueOnly),
+      ),
+    );
+  }
+}
+
+const comparisonDimensions: Record<string, string> = {
+  education: "Education",
+  experience: "Work experience",
+  language: "Language",
+  funding: "Funding",
+  other: "Other conditions",
+  work_rights: "Work rights",
+  duration: "Duration",
+};
+const comparisonStates: Record<string, string> = {
+  available: "Available",
+  unknown: "Unknown",
+  unavailable: "Unavailable",
+  incomparable: "Incomparable",
+};
+const languageLabel = (language: string) =>
+  language === "zh" ? "Chinese" : language === "en" ? "English" : language;
+function renderComparison(data: Comparison) {
+  const root = get("resource-body");
+  root.replaceChildren(provenanceBlock(data.provenance));
+  const table = el("table", undefined, "comparison");
+  const header = el("thead");
+  const headerRow = el("tr");
+  const label = el("th", "Dimension");
+  label.scope = "col";
+  headerRow.append(label);
+  for (const column of data.columns) {
+    const heading = el("th", column.title);
+    heading.scope = "col";
+    heading.append(
+      el("p", titleFor(column.opportunity_kind), "muted"),
+      el("p", sourceState(column.source_review_state), "muted"),
+    );
+    headerRow.append(heading);
+  }
+  header.append(headerRow);
+  const tbody = el("tbody");
+  for (const row of data.rows) {
+    const tr = el("tr");
+    const cellTitle = el(
+      "th",
+      comparisonDimensions[row.dimension] ?? titleFor(row.dimension),
+    );
+    cellTitle.scope = "row";
+    tr.append(cellTitle);
+    for (const value of row.values) {
+      const cell = el("td");
+      cell.append(
+        el(
+          "strong",
+          comparisonStates[value.state] ?? titleFor(value.state),
+          "status-label",
+        ),
+      );
+      if (value.units.length)
+        cell.append(el("p", value.units.map(titleFor).join(" · "), "muted"));
+      if (value.conditions.length) cell.append(conditionList(value.conditions));
+      if (value.fact) {
+        const original = el("p", value.fact.text_original);
+        original.lang = value.fact.source_language;
+        cell.append(
+          original,
+          el(
+            "p",
+            "Original source text · " +
+              languageLabel(value.fact.source_language),
+            "muted",
+          ),
+        );
+      }
+      const column = data.columns.find(
+        ({ pathway_id }) => pathway_id === value.pathway_id,
+      );
+      if (column && value.evidence_ids.length) {
+        cell.append(
+          button(
+            "View evidence",
+            () =>
+              void showPathway(
+                {
+                  ...column,
+                  module: "",
+                  destination_label: column.destination,
+                },
+                true,
+              ),
+          ),
+        );
+      }
+      tr.append(cell);
+    }
+    tbody.append(tr);
+  }
+  table.append(header, tbody);
+  const scroll = el("div", undefined, "table-scroll");
+  scroll.tabIndex = 0;
+  scroll.setAttribute("role", "region");
+  scroll.setAttribute("aria-label", "Pathway comparison");
+  scroll.append(table);
+  root.append(scroll);
+  addTaskCompletion(
+    root,
+    !state.latest || state.latest.state === "succeeded"
+      ? { event_type: "comparison_shown", run_id: data.run_id }
+      : undefined,
+  );
+}
+async function compareSelected() {
+  if (
+    !state.result ||
+    state.result.stale ||
+    !state.session ||
+    state.selected.size < 2 ||
+    isBusy() ||
+    state.result.profile_revision_id !== state.session.profile_revision_id
+  )
+    return;
+  const session = state.session;
+  const input = {
+    pathway_ids: [...state.selected],
+    profile_revision_id: session.profile_revision_id,
+    source_turn_ids: [state.result.turn_id],
+  };
+  const key = crypto.randomUUID();
+  const send = async () => {
+    const epoch = ++state.detailEpoch;
+    const root = get("resource-body");
+    get("resource-title").textContent = "Compare pathways";
+    root.replaceChildren(el("p", "Comparing pathways…", "empty"));
+    openDialog(resource);
+    try {
+      const request = body("POST", input, session, true);
+      const accepted = await fetchApi<Comparison>(path() + "/comparisons", {
+        ...request,
+        headers: { ...request.headers, "Idempotency-Key": key },
+      });
+      if (!opaqueId(accepted.run_id))
+        throw new RequestError(
+          "UNEXPECTED_RESPONSE",
+          "No comparison was returned.",
+          0,
+          true,
+        );
+      const comparison = await fetchApi<Comparison>(
+        "/comparisons/" + accepted.run_id,
+      );
+      if (epoch === state.detailEpoch) renderComparison(comparison);
+    } catch (error) {
+      if (epoch !== state.detailEpoch) return;
+      root.replaceChildren(el("p", messageFor(error), "form-error"));
+      if (
+        error instanceof RequestError &&
+        (error.uncertain || error.status >= 500)
+      )
+        root.append(button("Retry comparison", () => void send()));
+    }
+  };
+  await send();
+}
+
+function option(value: string, label: string) {
+  return new Option(label, value);
+}
+function openCatalogue() {
+  const root = get("resource-body");
+  get("resource-title").textContent = "Browse pathways";
+  const epoch = ++state.detailEpoch;
+  const form = el("form");
+  const moduleField = el("select");
+  moduleField.setAttribute("aria-label", "Catalogue module");
+  moduleField.append(
+    option("", "All modules"),
+    option("main", "Main"),
+    option("student", "Student"),
+    option("hk", "Hong Kong"),
+  );
+  const destination = el("select");
+  destination.setAttribute("aria-label", "Catalogue destination");
+  destination.append(option("", "All destinations"));
+  for (const entry of state.config?.destinations ?? [])
+    destination.append(option(entry.value, entry.label));
+  const filters = el("div", undefined, "actions");
+  filters.append(moduleField, destination);
+  form.append(filters);
+  const display = el("div");
+  root.replaceChildren(form, display);
+  openDialog(resource);
+  let generation = 0;
+  async function load(cursor?: string) {
+    const index = ++generation;
+    if (!cursor)
+      display.replaceChildren(el("p", "Loading catalogue…", "empty"));
+    else display.querySelector("[data-catalogue-more]")?.remove();
+    const params = new URLSearchParams({ limit: "12" });
+    if (moduleField.value) params.set("module", moduleField.value);
+    if (destination.value) params.set("destination", destination.value);
+    if (cursor) params.set("cursor", cursor);
+    try {
+      const data = await fetchApi<Catalogue>("/pathways?" + params);
+      if (epoch !== state.detailEpoch || index !== generation) return;
+      if (!cursor)
+        display.replaceChildren(
+          el("p", `${data.total} catalogue entries`, "muted"),
+        );
+      if (!data.items.length && !cursor)
+        display.append(
+          el("p", "No catalogue entries match these filters.", "empty"),
+        );
+      for (const item of data.items) {
+        const card = el("article", undefined, "catalogue-card");
+        card.append(
+          el("h3", item.title),
+          el(
+            "p",
+            `${item.destination_label} · ${titleFor(item.opportunity_kind)} · ${sourceState(item.source_review_state)}`,
+            "muted",
+          ),
+          button(
+            "Catalogue details",
+            () => void showPathway(item, false, true),
+          ),
+        );
+        display.append(card);
+      }
+      if (data.next_cursor) {
+        const more = button(
+          "Load more catalogue entries",
+          () => void load(data.next_cursor!),
+        );
+        more.dataset.catalogueMore = "";
+        display.append(more);
+      }
+    } catch (error) {
+      if (epoch !== state.detailEpoch || index !== generation) return;
+      display.replaceChildren(
+        el("p", messageFor(error), "form-error"),
+        button("Retry catalogue", () => void load()),
+      );
+    }
+  }
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    void load();
+  };
+  moduleField.onchange = destination.onchange = () => {
+    void load();
+  };
+  void load();
+}
+
+get<HTMLFormElement>("composer").onsubmit = (event) => {
+  event.preventDefault();
+  void submit("message");
+};
+get<Button>("cancel").onclick = () => void cancelTurn();
+get<Button>("browse").onclick = openCatalogue;
+get<Button>("browse").disabled = true;
+get<Button>("retry-connection").onclick = () => void connect();
+get<Button>("profile-open").onclick = () => openProfile();
+get<HTMLSelectElement>("profile-field").append(
+  ...sortedProfileFields.map((field) => option(field, nameFor(field))),
+);
+get<HTMLSelectElement>("profile-field").onchange = () => {
+  const field = get<HTMLSelectElement>("profile-field")
+    .value as UserAgentFieldId;
+  chooseField(field, state.session?.profile[field]);
+};
+get<HTMLSelectElement>("profile-state").onchange = () => {
+  get("profile-value").hidden =
+    get<HTMLSelectElement>("profile-state").value !== "known";
+  setProfileError();
+};
+get<HTMLFormElement>("profile-form").onsubmit = (event) => {
+  event.preventDefault();
+  try {
+    const stateValue = get<HTMLSelectElement>("profile-state")
+      .value as ProfileField["state"];
+    const value = validatedField(editingField, stateValue, readValue);
+    if (editableCandidate)
+      void resolveCandidate(editableCandidate, "edit", value);
+    else
+      void saveProfileField(editingField, value, true).then((saved) => {
+        if (saved && work.open) work.close();
+      });
+  } catch {
+    setProfileError(
+      "Check the value, units and any required fields before saving.",
+    );
+  }
+};
+get<Button>("example").onclick = async () => {
+  if (
+    !state.session ||
+    isBusy() ||
+    !state.config?.replay ||
+    state.config.provider !== "mock" ||
+    state.session.conversation.messages.length
+  )
+    return;
+  state.busy = true;
+  renderButtons();
+  try {
+    state.session = await fetchApi<Session>(
+      path() + "/profile",
+      body("PATCH", { profile: example.profiles[0] }, state.session, true),
+    );
+    state.toolScope = example.scope;
+    const editor = get<HTMLTextAreaElement>("message");
+    if (!editor.value) editor.value = example.steps[0].message;
+    editor.focus();
+    notify("Synthetic profile loaded. Send the message to begin.");
+  } catch (error) {
+    await handleEditError(error, false);
+  } finally {
+    state.busy = false;
+    render();
+  }
+};
+const clearDialog = get<HTMLDialogElement>("clear-dialog");
+get<Button>("clear").onclick = () => openDialog(clearDialog);
+get<Button>("confirm-clear").onclick = async () => {
+  if (!state.session || state.busy) return;
+  state.busy = true;
+  get<Button>("confirm-clear").disabled = true;
+  try {
+    await fetchApi(path(), body("DELETE", undefined, state.session, true));
+    clearDialog.close();
+    storage.set();
+    shownViews.clear();
+    Object.assign(state, {
+      session: null,
+      turnId: undefined,
+      latest: undefined,
+      accepted: undefined,
+      uncertain: undefined,
+      failed: undefined,
+      toolScope: undefined,
+    });
+    resetResults();
+    get<HTMLTextAreaElement>("message").value = "";
+    await connect();
+  } catch (error) {
+    clearDialog.close();
+    await handleEditError(error, false);
+  } finally {
+    state.busy = false;
+    get<Button>("confirm-clear").disabled = false;
+    render();
+  }
+};
+
+render();
+void connect();

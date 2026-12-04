@@ -1,0 +1,43 @@
+{
+  "name": "huarun",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.22.3"
+  },
+  "scripts": {
+    "prepare:upstream": "node scripts/prepare-upstream.mjs",
+    "verify:baseline": "node scripts/verify-baseline.mjs",
+    "test:hosting-artifact": "node scripts/check-hosting-artifact.mjs",
+    "predev": "npm run prepare:upstream",
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "node --watch --import tsx server/index.ts",
+    "dev:client": "vite --host 127.0.0.1",
+    "build": "npm run prepare:upstream && tsc && vite build",
+    "start": "node dist/server/server/index.js",
+    "demo": "npm run build && node --import tsx scripts/demo.ts",
+    "typecheck": "npm run prepare:upstream && tsc --noEmit && tsc --project tsconfig.client.json",
+    "test": "npm run prepare:upstream && node --import tsx --test tests/unit/*.test.ts",
+    "test:e2e": "npm run prepare:upstream && playwright test",
+    "test:live": "npm run prepare:upstream && node --import tsx scripts/live-smoke.ts",
+    "migrate": "node --import tsx scripts/migrate.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.5",
+    "@fastify/static": "11.0.0",
+    "@libsql/client": "0.18.0",
+    "ajv": "8.20.0",
+    "dotenv": "18.0.10",
+    "fastify": "5.12.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.4",
+    "light-my-request": "6.8.1",
+    "prettier": "3.10.2",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}

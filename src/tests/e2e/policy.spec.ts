@@ -1,0 +1,458 @@
+import { readFileSync } from "node:fs";
+import { test, expect } from "@playwright/test";
+
+const passphraseFile = process.env.E2E_POLICY_PASSWORD_FILE;
+test.skip(
+  !passphraseFile,
+  "Start the isolated local Mock demo and supply its generated reviewer passphrase file.",
+);
+
+test("workspace mode preserves planning state and routes through server-authenticated review", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto("/assistant");
+  const nav = page.locator(".workspace-header nav");
+  const mode = nav.locator("summary");
+  const home = nav.getByRole("link", { name: "User Agent home", exact: true });
+  const course = nav.getByRole("link", {
+    name: "Course scenario",
+    exact: true,
+  });
+  const exportUrl = "/api/v1/internal/policy/experiment/selection";
+  const signIn = page.getByRole("heading", { name: "Reviewer sign in" });
+  await expect(home).toHaveAttribute("href", "/assistant");
+  await expect(nav.getByRole("link")).toHaveCount(4);
+  await expect(mode).toHaveAccessibleName("Workspace mode: User");
+  await expect(home).toHaveAttribute("aria-current", "page");
+  await expect(
+    page.getByRole("button", { name: "Browse pathways" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Load synthetic example" }).click();
+  const profile = page.locator("#profile-summary");
+  const message = "I am 28 years old.";
+  await expect(
+    page.getByRole("textbox", { name: "Message", exact: true }),
+  ).toHaveValue(message);
+  await page.getByRole("button", { name: "Send message" }).click();
+  await page
+    .getByRole("group", { name: "Suggestion for Age" })
+    .getByRole("button", { name: "Accept suggestion" })
+    .click();
+  await expect(profile).toContainText("Age");
+  const profileText = await profile.innerText();
+  const planningSession = await page.evaluate(() =>
+    sessionStorage.getItem("huarun.assistant.session"),
+  );
+  expect(planningSession).toBeTruthy();
+  expect((await page.request.get(exportUrl)).status()).toBe(401);
+
+  await course.click();
+  await expect(page).toHaveURL(/\/course-demo$/);
+  await expect(mode).toHaveAccessibleName("Workspace mode: User");
+  await page.reload();
+  await expect(mode).toHaveAccessibleName("Workspace mode: User");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(home).toBeVisible();
+  await expect(mode).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    )
+    .toBe(true);
+  await mode.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(
+    nav.getByRole("link", { name: "User", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(mode).toBeFocused();
+  await expect(
+    nav.getByRole("link", { name: "User", exact: true }),
+  ).toBeHidden();
+  await page.keyboard.press("Enter");
+  await page
+    .getByRole("heading", { name: "Course scenario", exact: true })
+    .click();
+  await expect(
+    nav.getByRole("link", { name: "User", exact: true }),
+  ).toBeHidden();
+  await expect(mode).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(
+    nav.getByRole("link", { name: "User", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    nav.getByRole("link", { name: "Reviewer", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/policy$/);
+  await expect(signIn).toBeVisible();
+  await expect(mode).toHaveAccessibleName("Workspace mode: Reviewer");
+  await expect(
+    nav.getByRole("link", { name: "Policy review", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+
+  await course.click();
+  await expect(page).toHaveURL(/\/course-demo\?mode=reviewer$/);
+  await page.reload();
+  await expect(mode).toHaveAccessibleName("Workspace mode: Reviewer");
+  expect((await page.request.get(exportUrl)).status()).toBe(401);
+  await mode.click();
+  await nav.getByRole("link", { name: "Reviewer", exact: true }).click();
+  await expect(signIn).toBeVisible();
+  await page
+    .getByLabel("Reviewer passphrase")
+    .fill(readFileSync(passphraseFile!, "utf8").trim());
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Official sources" }),
+  ).toBeVisible();
+
+  await course.click();
+  await page.reload();
+  await expect(mode).toHaveAccessibleName("Workspace mode: Reviewer");
+  await mode.click();
+  await nav.getByRole("link", { name: "Reviewer", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Official sources" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(signIn).toBeVisible();
+  expect((await page.request.get(exportUrl)).status()).toBe(401);
+
+  await mode.click();
+  await nav.getByRole("link", { name: "User", exact: true }).click();
+  await expect(page).toHaveURL(/\/assistant$/);
+  await expect(profile).toHaveText(profileText, { useInnerText: true });
+  await expect(page.locator("#messages")).toContainText(message);
+  expect(
+    await page.evaluate(() =>
+      sessionStorage.getItem("huarun.assistant.session"),
+    ),
+  ).toBe(planningSession);
+  await expect(mode).toHaveAccessibleName("Workspace mode: User");
+  await expect(home).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    )
+    .toBe(true);
+});
+
+test("reviewer publishes a real isolated course version, exports the review and restores the baseline", async ({
+  page,
+}) => {
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    return url.hostname === "127.0.0.1" ||
+      ["data:", "blob:"].includes(url.protocol)
+      ? route.continue()
+      : route.abort("blockedbyclient");
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?media=unavailable");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("a.skip")).toBeFocused();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: "Policy review" })
+    .click();
+  await expect(page).toHaveURL(/\/policy$/);
+  await expect(
+    page.getByRole("heading", { name: "Reviewer sign in" }),
+  ).toBeVisible();
+  expect(
+    (
+      await page.request.get("/api/v1/internal/policy/experiment/selection")
+    ).status(),
+  ).toBe(401);
+
+  const password = readFileSync(passphraseFile!, "utf8").trim();
+  await page.getByLabel("Reviewer passphrase").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Official sources" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Work permit for employees" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Sweden · Swedish Migration Agency"),
+  ).toBeVisible();
+  const sourceState = page.locator("#source-list .status-label").first();
+  await expect(sourceState).toHaveText(/\S/);
+  await expect(sourceState).toHaveCSS("border-top-style", "none");
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    )
+    .toBe(true);
+  await page.getByLabel("Review scope").selectOption("demo");
+  await page
+    .getByRole("button", { name: "Initialize course scenario" })
+    .click();
+  await expect(
+    page.getByText("The first synthetic course version is ready."),
+  ).toBeVisible();
+
+  const study = await page.context().newPage();
+  await study.goto("/course-demo");
+  await study.getByRole("button", { name: "Screen pinned baseline" }).click();
+  await expect(
+    study.locator("#course-results dd").filter({ hasText: /^Unmet$/ }),
+  ).toHaveCount(2);
+  await expect(study.getByText("18–25 years")).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Load Singapore age threshold" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Change · Singapore age threshold" }),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator("#review-content .policy-diff > div")
+      .last()
+      .getByText(/Simulated eligibility: the modeled age is from 18 to 30/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Analyze change" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Policy proposal" }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Start review" }).click();
+  await page
+    .getByLabel("Decision reason")
+    .fill("Test review of the synthetic scenario.");
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Publish validated version" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Validate candidate" }).click();
+  await expect(
+    page.getByText("Validation passed", { exact: true }).last(),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Publish validated version" }).click();
+  const publish = page.getByRole("dialog", { name: "Publish rule version?" });
+  await publish.getByRole("button", { name: "Publish" }).click();
+  await expect(
+    page.getByText("Rule version published.", { exact: true }),
+  ).toBeVisible();
+  if (process.env.HUARUN_SCREENSHOTS) {
+    await page.screenshot({
+      path: process.env.HUARUN_SCREENSHOTS + "/policy-mobile.png",
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 1360, height: 900 });
+    await page.screenshot({
+      path: process.env.HUARUN_SCREENSHOTS + "/policy-desktop.png",
+      fullPage: true,
+    });
+  }
+
+  await study
+    .getByRole("button", { name: "Choose latest demo version" })
+    .click();
+  await study
+    .getByRole("button", { name: "Recalculate selected profile" })
+    .click();
+  await expect(study.getByText("18–30 years")).toBeVisible();
+  await study.getByRole("button", { name: "Compare versions" }).click();
+  await expect(
+    study.getByText("Changed outcome: main:sg-whp/req.age"),
+  ).toBeVisible();
+  if (process.env.HUARUN_SCREENSHOTS) {
+    await study.setViewportSize({ width: 1360, height: 900 });
+    await study.screenshot({
+      path: process.env.HUARUN_SCREENSHOTS + "/course-desktop.png",
+      fullPage: true,
+    });
+    await study.setViewportSize({ width: 390, height: 844 });
+    await study.screenshot({
+      path: process.env.HUARUN_SCREENSHOTS + "/course-mobile.png",
+      fullPage: true,
+    });
+  }
+
+  await study.getByLabel("Synthetic profile").selectOption("control");
+  await study.getByRole("button", { name: "Screen pinned baseline" }).click();
+  await study
+    .getByRole("button", { name: "Choose latest demo version" })
+    .click();
+  await study
+    .getByRole("button", { name: "Recalculate selected profile" })
+    .click();
+  await study.getByRole("button", { name: "Compare versions" }).click();
+  await expect(
+    study.getByText("The modeled condition outcomes stayed the same."),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Load export selections" }).click();
+  await page
+    .getByRole("group", { name: "Policy proposals", exact: true })
+    .getByRole("checkbox")
+    .first()
+    .check();
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download selected JSON" }).click();
+  const data = JSON.parse(
+    readFileSync((await (await downloaded).path())!, "utf8"),
+  );
+  expect(data.policy_proposals[0].sample_id).toBe("sg-age-threshold");
+  expect(data.policy_proposals[0].publication.release_id).toBeTruthy();
+  expect(data.policy_proposals[0].snapshots[0].kind).toBe("synthetic");
+  expect(JSON.stringify(data)).not.toContain(
+    "Test review of the synthetic scenario.",
+  );
+
+  const completed = page
+    .getByRole("group", { name: "Anonymous user tasks" })
+    .getByRole("checkbox", { name: / · Completed$/ });
+  if (await completed.count()) {
+    await completed.first().check();
+    const combined = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download selected JSON" }).click();
+    const exported = JSON.parse(
+      readFileSync((await (await combined).path())!, "utf8"),
+    );
+    expect(exported.user_tasks[0].status).toBe("completed");
+    expect(
+      exported.user_tasks[0].events.some(
+        (event: { event_type: string }) =>
+          event.event_type === "task_completed",
+      ),
+    ).toBe(true);
+    expect(exported.policy_proposals[0].sample_id).toBe("sg-age-threshold");
+  }
+  await page
+    .getByLabel("Restore reason")
+    .fill("Restore the prior synthetic classroom version.");
+  await page.getByRole("button", { name: "Restore this version" }).click();
+  await page
+    .getByRole("dialog", { name: "Restore rule version?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByText("Rule version restored.")).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Reviewer sign in" }),
+  ).toBeVisible();
+});
+
+test("the initial genuine review UI binds original snapshots and leaves the decision pending", async ({
+  page,
+}) => {
+  await page.goto("/policy");
+  await page
+    .getByLabel("Reviewer passphrase")
+    .fill(readFileSync(passphraseFile!, "utf8").trim());
+  await page.getByRole("button", { name: "Sign in" }).click();
+  for (const [source, text] of [
+    [
+      "Top Talent Pass Scheme",
+      "Private local test evidence. Category A checks the specified taxable employment or business income threshold for the preceding year.",
+    ],
+    [
+      "Work permit for employees",
+      "Private local test evidence. The employment contract must be signed by both you and your employer.",
+    ],
+  ] as const) {
+    const card = page.locator("#source-list article").filter({
+      has: page.getByRole("heading", { name: source, exact: true }),
+    });
+    await card.getByText("Register source", { exact: true }).click();
+    await card.getByRole("button", { name: "Save registration" }).click();
+    await expect(
+      card.getByRole("button", { name: "Check source" }),
+    ).toBeVisible();
+    await card.getByText("Import original text", { exact: true }).click();
+    await card
+      .getByLabel("Original document or section locator")
+      .fill("Private browser fixture only");
+    await card.getByLabel("Exact source text").fill(text);
+    await card.getByRole("button", { name: "Import snapshot" }).click();
+    await expect(
+      page.getByText(
+        "Snapshot imported with its original text and supplied dates.",
+      ),
+    ).toBeVisible();
+  }
+  await page
+    .getByText("Prepare first genuine publication", { exact: true })
+    .click();
+  const bootstrap = page.locator("#initial-review");
+  await bootstrap
+    .getByRole("checkbox", { name: /^Hong Kong · hk:ttps-a$/ })
+    .check();
+  await bootstrap
+    .getByRole("checkbox", { name: /^Sweden · main:se-work$/ })
+    .check();
+  const snapshots = bootstrap.getByRole("combobox", {
+    name: "Snapshot",
+    exact: true,
+  });
+  const paragraphs = bootstrap.getByRole("combobox", {
+    name: "Paragraph",
+    exact: true,
+  });
+  await expect(snapshots).toHaveCount(2);
+  await expect(paragraphs).toHaveCount(2);
+  for (let index = 0; index < 2; index++) {
+    await snapshots.nth(index).selectOption({ index: 1 });
+    await expect(paragraphs.nth(index).locator("option")).toHaveCount(2);
+    await paragraphs.nth(index).selectOption({ index: 1 });
+  }
+  await bootstrap
+    .getByRole("button", { name: "Prepare initial review", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Initial publication proposal" }),
+  ).toBeVisible();
+  await expect(page.getByText("Pending review", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .locator("#review-content")
+      .getByText(/Personal investment income and savings/),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator("#review-content blockquote")
+      .filter({ hasText: /employment contract must be signed by both/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Publish validated version" }),
+  ).toHaveCount(0);
+  expect((await page.request.get("/api/v1/releases/active")).status()).toBe(
+    409,
+  );
+});
+
+test("credits fit 390 pixels with the complete baseline hash and license links", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/credits");
+  await expect(page.getByRole("heading", { name: "Credits" })).toBeVisible();
+  await expect(
+    page.getByText("29ce96e5cbf0f702e697bf7381fd7d3244fd7194", { exact: true }),
+  ).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    viewport: document.documentElement.clientWidth,
+  }));
+  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
+  const link = page.getByRole("link", {
+    name: "Apache License 2.0",
+    exact: true,
+  });
+  await expect(link).toHaveAttribute("href", "/licenses/syncopate-apache.txt");
+  expect(
+    (await page.request.get("/licenses/syncopate-apache.txt")).status(),
+  ).toBe(200);
+});

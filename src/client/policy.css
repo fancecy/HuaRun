@@ -1,0 +1,185 @@
+.policy-main {
+  padding-bottom: 48px;
+}
+.policy-main .panel {
+  padding: clamp(14px, 3vw, 22px);
+}
+.policy-main .page-heading {
+  margin-bottom: 20px;
+}
+.policy-login {
+  max-width: 430px;
+}
+.policy-login form,
+.policy-stack,
+.policy-field {
+  display: grid;
+  gap: 12px;
+}
+.policy-login input,
+.policy-field input,
+.policy-field textarea,
+.policy-field select {
+  display: block;
+  width: 100%;
+}
+.policy-main :is(input:not([type="checkbox"]), textarea, select) {
+  min-width: 0;
+}
+.policy-main select {
+  max-width: 100%;
+}
+.policy-section {
+  margin: 20px 0;
+  scroll-margin-top: 20px;
+}
+.policy-section > h2 {
+  margin-top: 0;
+}
+.policy-section > label {
+  display: block;
+}
+.policy-toolbar,
+.policy-item-heading,
+.policy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.policy-toolbar,
+.policy-item-heading {
+  justify-content: space-between;
+}
+.policy-toolbar .section-links {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.policy-item,
+.policy-diff {
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: var(--radius-panel);
+  min-width: 0;
+}
+.policy-item h3,
+.policy-item h4,
+.policy-diff h4 {
+  margin: 0;
+}
+.policy-item p {
+  margin: 8px 0;
+}
+.policy-item blockquote {
+  margin: 12px 0;
+  padding-left: 12px;
+  border-left: 2px solid currentColor;
+}
+.policy-item .policy-disclosure {
+  margin-top: 10px;
+}
+.policy-disclosure {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.policy-disclosure > summary {
+  cursor: pointer;
+  min-height: 28px;
+}
+.policy-disclosure[open] > summary {
+  margin-bottom: 10px;
+}
+.policy-main fieldset {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-width: 0;
+}
+.policy-main legend {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.policy-checkbox {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.policy-list {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 7px;
+}
+.policy-list button {
+  text-align: left;
+}
+.policy-facts {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 3fr);
+  gap: 6px 12px;
+  margin: 5px 0;
+}
+.policy-facts dt {
+  font-weight: 600;
+}
+.policy-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.policy-copy {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  max-height: 280px;
+  overflow: auto;
+  margin: 8px 0;
+}
+.policy-diff {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.policy-diff > dl {
+  grid-column: 1 / -1;
+}
+.course-result strong {
+  display: block;
+  margin: 6px 0;
+}
+#review-content {
+  margin-top: 16px;
+}
+#review-content:empty {
+  display: none;
+}
+#confirm-dialog {
+  max-width: min(94vw, 460px);
+}
+#confirm-dialog .drawer-inner {
+  padding: 22px;
+}
+@media (max-width: 520px) {
+  .policy-diff {
+    grid-template-columns: 1fr;
+  }
+  .policy-item,
+  .policy-diff {
+    padding: 11px;
+  }
+  .policy-facts {
+    grid-template-columns: minmax(82px, 1fr) minmax(0, 2fr);
+  }
+}
+
+#credits :is(p, li, code, a) {
+  overflow-wrap: anywhere;
+}
+#credits .policy-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+#credits code {
+  white-space: normal;
+}

@@ -1,0 +1,155 @@
+@font-face {
+  font-family: Safari Wide;
+  src: url("/assets/fonts/syncopate-latin.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+.workspace-header {
+  position: relative;
+  z-index: 20;
+  color: #f0e2d4;
+  background: #29190c;
+  border-bottom: 1px solid #80583f;
+}
+.workspace-header .workspace-nav {
+  display: grid;
+  grid-template-areas: "brand home destinations mode";
+  grid-template-columns: max-content max-content 1fr max-content;
+  align-items: center;
+  gap: 1.65rem;
+  width: min(1320px, calc(100% - 5rem));
+  min-height: 4rem;
+  margin-inline: auto;
+  font:
+    0.875rem/1.35 system-ui,
+    sans-serif;
+}
+.workspace-nav a {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  padding: 0.55rem 0;
+  border-radius: 0;
+  font-size: inherit;
+  text-decoration: none;
+}
+.workspace-nav a:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+.workspace-nav :focus-visible {
+  outline: 2px solid #e7ae87;
+  outline-offset: 3px;
+}
+.workspace-nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-color: #e7ae87;
+  text-underline-offset: 0.35em;
+}
+.workspace-nav .workspace-brand {
+  grid-area: brand;
+  font:
+    700 1.05rem/1 "Safari Wide",
+    Arial,
+    sans-serif;
+  letter-spacing: 0.05em;
+}
+.workspace-home {
+  grid-area: home;
+  gap: 0.3rem;
+}
+.workspace-home span {
+  font-size: 1.2em;
+  line-height: 1;
+}
+.workspace-destinations {
+  grid-area: destinations;
+  display: flex;
+  justify-content: flex-end;
+  gap: 1.45rem;
+}
+.workspace-mode {
+  grid-area: mode;
+  position: relative;
+  justify-self: end;
+}
+.workspace-mode summary {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #ac7957;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.workspace-mode summary::-webkit-details-marker {
+  display: none;
+}
+.workspace-mode summary::after {
+  content: "";
+  width: 0.35rem;
+  height: 0.35rem;
+  margin-bottom: 0.15rem;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+.workspace-mode[open] summary::after {
+  margin-bottom: 0;
+  margin-top: 0.15rem;
+  transform: rotate(225deg);
+}
+.workspace-mode-links {
+  position: absolute;
+  right: 0;
+  min-width: 7rem;
+  margin-top: 0.3rem;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid #ac7957;
+  border-radius: 7px;
+  background: #29190c;
+}
+.workspace-mode-links a {
+  display: flex;
+}
+.workspace-reviewer-label,
+[data-workspace-mode="reviewer"] .workspace-user-label,
+[data-workspace-embedded] .workspace-header {
+  display: none;
+}
+[data-workspace-mode="reviewer"] .workspace-reviewer-label {
+  display: inline;
+}
+.workspace-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 780px) {
+  .workspace-header .workspace-nav {
+    width: calc(100% - 3rem);
+    gap: 1rem;
+  }
+}
+@media (max-width: 580px) {
+  .workspace-header .workspace-nav {
+    grid-template-areas: "brand home mode" "destinations destinations destinations";
+    grid-template-columns: max-content 1fr max-content;
+    width: calc(100% - 1.5rem);
+    gap: 0 0.8rem;
+    min-height: auto;
+    padding-block: 0.4rem;
+    font-size: 0.8rem;
+  }
+  .workspace-nav .workspace-brand {
+    font-size: 0.9rem;
+  }
+  .workspace-destinations {
+    justify-content: flex-start;
+  }
+}

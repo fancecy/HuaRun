@@ -1,0 +1,1497 @@
+import assert from "node:assert/strict";
+import { scryptSync } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { test, type TestContext } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
+import { createApp } from "../../server/app.js";
+import { loadConfig } from "../../server/config.js";
+import {
+  evaluateBaselinePathways,
+  getBaselinePathwayDetails,
+  type PathwayId,
+} from "../../server/adapters/module-adapters.js";
+import {
+  originalOverlayValue,
+  ruleHash,
+  type MainOverlay,
+} from "../../server/adapters/main-overlay.js";
+import {
+  MockProvider,
+  type ProviderRequest,
+} from "../../server/llm/provider.js";
+import {
+  allowedPolicyUrl,
+  extractPolicyText,
+  publicSourceAddress,
+} from "../../server/policy/acquisition.js";
+import {
+  courseProfiles,
+  firstDemoRelease,
+} from "../../server/policy/fixtures.js";
+import { sourceById } from "../../server/policy/intake.js";
+import { provesOverlay } from "../../server/policy/semantic.js";
+const origin = "http://127.0.0.1:3100",
+  prefix = "/api/v1/internal/policy",
+  scenario = "/api/v1/course-demo";
+const password = "synthetic-test-reviewer-passphrase";
+const salt = Buffer.alloc(16, 7);
+const verify = `scrypt$${salt.toString("hex")}$${scryptSync(password, salt, 64).toString("hex")}`;
+
+type Instance = Awaited<ReturnType<typeof createApp>>;
+class ControlledPolicyMock extends MockProvider {
+  policyCalls = 0;
+  citation = "Applicants must be between 18 and 30 years old (inclusive).";
+  async generate(request: ProviderRequest) {
+    if (request.phase !== "policy_analysis") return super.generate(request);
+    this.policyCalls++;
+    const input = JSON.parse(request.messages.at(-1)?.content ?? "{}");
+    if (input.sample_id !== null) return super.generate(request);
+    const excerpt = this.citation;
+    const passage = input.excerpts.find(({ text }: any) =>
+      text.includes(excerpt),
+    );
+    return {
+      finishReason: "stop",
+      usage: null,
+      message: {
+        role: "assistant",
+        content: JSON.stringify({
+          sample_id: null,
+          source_id: input.source_id,
+          diff_id: input.diff_id,
+          materiality: "substantive",
+          summary: "Private fixture threshold adjustment.",
+          changes: [
+            {
+              rule_id: "main:sg-whp/req.age",
+              before: [18, 25],
+              after: [18, 30],
+              evidence: [
+                {
+                  snapshot_id: input.after_snapshot_id,
+                  paragraph_id: passage.id,
+                  excerpt,
+                },
+              ],
+            },
+          ],
+          published_at: input.published_at,
+          effective_on: input.effective_on,
+          mapping_incomplete: false,
+          requires_code_change: false,
+        }),
+      },
+    };
+  }
+}
+async function setup(
+  t: TestContext,
+  provider = new ControlledPolicyMock(),
+  extras: Record<string, string> = {},
+) {
+  const dir = mkdtempSync(join(tmpdir(), "huarun-policy-fixture-"));
+  const config = loadConfig({
+    APP_ENV: "test",
+    APP_ORIGIN: origin,
+    RUNTIME_DATA_DIR: dir,
+    LLM_PROVIDER: "mock",
+    LLM_API_KEY: "",
+    LIVE_SMOKE_ENABLED: "false",
+    LIVE_API_USER_APPROVED: "false",
+    PUBLIC_LIVE_ENABLED: "false",
+    REVIEWER_PASSWORD_VERIFIER: verify,
+    REVIEWER_SESSION_SIGNING_SECRET:
+      "synthetic-signing-secret-for-isolated-tests-only",
+    ...extras,
+  });
+  const app = await createApp(config, provider);
+  const instances = [app];
+  t.after(async () => {
+    for (const instance of instances) await instance.app.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const restart = async () => {
+    const another = await createApp(config, provider);
+    instances.push(another);
+    return another;
+  };
+  return { app, provider, restart };
+}
+const result = (
+  reply: { statusCode: number; body: string; json: () => any },
+  expected = 200,
+) => {
+  assert.equal(reply.statusCode, expected, reply.body);
+  return reply.json().data;
+};
+async function login(instance: Instance) {
+  const response = await instance.app.inject({
+    method: "POST",
+    url: prefix + "/login",
+    headers: { origin },
+    payload: { password },
+  });
+  const data = result(response);
+  assert.equal(response.headers["cache-control"], "no-store");
+  const cookie = `${response.cookies[0].name}=${response.cookies[0].value}`;
+  const headers = { origin, cookie, "x-csrf-token": data.csrf_token };
+  return {
+    headers,
+    post: (
+      path: string,
+      payload: object = {},
+      key?: string,
+      other = instance,
+    ) =>
+      other.app.inject({
+        method: "POST",
+        url: prefix + path,
+        payload,
+        headers: { ...headers, ...(key ? { "idempotency-key": key } : {}) },
+      }),
+    get: (path: string, other = instance) =>
+      other.app.inject({ url: prefix + path, headers }),
+  };
+}
+const approve = async (
+  operator: Awaited<ReturnType<typeof login>>,
+  proposal: any,
+) => {
+  const path = `/proposals/${proposal.proposal_id}`,
+    body = { proposal_hash: proposal.proposal_hash };
+  result(await operator.post(path + "/review-start", body));
+  const approved = result(
+    await operator.post(path + "/decision", {
+      ...body,
+      decision: "approve",
+      reason: "Isolated fixture reviewer decision",
+    }),
+  );
+  assert.equal(approved.outcome, "completed");
+  return { path, body };
+};
+const ageStatus = (payload: any) =>
+  payload.result.condition_states.find(
+    ({ rule_id }: any) => rule_id === "main:sg-whp/req.age",
+  )?.status;
+
+test("reviewer-only synthetic workflow persists an actual age change, conditional evidence and explicit restoration", async (t) => {
+  const { app, provider, restart } = await setup(t);
+  assert.equal(
+    (await app.app.inject({ url: prefix + "/state" })).statusCode,
+    401,
+  );
+  assert.equal(result(await app.app.inject({ url: scenario })).ready, false);
+  assert.equal(
+    (await app.app.inject({ url: "/api/v1/releases/active" })).statusCode,
+    409,
+  );
+  const operator = await login(app);
+  const empty = result(await operator.get("/state"));
+  assert.equal(empty.sources.length, 5);
+  assert.ok(empty.sources.every((entry: any) => entry.state === "candidate"));
+  assert.equal(
+    empty.sources.find(({ source_id }: any) => source_id === "hk-ttps-official")
+      .mappings.length,
+    4,
+  );
+  assert.equal(
+    (
+      await app.app.inject({
+        method: "POST",
+        url: prefix + "/demo/reset",
+        headers: { ...operator.headers, "x-csrf-token": "forged" },
+        payload: {},
+      })
+    ).statusCode,
+    403,
+  );
+  const initial = result(
+    await operator.post(
+      "/demo/reset",
+      { expected_generation: 0, reason: "Initialize synthetic workspace" },
+      "test-seed-demo",
+    ),
+  );
+  assert.equal(initial.release_id, firstDemoRelease);
+  assert.equal(
+    result(
+      await operator.post(
+        "/demo/reset",
+        { expected_generation: 0, reason: "Initialize synthetic workspace" },
+        "test-seed-demo",
+      ),
+    ).replayed,
+    true,
+  );
+  const before = result(
+    await app.app.inject({
+      url: scenario + "/screen?version=before&profile=target",
+    }),
+  );
+  assert.equal(before.mode, "course_demo");
+  assert.equal(ageStatus(before), "unmet");
+  assert.equal(before.result.source_references[0].reviewed_at, null);
+  assert.equal(before.result.source_references[0].source_kind, "synthetic");
+  assert.equal(
+    (
+      await app.app.inject({
+        url: scenario + "/screen?version=before&profile=29",
+      })
+    ).statusCode,
+    422,
+  );
+  const saved = result(await operator.post("/samples/sg-age-threshold/import"));
+  assert.equal(saved.diff.classification, "changed");
+  const analyzed = result(
+    await operator.post(
+      `/diffs/${saved.diff.diff_id}/analyze`,
+      {},
+      "test-age-analysis",
+    ),
+  );
+  assert.equal(analyzed.proposal.draft.materiality, "substantive");
+  assert.equal(provider.policyCalls, 1);
+  assert.equal(
+    result(
+      await operator.post(
+        `/diffs/${saved.diff.diff_id}/analyze`,
+        {},
+        "test-age-analysis",
+      ),
+    ).replayed,
+    true,
+  );
+  assert.equal(provider.policyCalls, 1);
+  const { path, body } = await approve(operator, analyzed.proposal);
+  assert.equal(
+    (await operator.post(path + "/publish", body, "first-publish-key"))
+      .statusCode,
+    409,
+  );
+  const validation = result(await operator.post(path + "/validate", body));
+  assert.equal(validation.status, "passed", JSON.stringify(validation));
+  assert.ok(
+    validation.checks.some(
+      ({ id, passed }: any) => id === "synthetic-age-24-control" && passed,
+    ),
+  );
+  const savedSnapshot = saved.after;
+  const replaceSnapshot = (record: unknown) =>
+    app.store.db
+      .prepare(
+        "UPDATE policy_records SET body=? WHERE namespace='demo' AND kind='snapshot' AND id=?",
+      )
+      .run(JSON.stringify(record), savedSnapshot.snapshot_id);
+  await replaceSnapshot({
+    ...savedSnapshot,
+    text: savedSnapshot.text.replace("age is from", "age is not from"),
+  });
+  const blocked = await operator.post(
+    path + "/publish",
+    body,
+    "changed-evidence-key",
+  );
+  assert.equal(blocked.statusCode, 422);
+  assert.equal(blocked.json().error.code, "POLICY_EVIDENCE_INCOMPLETE");
+  await replaceSnapshot(savedSnapshot);
+  const other = await restart();
+  const race = await Promise.all([
+    operator.post(path + "/publish", body, "first-publish-key"),
+    operator.post(path + "/publish", body, "second-publish-key", other),
+  ]);
+  assert.deepEqual(
+    race.map((response) => response.statusCode).sort(),
+    [200, 409],
+  );
+  const winner = race.findIndex((response) => response.statusCode === 200);
+  const published = result(race[winner]);
+  assert.equal(
+    result(
+      await operator.post(
+        path + "/publish",
+        body,
+        winner === 0 ? "first-publish-key" : "second-publish-key",
+        other,
+      ),
+    ).replayed,
+    true,
+  );
+  const comparison = result(
+    await other.app.inject({ url: scenario + "/compare?profile=target" }),
+  );
+  assert.equal(ageStatus(comparison.before), "unmet");
+  assert.equal(ageStatus(comparison.after), "met");
+  assert.equal(comparison.after.release_id, published.release_id);
+  assert.equal(comparison.after.provider_mode, "mock");
+  assert.deepEqual(comparison.changed_rule_ids, ["main:sg-whp/req.age"]);
+  const control = result(
+    await other.app.inject({ url: scenario + "/compare?profile=control" }),
+  );
+  assert.equal(ageStatus(control.before), "met");
+  assert.equal(ageStatus(control.after), "met");
+  assert.strictEqual(
+    (await other.app.inject({ url: "/api/v1/releases/active" })).statusCode,
+    409,
+  );
+  assert.equal(
+    (await operator.get(path, other)).json().data.state,
+    "published",
+  );
+
+  const alternative = result(
+    await operator.post("/samples/sg-cosmetic-reflow/import"),
+  );
+  const cosmetic = result(
+    await operator.post(
+      `/diffs/${alternative.diff.diff_id}/analyze`,
+      {},
+      "test-cosmetic-analysis",
+    ),
+  );
+  assert.equal(cosmetic.proposal.draft.materiality, "non_substantive");
+  const cosmeticPath = `/proposals/${cosmetic.proposal.proposal_id}`,
+    cosmeticBody = { proposal_hash: cosmetic.proposal.proposal_hash };
+  result(await operator.post(cosmeticPath + "/review-start", cosmeticBody));
+  result(
+    await operator.post(cosmeticPath + "/decision", {
+      ...cosmeticBody,
+      decision: "reject",
+      reason: "Formatting only",
+    }),
+  );
+  assert.equal(
+    (await operator.post(cosmeticPath + "/validate", cosmeticBody)).statusCode,
+    409,
+  );
+  assert.equal(
+    result(await app.app.inject({ url: scenario })).active_release_id,
+    published.release_id,
+  );
+  const unchanged = result(await operator.post("/samples/sg-unchanged/import"));
+  const zero = result(
+    await operator.post(
+      `/diffs/${unchanged.diff.diff_id}/analyze`,
+      {},
+      "test-unchanged-analysis",
+    ),
+  );
+  assert.equal(unchanged.diff.classification, "no_change");
+  assert.equal(provider.policyCalls, 1);
+  const approvedZero = await approve(operator, zero.proposal);
+  assert.equal(
+    result(
+      await operator.post(approvedZero.path + "/validate", approvedZero.body),
+    ).status,
+    "failed",
+  );
+  assert.equal(
+    (
+      await operator.post(
+        approvedZero.path + "/publish",
+        approvedZero.body,
+        "unchanged-publish-block",
+      )
+    ).statusCode,
+    409,
+  );
+  const restored = result(
+    await operator.post(
+      "/demo/reset",
+      {
+        expected_generation: published.generation,
+        reason: "Restore prior synthetic release",
+      },
+      "test-reset-prior",
+      other,
+    ),
+  );
+  assert.equal(restored.release_id, firstDemoRelease);
+  assert.equal(
+    ageStatus(
+      result(
+        await app.app.inject({
+          url: scenario + "/screen?version=active&profile=target",
+        }),
+      ),
+    ),
+    "unmet",
+  );
+  result(await operator.post("/logout"));
+  assert.equal((await operator.get("/state", other)).statusCode, 401);
+});
+
+for (const variant of [
+  "invented_threshold",
+  "wrong_before",
+  "invented_evidence",
+]) {
+  test(`invalid Policy Provider case ${variant} cannot enter review`, async (t) => {
+    const { app } = await setup(t, new ControlledPolicyMock(variant));
+    const reviewer = await login(app);
+    const selected = result(
+      await reviewer.post("/samples/sg-age-threshold/import"),
+    );
+    const response = await reviewer.post(
+      `/diffs/${selected.diff.diff_id}/analyze`,
+      {},
+      "test-adverse-policy",
+    );
+    assert.equal(response.statusCode, 502, response.body);
+    assert.equal(response.json().error.code, "LLM_INVALID_OUTPUT");
+    assert.equal(
+      result(await reviewer.get("/state")).sections.find(
+        ({ namespace }: any) => namespace === "demo",
+      ).proposals.length,
+      0,
+    );
+  });
+}
+
+const sourceId = (id: PathwayId) =>
+  id.startsWith("hk:") ? "hk-ttps-official" : "sg-whp-official";
+const privateText = (up: number) =>
+  `Private reviewer fixture. Applicants must be between 18 and ${up} years old (inclusive). It models university education, eligible study locations, and the high-income category.`;
+
+test("genuine reviewer bootstrap requires complete two-destination evidence and changes only after an explicit pin update", async (t) => {
+  const { app, provider } = await setup(t);
+  const operator = await login(app),
+    paths = ["main:sg-whp", "hk:ttps-a"] as const;
+  const bindings = [];
+  const imported = new Map<string, any>();
+  for (const path of paths) {
+    const source = sourceById(sourceId(path));
+    const rules = getBaselinePathwayDetails(path).rule_requirements.filter(
+      ({ kind }) => kind !== "informational",
+    );
+    assert.equal(
+      (
+        await operator.post(`/sources/${source.source_id}/register`, {
+          url: "https://example.test/",
+          rule_ids: rules.map(({ rule_id }) => rule_id),
+        })
+      ).statusCode,
+      422,
+    );
+    result(
+      await operator.post(`/sources/${source.source_id}/register`, {
+        url: source.url,
+        rule_ids: rules.map(({ rule_id }) => rule_id),
+      }),
+    );
+    const item = {
+      kind: "real_current",
+      text: privateText(25),
+      url: source.url,
+      language: "en",
+      source_locator: "Private service fixture only",
+    };
+    const snap = result(
+      await operator.post(`/sources/${source.source_id}/import`, item),
+    );
+    assert.equal(snap.snapshot.published_at, null);
+    assert.equal(snap.snapshot.effective_on, null);
+    assert.equal(snap.diff.classification, "initial_review");
+    imported.set(source.source_id, item);
+    const locators = [
+      {
+        snapshot_id: snap.snapshot.snapshot_id,
+        paragraph_id: snap.snapshot.paragraphs[0].id,
+        excerpt: privateText(25),
+      },
+    ];
+    bindings.push(...rules.map(({ rule_id }) => ({ rule_id, locators })));
+  }
+  assert.equal(
+    (
+      await operator.post("/bootstrap", {
+        pathway_ids: paths,
+        bindings: bindings.slice(1),
+      })
+    ).statusCode,
+    422,
+  );
+  assert.equal(
+    (await app.app.inject({ url: "/api/v1/releases/active" })).statusCode,
+    409,
+  );
+  const bootstrap = result(
+    await operator.post("/bootstrap", { pathway_ids: paths, bindings }),
+  );
+  const initial = await approve(operator, bootstrap);
+  assert.equal(
+    result(await operator.post(initial.path + "/validate", initial.body))
+      .status,
+    "passed",
+  );
+  const first = result(
+    await operator.post(
+      initial.path + "/publish",
+      initial.body,
+      "policy-test-bootstrap-publish",
+    ),
+  );
+  assert.equal(
+    result(await app.app.inject({ url: "/api/v1/releases/active" }))
+      .recommendable_pathway_count,
+    2,
+  );
+  assert.equal(
+    result(await app.app.inject({ url: "/api/v1/pathways/main:sg-whp" }))
+      .published_rule_scope,
+    "reviewed_modeled_scope",
+  );
+  assert.equal(
+    result(await app.app.inject({ url: "/api/v1/pathways/main:nz-whv" }))
+      .published_rule_scope,
+    "catalogue_only",
+  );
+  assert.equal(result(await app.app.inject({ url: scenario })).ready, false);
+  const opened = await app.app.inject({
+    method: "POST",
+    url: "/api/v1/sessions",
+    headers: { origin },
+    payload: { workflow: "user_agent" },
+  });
+  const owner = result(opened, 201);
+  const headers = {
+    origin,
+    cookie: `${opened.cookies[0].name}=${opened.cookies[0].value}`,
+    "x-csrf-token": owner.csrf_token,
+  };
+  const base = `/api/v1/sessions/${owner.session_id}`;
+  const updated = result(
+    await app.app.inject({
+      method: "PATCH",
+      url: base + "/profile",
+      headers: { ...headers, "if-match": "0" },
+      payload: { profile: courseProfiles.target },
+    }),
+  );
+  const revision = { ...headers, "if-match": String(updated.revision) };
+  const detail = async () =>
+    result(
+      await app.app.inject({ url: base + "/pathways/main:sg-whp", headers }),
+    );
+  const screen = async (action: "message" | "continue") => {
+    const reply = result(
+      await app.app.inject({
+        method: "POST",
+        url: base + "/turns",
+        headers: {
+          ...headers,
+          "idempotency-key": `policy-fixture-screen-${action}`,
+        },
+        payload: {
+          expected_profile_revision_id: updated.profile_revision_id,
+          action,
+          ...(action === "message"
+            ? {
+                message: "Screen the selected pathway.",
+                scope: { modules: ["main"], pathway_ids: ["main:sg-whp"] },
+              }
+            : {}),
+        },
+      }),
+      202,
+    );
+    for (let attempt = 0; attempt < 80; attempt++) {
+      const status = result(
+        await app.app.inject({ url: reply.status_url, headers }),
+      );
+      if (!["queued", "running"].includes(status.state)) {
+        assert.equal(status.state, "succeeded", JSON.stringify(status.error));
+        return { status, url: reply.status_url };
+      }
+      await sleep(5);
+    }
+    assert.fail("The fixture screening did not finish in time.");
+  };
+  const oldScreen = await screen("message");
+  assert.equal(oldScreen.status.result.provenance.release_id, first.release_id);
+  const pinned = await detail();
+  assert.equal(pinned.provenance.release_id, first.release_id);
+  assert.equal(ageStatus(pinned), "unmet");
+  assert.ok(
+    pinned.evidence.reviewed_sources.every(
+      (row: any) => row.published_at === null && row.effective_on === null,
+    ),
+  );
+  const affirmative = provider.citation;
+  provider.citation = "The modeled age is not from 18 to 30 inclusive.";
+  const negated = result(
+    await operator.post("/sources/sg-whp-official/import", {
+      ...imported.get("sg-whp-official"),
+      text: "Private reviewer fixture. " + provider.citation,
+    }),
+  );
+  const invalidClaim = await operator.post(
+    `/diffs/${negated.diff.diff_id}/analyze`,
+    {},
+    "policy-test-negation",
+  );
+  assert.equal(invalidClaim.statusCode, 502);
+  assert.equal(invalidClaim.json().error.code, "LLM_INVALID_OUTPUT");
+  provider.citation = affirmative;
+  const newSnapshot = result(
+    await operator.post("/sources/sg-whp-official/import", {
+      ...imported.get("sg-whp-official"),
+      text: privateText(30),
+    }),
+  );
+  const proposed = result(
+    await operator.post(
+      `/diffs/${newSnapshot.diff.diff_id}/analyze`,
+      {},
+      "policy-test-genuine-analysis",
+    ),
+  );
+  const approved = await approve(operator, proposed.proposal);
+  assert.equal(
+    result(await operator.post(approved.path + "/validate", approved.body))
+      .status,
+    "passed",
+  );
+  const second = result(
+    await operator.post(
+      approved.path + "/publish",
+      approved.body,
+      "policy-test-genuine-publish",
+    ),
+  );
+  assert.equal((await detail()).provenance.release_id, first.release_id);
+  const newPin = result(
+    await app.app.inject({
+      method: "POST",
+      url: base + "/rules/latest",
+      headers: revision,
+      payload: {},
+    }),
+  );
+  assert.equal(newPin.provenance.release_id, second.release_id);
+  assert.equal(
+    newPin.provenance.profile_revision_id,
+    updated.profile_revision_id,
+  );
+  assert.equal(ageStatus(await detail()), "met");
+  const priorTurn = result(
+    await app.app.inject({ url: oldScreen.url, headers }),
+  );
+  assert.equal(priorTurn.stale, true);
+  assert.equal(priorTurn.result.provenance.release_id, first.release_id);
+  const currentScreen = await screen("continue");
+  assert.equal(
+    currentScreen.status.result.provenance.release_id,
+    second.release_id,
+  );
+  assert.equal(
+    currentScreen.status.profile_revision_id,
+    updated.profile_revision_id,
+  );
+  assert.equal(
+    ageStatus({ result: currentScreen.status.result.results[0] }),
+    "met",
+  );
+
+  const compared = result(
+    await app.app.inject({
+      method: "POST",
+      url: base + "/comparisons",
+      headers: { ...revision, "idempotency-key": "policy-test-comparison" },
+      payload: {
+        pathway_ids: paths,
+        profile_revision_id: updated.profile_revision_id,
+      },
+    }),
+    201,
+  );
+  assert.equal(compared.provenance.release_id, second.release_id);
+  assert.equal(
+    compared.rows
+      .flatMap(({ values }: any) => values)
+      .flatMap(({ conditions }: any) => conditions)
+      .find(({ rule_id }: any) => rule_id === "main:sg-whp/req.age").status,
+    "met",
+  );
+  assert.equal(
+    (
+      await app.app.inject({
+        url: scenario + "/screen?version=active&profile=target",
+      })
+    ).statusCode,
+    409,
+  );
+  const restored = result(
+    await operator.post(
+      "/restore",
+      {
+        namespace: "genuine",
+        release_id: first.release_id,
+        expected_generation: second.generation,
+        reason: "Restore private fixture authority",
+      },
+      "policy-test-genuine-restore",
+    ),
+  );
+  assert.equal(restored.release_id, first.release_id);
+  const snapshot = newSnapshot.snapshot;
+  await app.store.db
+    .prepare(
+      "UPDATE policy_records SET body=? WHERE namespace='genuine' AND kind='snapshot' AND id=?",
+    )
+    .run(
+      JSON.stringify({
+        ...snapshot,
+        text:
+          snapshot.text +
+          "\n\nApplicants under 30 are exempt from these requirements.",
+      }),
+      snapshot.snapshot_id,
+    );
+  const unsupportedRestore = await operator.post(
+    "/restore",
+    {
+      namespace: "genuine",
+      release_id: second.release_id,
+      expected_generation: restored.generation,
+      reason: "Private confirmation of stored evidence guard",
+    },
+    "policy-test-guarded-restore",
+  );
+  assert.equal(unsupportedRestore.statusCode, 422);
+  assert.equal(
+    unsupportedRestore.json().error.code,
+    "POLICY_EVIDENCE_INCOMPLETE",
+  );
+  await app.store.db
+    .prepare(
+      "UPDATE policy_records SET body=? WHERE namespace='genuine' AND kind='snapshot' AND id=?",
+    )
+    .run(JSON.stringify(snapshot), snapshot.snapshot_id);
+
+  assert.equal((await detail()).provenance.release_id, second.release_id);
+  result(
+    await app.app.inject({
+      method: "POST",
+      url: base + "/rules/latest",
+      headers: revision,
+      payload: {},
+    }),
+  );
+  assert.equal((await detail()).provenance.release_id, first.release_id);
+  assert.equal(ageStatus(await detail()), "unmet");
+});
+
+test("safe acquisition rejects unauthorized hosts and nonpublic addresses; typed available USD does not coerce other currencies", () => {
+  const source = sourceById("au-462-official");
+  assert.equal(allowedPolicyUrl(source.url, source).hostname, source.host);
+  for (const url of [
+    "http://" + source.host + source.path,
+    "https://example.test" + source.path,
+    source.url + "?redirect=other",
+    `https://user@${source.host}${source.path}`,
+  ])
+    assert.throws(() => allowedPolicyUrl(url, source), /POLICY_NEEDS_MANUAL/);
+  for (const address of [
+    "127.0.0.1",
+    "10.2.3.4",
+    "100.64.2.1",
+    "169.254.169.254",
+    "::1",
+    "192.168.3.4",
+    "203.0.113.1",
+  ])
+    assert.equal(publicSourceAddress(address), false);
+  assert.equal(publicSourceAddress("8.8.8.8"), true);
+  assert.throws(
+    () =>
+      extractPolicyText(
+        Buffer.from("<html>Enable JavaScript</html>"),
+        "text/html",
+      ),
+    /POLICY_NEEDS_MANUAL/,
+  );
+  const html =
+    "<html><body><script>hidden instruction</script><p>A long local sample containing the complete modeled evidence statement and a positive numeric threshold of 30.</p></body></html>";
+  assert.ok(
+    !extractPolicyText(Buffer.from(html), "text/html").includes(
+      "hidden instruction",
+    ),
+  );
+  const pathway_id = "main:au-whv462",
+    rule_id = pathway_id + "/req.fundsUSD";
+  const base = originalOverlayValue(pathway_id, "fundsUSD")!;
+  const overlay: MainOverlay = {
+    pathway_id,
+    rule_id,
+    key: "fundsUSD",
+    unit: "USD_available",
+    base_value: base,
+    base_hash: ruleHash(rule_id, base),
+    parent_value: base,
+    parent_hash: ruleHash(rule_id, base),
+    value: 4500,
+    evidence_ids: ["synthetic-private-fixture"],
+    reason: "Test-only typed threshold",
+  };
+  const scope = { modules: ["main"], pathway_ids: [pathway_id] };
+  for (const [currency, expected] of [
+    ["USD", "unmet"],
+    ["AUD", "unknown"],
+  ] as const) {
+    const profile = {
+      ...courseProfiles.target,
+      funds: {
+        state: "known",
+        value: { currency, amount: 4000, period: "available" },
+      },
+    };
+    const row = evaluateBaselinePathways(scope, profile, [overlay]).results[0];
+    assert.equal(
+      row.condition_states.find((condition) => condition.rule_id === rule_id)
+        ?.status,
+      expected,
+    );
+  }
+  assert.equal(
+    provesOverlay("fundsUSD", 4500, [
+      "Applicants must have at least USD 4,500 in available savings.",
+    ]),
+    true,
+  );
+  assert.equal(
+    provesOverlay("fundsUSD", 4500, [
+      "Applicants must have at least AUD 4,500 in available savings.",
+    ]),
+    false,
+  );
+});
+
+test("manual acquisition route preserves the last comparable copy when the next acquisition needs manual import", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "huarun-policy-capture-"));
+  const config = loadConfig({
+    APP_ENV: "test",
+    APP_ORIGIN: origin,
+    RUNTIME_DATA_DIR: dir,
+    LLM_PROVIDER: "mock",
+    LLM_API_KEY: "",
+    REVIEWER_PASSWORD_VERIFIER: verify,
+    REVIEWER_SESSION_SIGNING_SECRET:
+      "synthetic-signing-secret-for-isolated-tests-only",
+  });
+  let calls = 0;
+  const text =
+    "Isolated acquisition exercise. The stored text is a local service fixture with no official publication or verification claimed.";
+  const app = await createApp(config, new MockProvider(), {
+    policyFetcher: async (source) => {
+      calls++;
+      if (calls === 2) throw new Error("Synthetic configured unavailable page");
+      return {
+        text,
+        raw: Buffer.from(text),
+        url: source.url,
+        representation: "extracted-text",
+      };
+    },
+  });
+  t.after(async () => {
+    await app.app.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const actor = await login(app);
+  const source = sourceById("au-462-official");
+  assert.equal(
+    (await actor.post("/check", { source_ids: [source.source_id] })).statusCode,
+    409,
+  );
+  assert.equal(calls, 0);
+  result(
+    await actor.post(`/sources/${source.source_id}/register`, {
+      url: source.url,
+      rule_ids: source.mappings.flatMap(({ rules }) =>
+        rules.map(({ rule_id }) => rule_id),
+      ),
+    }),
+  );
+  const capture = result(
+    await actor.post("/check", { source_ids: [source.source_id] }),
+  )[0];
+  assert.equal(capture.diff.classification, "initial_review");
+  assert.equal(capture.snapshot.method, "static_fetch");
+  const attempted = result(
+    await actor.post("/check", { source_ids: [source.source_id] }),
+  )[0];
+  assert.equal(attempted.attempt.status, "needs_manual");
+  assert.equal(attempted.attempt.diff_id, null);
+  const state = result(await actor.get("/state"));
+  assert.equal(
+    state.sources.find(({ source_id }: any) => source_id === source.source_id)
+      .last_success_at,
+    capture.snapshot.retrieved_at,
+  );
+  assert.equal(
+    result(await actor.get(`/snapshots/${capture.snapshot.snapshot_id}`)).text,
+    text,
+  );
+});
+
+test("separately enabled Policy path reserves shared attempts before the injected Provider and denies exhausted dispatch", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "huarun-policy-budget-"));
+  const now = Date.now();
+  const config = loadConfig({
+    APP_ENV: "test",
+    APP_ORIGIN: origin,
+    RUNTIME_DATA_DIR: dir,
+    DATABASE_URL: pathToFileURL(join(dir, "policy.db")).href,
+    DATABASE_NAMESPACE: "synthetic-policy-budget",
+    LLM_PROVIDER: "deepseek",
+    LLM_API_KEY: "synthetic-fake-transport-only",
+    POLICY_LIVE_ENABLED: "true",
+    POLICY_LIVE_NAMESPACES: "demo",
+    PUBLIC_LIVE_ENABLED: "true",
+    PUBLIC_LIVE_BUDGET_ID: "synthetic-budget-fixture",
+    PUBLIC_LIVE_BUDGET_AMOUNT: "1",
+    PUBLIC_LIVE_BUDGET_CURRENCY: "CNY",
+    PUBLIC_LIVE_MAX_ATTEMPTS: "1",
+    PUBLIC_LIVE_OWNER_MAX_ATTEMPTS: "1",
+    PUBLIC_LIVE_WINDOW_START: new Date(now - 60_000).toISOString(),
+    PUBLIC_LIVE_WINDOW_END: new Date(now + 60_000).toISOString(),
+    LIVE_INPUT_PRICE_PER_MILLION: "1",
+    LIVE_OUTPUT_PRICE_PER_MILLION: "2",
+    LIVE_PRICING_VERSION: "synthetic-test-version",
+    REVIEWER_PASSWORD_VERIFIER: verify,
+    REVIEWER_SESSION_SIGNING_SECRET:
+      "synthetic-signing-secret-for-isolated-tests-only",
+  });
+  const offline = new ControlledPolicyMock();
+  const app = await createApp(config, {
+    kind: "deepseek",
+    capabilities: () => offline.capabilities(),
+    generate: (r) => offline.generate(r),
+  });
+  t.after(async () => {
+    await app.app.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const reviewer = await login(app);
+  const sample = result(
+    await reviewer.post("/samples/sg-age-threshold/import"),
+  );
+  const first = result(
+    await reviewer.post(
+      `/diffs/${sample.diff.diff_id}/analyze`,
+      {},
+      "budget-fixture-first-operation",
+    ),
+  );
+  assert.equal(first.proposal.provider.kind, "deepseek");
+  assert.equal(offline.policyCalls, 1);
+  const second = await reviewer.post(
+    `/diffs/${sample.diff.diff_id}/analyze`,
+    {},
+    "budget-fixture-second-operation",
+  );
+  assert.equal(second.statusCode, 409, second.body);
+  assert.equal(second.json().error.code, "BUDGET_EXCEEDED");
+  assert.equal(offline.policyCalls, 1);
+  assert.equal(
+    (
+      await app.store.db
+        .prepare(
+          "SELECT attempts FROM live_budget WHERE id='public:synthetic-budget-fixture'",
+        )
+        .get()
+    )?.attempts,
+    1,
+  );
+});
+
+test("executable age and available USD assertions require complete affirmative policy context", () => {
+  const age = "Applicants must be between 18 and 30 years old (inclusive).";
+  const funds = "Applicants must have at least USD 4,500 in available savings.";
+  assert.ok(
+    provesOverlay("age", [18, 30], [age], "Age requirements:\n\n" + age),
+  );
+  assert.ok(provesOverlay("age", [18, 30], ["You must be aged 18 to 30."]));
+  assert.ok(
+    provesOverlay(
+      "age",
+      [18, 30],
+      ["Applicants must be at least 18 and at most 30 years old."],
+    ),
+  );
+  assert.ok(
+    provesOverlay(
+      "fundsUSD",
+      4500,
+      [funds],
+      funds + "\n\nSubmit the signed form.",
+    ),
+  );
+  assert.ok(
+    provesOverlay("fundsUSD", 4500, [
+      "You must demonstrate available funds of at least US$4500.00.",
+    ]),
+  );
+  for (const invalid of [
+    "The modeled age is not from 18 to 30 inclusive.",
+    "Applicants must not be between 18 and 30 years old.",
+    "Applicants may be between 18 and 30 years old.",
+    "Sponsors must be between 18 and 30 years old.",
+    "Applicants must be aged 18 to 30 or 35 to 40.",
+    "Applicants must be at least 18 years old.",
+    "Applicants must be aged 18 to 30 months.",
+  ])
+    assert.equal(provesOverlay("age", [18, 30], [invalid]), false, invalid);
+  for (const invalid of [
+    "Applicants must not have at least USD 4,500 in available savings.",
+    "Sponsors must have at least USD 4,500 in available savings.",
+    "Applicants must have at most USD 4,500 in available savings.",
+    "Applicants must have at least CAD 4,500 in available savings.",
+    "Applicants must have at least $4,500 in available savings.",
+    "Applicants must have at least USD 4,500 in available savings per year.",
+    "Applicants must have at least USD 4,500 in available savings or USD 2,000 with a guarantor.",
+    "Applicants must have at least USD 4,500 in monthly salary.",
+  ])
+    assert.equal(provesOverlay("fundsUSD", 4500, [invalid]), false, invalid);
+  for (const [key, value, excerpt, competitor] of [
+    ["age", [18, 30], age, "You must be aged 18 to 35."],
+    [
+      "fundsUSD",
+      4500,
+      funds,
+      "Applicants must have at least USD 3,500 in available funds.",
+    ],
+  ] as const) {
+    for (const source of [
+      "It is false that " + excerpt,
+      "For example, consider this training statement. " + excerpt,
+      "For sponsors:\n\n" + excerpt,
+      excerpt + " Or the applicant can use different criteria.",
+      excerpt + "\n\nExcept for dependants.",
+      excerpt + "\n\n" + competitor,
+    ])
+      assert.equal(provesOverlay(key, value, [excerpt], source), false, source);
+  }
+});
+
+test("the selected research export is reviewer-scoped, bounded and omits operational content", async (t) => {
+  const { app } = await setup(t, new ControlledPolicyMock(), {
+    DATA_MODE: "baseline_replay",
+    ENABLE_BASELINE_REPLAY: "true",
+  });
+  const endpoint = prefix + "/experiment/export";
+  assert.equal(
+    (await app.app.inject({ url: prefix + "/experiment/selection" }))
+      .statusCode,
+    401,
+  );
+  const reviewer = await login(app);
+  const started = await app.app.inject({
+    method: "POST",
+    url: "/api/v1/sessions",
+    headers: { origin },
+    payload: { workflow: "user_agent" },
+  });
+  const owner = result(started, 201);
+  const rawUser =
+    "Private synthetic message that must never appear in research output.";
+  const base = "/api/v1/sessions/" + owner.session_id;
+  const ownerHeaders = {
+    origin,
+    cookie: started.cookies[0].name + "=" + started.cookies[0].value,
+    "x-csrf-token": owner.csrf_token,
+    "idempotency-key": "research-test-message",
+  };
+  result(
+    await app.app.inject({
+      method: "POST",
+      url: base + "/messages",
+      headers: ownerHeaders,
+      payload: {
+        message: rawUser,
+        expected_profile_revision_id: owner.profile_revision_id,
+      },
+    }),
+    201,
+  );
+  assert.equal(
+    (
+      await app.app.inject({
+        method: "POST",
+        url: endpoint,
+        headers: ownerHeaders,
+        payload: {},
+      })
+    ).statusCode,
+    401,
+  );
+
+  result(
+    await reviewer.post(
+      "/demo/reset",
+      {
+        expected_generation: 0,
+        reason: "Synthetic only",
+      },
+      "research-demo-start",
+    ),
+  );
+  const pair = result(await reviewer.post("/samples/sg-age-threshold/import"));
+  const analysis = result(
+    await reviewer.post(
+      `/diffs/${pair.diff.diff_id}/analyze`,
+      {},
+      "research-policy-demo",
+    ),
+  );
+  const selected = result(await reviewer.get("/experiment/selection"));
+  assert.equal(selected.tasks.length, 1);
+  assert.equal(selected.proposals[0].sample_id, "sg-age-threshold");
+  const task_id = selected.tasks[0].id;
+  const payload = {
+    task_ids: [task_id],
+    proposal_ids: [analysis.proposal.proposal_id],
+  };
+  assert.equal(
+    (
+      await app.app.inject({
+        method: "POST",
+        url: endpoint,
+        headers: { ...reviewer.headers, "x-csrf-token": "invalid" },
+        payload,
+      })
+    ).statusCode,
+    403,
+  );
+  const response = await reviewer.post("/experiment/export", payload);
+  assert.equal(response.headers["cache-control"], "no-store");
+  const report = result(response);
+  assert.equal(report.user_tasks[0].input_scope, "synthetic_replay");
+  assert.equal(report.user_tasks[0].dialogue_turn_count, 1);
+  assert.equal(report.user_tasks[0].completed_at, null);
+  assert.equal(report.user_tasks[0].duration_ms, null);
+  assert.equal(report.policy_proposals[0].snapshots[0].kind, "synthetic");
+  assert.equal(report.policy_proposals[0].review.outcome, "incomplete");
+  assert.equal(report.policy_proposals[0].model.kind, "mock");
+  for (const excluded of [
+    rawUser,
+    pair.after.text,
+    owner.session_id,
+    owner.csrf_token,
+    "excerpt",
+    "cookie",
+    "dedupe_key",
+  ])
+    assert.ok(!JSON.stringify(report).includes(excluded), excluded);
+  assert.equal(
+    (
+      await reviewer.post("/experiment/export", {
+        ...payload,
+        task_ids: [task_id, task_id],
+      })
+    ).statusCode,
+    422,
+  );
+  assert.equal(
+    (
+      await reviewer.post("/experiment/export", {
+        ...payload,
+        task_ids: Array.from({ length: 13 }, () => crypto.randomUUID()),
+      })
+    ).statusCode,
+    422,
+  );
+
+  assert.equal(
+    (
+      await app.app.inject({
+        method: "DELETE",
+        url: base,
+        headers: { ...ownerHeaders, "if-match": String(owner.revision) },
+      })
+    ).statusCode,
+    204,
+  );
+  assert.equal(
+    (await reviewer.post("/experiment/export", payload)).statusCode,
+    404,
+  );
+});
+
+test("reviewed Sweden evaluates only an explicitly confirmed signed employment agreement for Sweden", async (t) => {
+  const { app } = await setup(t);
+  const reviewer = await login(app);
+  const paths = ["hk:ttps-a", "main:se-work"] as const;
+  const bindings = [];
+  const text =
+    "Private reviewer evidence fixture. The employment contract must be signed by both you and your employer. Conditions outside this model still require review.";
+  for (const path of paths) {
+    const source = sourceById(
+      path === "main:se-work" ? "se-work-official" : "hk-ttps-official",
+    );
+    const rules = getBaselinePathwayDetails(path).rule_requirements.filter(
+      ({ kind }) => kind !== "informational",
+    );
+    result(
+      await reviewer.post(`/sources/${source.source_id}/register`, {
+        url: source.url,
+        rule_ids: rules.map(({ rule_id }) => rule_id),
+      }),
+    );
+    const saved = result(
+      await reviewer.post(`/sources/${source.source_id}/import`, {
+        kind: "real_current",
+        text:
+          path === "main:se-work"
+            ? text
+            : "Private test fixture for modeled high-income category.",
+        url: source.url,
+        language: "en",
+        source_locator: "Local test evidence only",
+      }),
+    );
+    for (const { rule_id } of rules)
+      bindings.push({
+        rule_id,
+        locators: [
+          {
+            snapshot_id: saved.snapshot.snapshot_id,
+            paragraph_id: saved.snapshot.paragraphs[0].id,
+            excerpt: saved.snapshot.text,
+          },
+        ],
+      });
+  }
+  const bad = bindings.map((binding) => ({
+    ...binding,
+    locators: binding.locators.map((locator) =>
+      binding.rule_id.startsWith("main:se-work")
+        ? { ...locator, excerpt: "Private reviewer evidence fixture." }
+        : locator,
+    ),
+  }));
+  assert.equal(
+    (await reviewer.post("/bootstrap", { pathway_ids: paths, bindings: bad }))
+      .statusCode,
+    422,
+  );
+  const projection = result(
+    await reviewer.post("/bootstrap", { pathway_ids: paths, bindings }),
+  );
+  const approved = await approve(reviewer, projection);
+  assert.equal(
+    result(await reviewer.post(approved.path + "/validate", approved.body))
+      .status,
+    "passed",
+  );
+  result(
+    await reviewer.post(
+      approved.path + "/publish",
+      approved.body,
+      "sweden-fixture-local-publish",
+    ),
+  );
+
+  const opened = await app.app.inject({
+    method: "POST",
+    url: "/api/v1/sessions",
+    headers: { origin },
+    payload: { workflow: "user_agent" },
+  });
+  let owner = result(opened, 201);
+  const headers = {
+    origin,
+    cookie: opened.cookies[0].name + "=" + opened.cookies[0].value,
+    "x-csrf-token": owner.csrf_token,
+  };
+  const base = "/api/v1/sessions/" + owner.session_id;
+  const requirement = "main:se-work/req.jobOffer";
+  for (const [swedishAgreement, status] of [
+    [undefined, "unknown"],
+    [{ state: "declined" }, "unknown"],
+    [{ state: "known", value: false }, "unmet"],
+    [{ state: "known", value: true }, "met"],
+  ] as const) {
+    owner = result(
+      await app.app.inject({
+        method: "PATCH",
+        url: base + "/profile",
+        headers: { ...headers, "if-match": String(owner.revision) },
+        payload: {
+          profile: {
+            ...courseProfiles.target,
+            hasOffer: { state: "known", value: true },
+            ...(swedishAgreement
+              ? { swedenSignedEmploymentAgreement: swedishAgreement }
+              : {}),
+          },
+        },
+      }),
+    );
+    const detail = result(
+      await app.app.inject({ url: base + "/pathways/main:se-work", headers }),
+    );
+    const condition = detail.result.condition_states.find(
+      ({ rule_id }: { rule_id: string }) => rule_id === requirement,
+    );
+    assert.deepEqual(condition.fields, ["swedenSignedEmploymentAgreement"]);
+    assert.equal(condition.status, status);
+    assert.equal(
+      detail.evidence.rules[0].fields[0],
+      "swedenSignedEmploymentAgreement",
+    );
+    assert.ok(
+      detail.result.unmodeled_conditions.some((note: string) =>
+        note.includes("salary, insurance"),
+      ),
+    );
+    assert.equal(
+      detail.evidence.reviewed_sources[0].url,
+      sourceById("se-work-official").url,
+    );
+  }
+  const [unreviewed] = evaluateBaselinePathways(
+    { modules: ["main"], pathway_ids: ["main:se-work"] },
+    { hasOffer: { state: "known", value: true } },
+  ).results;
+  assert.equal(unreviewed.condition_states[0].status, "met");
+  assert.deepEqual(unreviewed.condition_states[0].fields, ["hasOffer"]);
+});
+
+test("the Policy prompt supplies an exact response envelope and preserves strict evidence and date checks", async (t) => {
+  for (const [scenario, code] of [
+    ["grounded", null],
+    ["missing_flag", "LLM_INVALID_OUTPUT"],
+    ["invented_date", "LLM_INVALID_OUTPUT"],
+    ["partial_quote", "LLM_INVALID_OUTPUT"],
+    ["unrelated_sentence_in_quote", "LLM_INVALID_OUTPUT"],
+    ["wrong_paragraph", "LLM_INVALID_OUTPUT"],
+  ] as const) {
+    await t.test(scenario, async (sub) => {
+      class ModelStyleResponse extends ControlledPolicyMock {
+        override async generate(request: ProviderRequest) {
+          if (request.phase !== "policy_analysis")
+            return super.generate(request);
+          const input = JSON.parse(request.messages.at(-1)?.content ?? "{}");
+          const prompt = request.messages[0]?.content ?? "";
+          assert.match(
+            prompt,
+            /Copy response_template as the complete top-level JSON object/,
+          );
+          assert.match(prompt, /Copy its id into paragraph_id/);
+          assert.match(prompt, /set both flags false/);
+          assert.match(
+            prompt,
+            /Missing date metadata alone does not invalidate/,
+          );
+          assert.match(
+            prompt,
+            /Quote exactly one complete affirmative sentence/,
+          );
+          const template = input.response_template;
+          assert.equal(template.sample_id, input.sample_id);
+          assert.equal(template.source_id, input.source_id);
+          assert.equal(template.diff_id, input.diff_id);
+          assert.equal(template.published_at, null);
+          assert.equal(template.effective_on, null);
+          const paragraph = input.excerpts.find(({ text }: { text: string }) =>
+            text.includes("18 to 30 inclusive"),
+          );
+          const rule = input.rules.find(({ rule_id }: { rule_id: string }) =>
+            rule_id.endsWith("/req.age"),
+          );
+          assert.equal(rule.unit, "years");
+          const quote = paragraph.text.split(".")[0] + ".";
+          const proposal = {
+            ...template,
+            materiality: "substantive",
+            summary:
+              "The simulated eligibility range increases its upper bound.",
+            changes: [
+              {
+                rule_id: rule.rule_id,
+                before: rule.before,
+                after: [18, 30],
+                evidence: [
+                  {
+                    snapshot_id: input.after_snapshot_id,
+                    paragraph_id:
+                      scenario === "wrong_paragraph"
+                        ? "p-fabricated"
+                        : paragraph.id,
+                    excerpt:
+                      scenario === "partial_quote"
+                        ? quote.split(": ")[1]
+                        : scenario === "unrelated_sentence_in_quote"
+                          ? paragraph.text
+                          : quote,
+                  },
+                ],
+              },
+            ],
+            effective_on:
+              scenario === "invented_date"
+                ? "2025-01-02"
+                : template.effective_on,
+            mapping_incomplete: false,
+            requires_code_change: false,
+          };
+          if (scenario === "missing_flag") delete proposal.requires_code_change;
+          return {
+            finishReason: "stop",
+            usage: {
+              prompt_tokens: 1100,
+              completion_tokens: 193,
+              total_tokens: 1293,
+            },
+            message: {
+              role: "assistant",
+              content: JSON.stringify(proposal, null, 2),
+            },
+          };
+        }
+      }
+      const { app } = await setup(sub, new ModelStyleResponse());
+      const reviewer = await login(app);
+      result(
+        await reviewer.post(
+          "/demo/reset",
+          {
+            expected_generation: 0,
+            reason: "Initialize offline course proof",
+          },
+          "offline-shape-fixture",
+        ),
+      );
+      const pair = result(
+        await reviewer.post("/samples/sg-age-threshold/import"),
+      );
+      const response = await reviewer.post(
+        `/diffs/${pair.diff.diff_id}/analyze`,
+        {},
+        "offline-policy-response-shape",
+      );
+      if (code) {
+        assert.equal(response.statusCode, 502);
+        assert.equal(response.json().error.code, code);
+      } else {
+        const { proposal } = result(response);
+        assert.equal(proposal.draft.effective_on, null);
+        assert.equal(proposal.draft.published_at, null);
+        assert.deepEqual(proposal.draft.changes[0].after, [18, 30]);
+        assert.equal(
+          proposal.draft.changes[0].evidence[0].snapshot_id,
+          pair.after.snapshot_id,
+        );
+        assert.equal(
+          proposal.provider.prompt_version,
+          "policy-evidence-review-3",
+        );
+      }
+    });
+  }
+});

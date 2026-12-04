@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Talk through your overseas work plans and compare pathways against traceable rules."
+    />
+    <link rel="stylesheet" href="/workspace-nav.css" />
+    <title>HuaRun · User Agent</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#conversation">Skip to conversation</a>
+    <!-- workspace-navigation assistant -->
+    <main class="wrap">
+      <div class="page-heading"><h1>User Agent</h1></div>
+      <p class="mode" id="mode" aria-label="Model and data mode">Connecting</p>
+      <nav class="section-links" aria-label="Workspace sections">
+        <a href="#conversation">Conversation</a><a href="#profile">Profile</a
+        ><a href="#recommendations">Recommendations</a>
+      </nav>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden>
+        <p id="notice-text"></p>
+        <button
+          type="button"
+          class="button secondary small"
+          id="retry-connection"
+          hidden
+        >
+          Reconnect
+        </button>
+      </div>
+      <div class="workspace-grid">
+        <section
+          class="panel conversation"
+          id="conversation"
+          tabindex="-1"
+          aria-labelledby="conversation-title"
+        >
+          <div class="panel-heading">
+            <h2 id="conversation-title">Conversation</h2>
+            <button
+              type="button"
+              id="example"
+              class="button secondary small"
+              hidden
+            >
+              Load synthetic example
+            </button>
+          </div>
+          <ol
+            class="messages"
+            id="messages"
+            aria-label="Conversation history"
+          ></ol>
+          <div
+            id="dialogue-actions"
+            class="dialogue-actions"
+            aria-label="Conversation actions"
+          ></div>
+          <form id="composer" class="composer">
+            <label for="message">Message</label>
+            <textarea
+              id="message"
+              rows="3"
+              maxlength="8000"
+              placeholder="Tell me about your background and where you would like to work."
+              aria-describedby="message-hint"
+            ></textarea>
+            <p id="message-hint" class="hint">
+              Share planning details only. Leave out names, contact details,
+              identification numbers and credentials.
+            </p>
+            <div class="composer-actions">
+              <button
+                type="button"
+                class="button secondary small"
+                id="cancel"
+                hidden
+              >
+                Cancel request
+              </button>
+              <button type="submit" class="button primary" id="send" disabled>
+                Send message
+              </button>
+            </div>
+          </form>
+        </section>
+        <aside class="workspace-side" aria-label="Profile and results">
+          <section
+            class="panel profile"
+            id="profile"
+            aria-labelledby="profile-title"
+          >
+            <div class="panel-heading">
+              <h2 id="profile-title">Your profile</h2>
+              <button
+                type="button"
+                id="profile-open"
+                class="button secondary small"
+                disabled
+              >
+                Edit profile
+              </button>
+            </div>
+            <div id="profile-summary"></div>
+            <div id="candidate-list" class="candidates"></div>
+          </section>
+          <section
+            class="panel recommendations"
+            id="recommendations"
+            aria-labelledby="results-title"
+          >
+            <div class="panel-heading">
+              <h2 id="results-title">Recommendations</h2>
+              <button type="button" class="button secondary small" id="browse">
+                Browse pathways
+              </button>
+            </div>
+            <div id="rule-update" class="rule-update" hidden></div>
+            <div id="results"></div>
+          </section>
+          <div class="session-controls">
+            <button type="button" class="text-button" id="clear" disabled>
+              Clear conversation
+            </button>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <dialog
+      id="profile-dialog"
+      class="drawer"
+      aria-labelledby="profile-dialog-title"
+    >
+      <div class="drawer-heading">
+        <h2 id="profile-dialog-title">Edit profile</h2>
+        <form method="dialog">
+          <button class="close" aria-label="Close profile editor">×</button>
+        </form>
+      </div>
+      <form id="profile-form" class="drawer-body">
+        <div id="profile-field-choice">
+          <label for="profile-field">Profile field</label>
+          <select id="profile-field"></select>
+        </div>
+        <label for="profile-state">Information status</label>
+        <select id="profile-state">
+          <option value="known">Confirmed</option>
+          <option value="unknown">Unknown</option>
+          <option value="declined">Prefer not to answer</option>
+          <option value="not_applicable">Not applicable</option>
+        </select>
+        <div id="profile-value"></div>
+        <p id="profile-error" class="form-error" role="alert" hidden></p>
+        <button type="submit" class="button primary" id="profile-save">
+          Save profile
+        </button>
+      </form>
+    </dialog>
+    <dialog
+      id="resource-dialog"
+      class="drawer"
+      aria-labelledby="resource-title"
+    >
+      <div class="drawer-heading">
+        <h2 id="resource-title">Pathway details</h2>
+        <form method="dialog">
+          <button class="close" aria-label="Close details">×</button>
+        </form>
+      </div>
+      <div class="drawer-body" id="resource-body"></div>
+    </dialog>
+    <dialog
+      id="clear-dialog"
+      class="confirm-dialog"
+      aria-labelledby="clear-title"
+    >
+      <h2 id="clear-title">Clear this conversation?</h2>
+      <p>
+        Your saved messages, profile and comparison results for this session
+        will be removed.
+      </p>
+      <div class="composer-actions">
+        <form method="dialog">
+          <button class="button secondary">Keep conversation</button>
+        </form>
+        <button class="button primary" type="button" id="confirm-clear">
+          Clear conversation
+        </button>
+      </div>
+    </dialog>
+    <script type="module" src="/assistant.ts"></script>
+  </body>
+</html>

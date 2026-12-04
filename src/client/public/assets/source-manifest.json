@@ -1,0 +1,103 @@
+{
+  "schema": "huarun-asset-provenance-1",
+  "assets": [
+    {
+      "path": "/assets/fonts/cormorant-garamond-latin.woff2",
+      "bytes": 23396,
+      "sha256": "ae062b6d5ae308e7edf61b28b07b9984bbb6e961b1f34d9b2c2f4389c33f21ea",
+      "kind": "Bundled font",
+      "license_notice": "/licenses/cormorant-garamond-ofl.txt"
+    },
+    {
+      "path": "/assets/fonts/krona-one-latin.woff2",
+      "bytes": 10416,
+      "sha256": "e9d1d62518ebf3f92580236ad105a2cb737f25ae3119d228c84af4d12790a12e",
+      "kind": "Bundled font",
+      "license_notice": "/licenses/krona-one-ofl.txt"
+    },
+    {
+      "path": "/assets/fonts/syncopate-latin.woff2",
+      "bytes": 17432,
+      "sha256": "8a462650535a7d255dd037dc3ca7eefde4b2b988bb110736290dbd7b74a83fea",
+      "kind": "Bundled font",
+      "license_notice": "/licenses/syncopate-apache.txt"
+    },
+    {
+      "path": "/assets/media/acacia.webp",
+      "bytes": 501052,
+      "sha256": "a660ea61f82f0ac905e7e124807446b0da2b6174131cf2f24e24a7613b118dd1",
+      "kind": "Safari visual media",
+      "distribution": "Authorized for public distribution with HuaRun by the project owner on 2026-12-04"
+    },
+    {
+      "path": "/assets/media/cards.webp",
+      "bytes": 1012010,
+      "sha256": "f767934153e50bf2cf98b2b599d2c73a1ed73b4608f5fc2108dfa4f5e320c4b5",
+      "kind": "Safari visual media",
+      "distribution": "Authorized for public distribution with HuaRun by the project owner on 2026-12-04"
+    },
+    {
+      "path": "/assets/media/cloud.webp",
+      "bytes": 40510,
+      "sha256": "94a32787423498a46fdeb3490d21ea5c41dcb83b08f778a8c6b1e26956b64c73",
+      "kind": "Safari visual media",
+      "distribution": "Authorized for public distribution with HuaRun by the project owner on 2026-12-04"
+    },
+    {
+      "path": "/assets/media/dolly.mp4",
+      "bytes": 9093991,
+      "sha256": "3d3717edd2bdd827440cab8efa529ec2f808d84847114f7ebbb66035678631dd",
+      "kind": "Safari visual media",
+      "distribution": "Authorized for public distribution with HuaRun by the project owner on 2026-12-04"
+    },
+    {
+      "path": "/assets/media/egrets.mp4",
+      "bytes": 2273106,
+      "sha256": "5e3a9724d95a0bd59f628934f9b716eb00df2b798e60b15581320e46b13e6cd4",
+      "kind": "Safari visual media",
+      "distribution": "Authorized for public distribution with HuaRun by the project owner on 2026-12-04"
+    },
+    {
+      "path": "/assets/media/grow.mp4",
+      "bytes": 2279922,
+      "sha256": "6f6b92d68951321fccbf223219774af5ab82216b01d1739d209fac0be8f1344b",
+      "kind": "Safari visual media",
+      "distribution": "Authorized for public distribution with HuaRun by the project owner on 2026-12-04"
+    },
+    {
+      "path": "/assets/media/herd.mp4",
+      "bytes": 3163854,
+      "sha256": "b769f792a203fe2109d80006098363750f8f77d45fbe52bf9f5249a6c7e11d63",
+      "kind": "Safari visual media",
+      "distribution": "Authorized for public distribution with HuaRun by the project owner on 2026-12-04"
+    },
+    {
+      "path": "/assets/media/hills.webp",
+      "bytes": 47352,
+      "sha256": "b637ed560aba73cc5eab5fe4d22006d1f48149fb7d6ff7de150525f40f62deb0",
+      "kind": "Safari visual media",
+      "distribution": "Authorized for public distribution with HuaRun by the project owner on 2026-12-04"
+    },
+    {
+      "path": "/assets/media/huts.webp",
+      "bytes": 105802,
+      "sha256": "47a33854d7340e6368a65955064b855d7e5d027d13b5b9f31fb1ba9eece9bb84",
+      "kind": "Safari visual media",
+      "distribution": "Authorized for public distribution with HuaRun by the project owner on 2026-12-04"
+    },
+    {
+      "path": "/assets/media/plate.webp",
+      "bytes": 598276,
+      "sha256": "8f64c115c2bdf01596650e64c8990b65e2f8357d2d9fe5b3238b0b383132c8ac",
+      "kind": "Safari visual media",
+      "distribution": "Authorized for public distribution with HuaRun by the project owner on 2026-12-04"
+    },
+    {
+      "path": "/assets/media/ridge.webp",
+      "bytes": 17660,
+      "sha256": "0eb89f8425b223dacef094804cc8151f467851d60e800ce648b7c2c5f1391ba2",
+      "kind": "Safari visual media",
+      "distribution": "Authorized for public distribution with HuaRun by the project owner on 2026-12-04"
+    }
+  ]
+}
