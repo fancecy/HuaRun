@@ -3043,6 +3043,16 @@ test("Chinese scoped evidence rejects ambiguous currency and unsupported HK or S
     { code: "VALIDATION_ERROR" },
   );
   const user = (text: string) => ({ role: "user", text });
+  const smallTurns = [user("想找工作"), user("What next?")];
+  assert.equal(conversationLanguage(smallTurns), "en");
+  smallTurns.push(user("还有呢？"));
+  assert.equal(conversationLanguage(smallTurns), "zh");
+  assert.equal(conversationLanguage([...smallTurns, user("USD 12000")]), "zh");
+  assert.equal(conversationLanguage([...smallTurns, user("Why?")]), "en");
+  assert.equal(
+    conversationLanguage([user("请用中文回答"), user("What next?")]),
+    "zh",
+  );
   assert.equal(
     conversationLanguage([user("Please reply in Chinese."), user("123")]),
     "zh",

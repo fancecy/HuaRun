@@ -4,7 +4,7 @@ The implemented interface is English and follows the owner-approved warm Safari 
 
 | Route | Main actions |
 | --- | --- |
-| `/` | Both Start planning and Explore your path open the Assistant. Explore pathways opens its live catalogue. The menu exposes the explicitly labeled Foundation workbench, Policy review, Course scenario and Credits. |
+| `/` | Both Start planning and Explore your path open the Assistant. Explore pathways opens its live catalogue. The menu includes Foundation workbench, Course scenario and Credits. Reviewer mode adds Policy review. |
 | `/assistant` | Send a planning message, confirm or edit extracted facts, respond to a targeted follow-up, and inspect recommendations, conditions, evidence and a multi-path comparison. |
 | `/workspace.html` | Open the legacy fixed-engine replay and original catalogue. The link to the User Agent leads to the real comparison workflow. |
 | `/policy` | Sign in as a reviewer, register and capture sources, inspect diffs, analyze and decide, validate, publish separately, restore, or download a selected research export. |
@@ -13,13 +13,17 @@ The implemented interface is English and follows the owner-approved warm Safari 
 
 ## Workspace navigation
 
-Assistant, Policy, Course, Credits and standalone Foundation share the same top navigation. The HuaRun wordmark leads to the Safari cover and User Agent home opens the planning workspace directly. Policy review and Course scenario are the remaining destinations. Browse pathways sits beside Recommendations. The cover menu retains the Foundation and Credits entries. Embedded Foundation keeps its own replay controls without rendering the shared bar inside the cover dialog.
+Assistant, Policy, Course, Credits and standalone Foundation share the same top navigation. The HuaRun wordmark opens the Safari cover. User Agent home opens planning. Course scenario is available to both roles. Reviewer mode adds Policy review to the header, cover menu and embedded navigation. Browse pathways sits beside Recommendations.
 
-The keyboard-accessible mode picker provides User and Reviewer destinations. The selected mode reflects the current workspace and carries into Course when opened from Policy. A direct Course visit starts in User mode. Course stays public and switching modes leaves the saved Assistant session intact. Reviewer access and Sign out use the existing server session.
+The User and Reviewer switch remembers the selected view in the current tab. Selecting Reviewer opens the Policy review sign-in page. Private reads and decisions require a reviewer session validated by the server. Returning to User opens the saved planning conversation.
 
 ## Planning workspace
 
-Conversation and its current controls occupy the primary column on wide screens. Confirmed facts, pending suggestions, and structured recommendations sit beside it. At narrow widths the sections appear in normal reading order. An explicit skip link targets the conversation. The composer, confirmation controls and contextual follow-up remain visible within the normal flow.
+Above 600px, Conversation occupies the left column and Your profile occupies the right. Recommendations span both columns below. At 600px and below the panels stack in that reading order. The skip link targets Conversation.
+
+Assistant replies and active questions follow the conversation language. Labels, profile controls, the three recommendation groups, reasons, actions and comparisons use English. User quotations and policy excerpts keep their original language.
+
+Refine your paths appears below the latest reply in Conversation. Clicking a choice confirms it. Multiple selections and typed amounts require Apply answer. Available funds require an amount and currency. Prefer not to answer records a declined field. Each confirmed answer or decline updates the profile and recalculates the groups. Reloading restores the saved conversation and its applicable questions.
 
 Cards show modeled condition outcomes and rule/source identity. The comparison matrix scrolls inside its drawer at narrow widths. Details and evidence drawers return keyboard focus to the originating button. Review/audit dates, policy dates, and unavailable values retain separate labels. Results from older profiles or versions remain visible with a stale marker. Failed requests retain the preceding results and show their failure state separately. The owner can check for newer reviewed rules, explicitly update the pinned version and recalculate. An invalid or unknown age cannot convert into a satisfying condition, and unrelated policies remain independently evaluable.
 

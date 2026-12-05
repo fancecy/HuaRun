@@ -232,10 +232,16 @@ export function displayValue(value: unknown, field = ""): string {
   }
   return optionLabel(value, field);
 }
-export const displayField = (field: string, value: ProfileField) =>
-  value.state === "known"
-    ? displayValue(value.value, field)
-    : stateLabel(value.state);
+export function displayField(field: string, value: ProfileField) {
+  if (value.state !== "known") return stateLabel(value.state);
+  if (
+    field === "destinationPreferences" &&
+    Array.isArray(value.value) &&
+    !value.value.length
+  )
+    return "All destinations";
+  return displayValue(value.value, field);
+}
 
 type Schema = {
   type?:
@@ -413,6 +419,19 @@ function control(
         wrapper.append(choice);
         return { input, value };
       });
+      if (item.enum.includes("none")) {
+        for (const choice of inputs) {
+          choice.input.onchange = () => {
+            if (!choice.input.checked) return;
+            for (const sibling of inputs)
+              if (
+                choice !== sibling &&
+                (choice.value === "none" || sibling.value === "none")
+              )
+                sibling.input.checked = false;
+          };
+        }
+      }
       return {
         node: wrapper,
         read: () =>
@@ -483,6 +502,44 @@ export function createFieldControl(field: UserAgentFieldId, current: unknown) {
     nameFor(field),
     current,
   );
+}
+
+export function answerChoices(field: UserAgentFieldId) {
+  const schema = userAgentValueSchemas[field] as Schema;
+  let values = schema.enum;
+  if (schema.type === "boolean") values = [true, false];
+  if (field === "degree" || field === "english" || field === "french")
+    values = Array.from({ length: schema.maximum! + 1 }, (_, i) => i);
+  if (!values || values.length > 10) return [];
+  return values.map((value) => ({ label: optionLabel(value, field), value }));
+}
+
+export function createAnswerControl(field: UserAgentFieldId) {
+  const schema = userAgentValueSchemas[field] as Schema;
+  if (field === "funds") {
+    const funds = schema.anyOf![1].properties!;
+    const amount = control(
+      funds.amount.anyOf![0],
+      "amount",
+      "Amount",
+      undefined,
+    );
+    const currency = control(funds.currency, "currency", "Currency", undefined);
+    const node = el("div");
+    node.className = "funds-answer";
+    node.append(amount.node, currency.node);
+    return {
+      node,
+      read: () => ({
+        amount: amount.read(),
+        currency: currency.read(),
+        period: "available",
+      }),
+    };
+  }
+  if (field === "age" || field === "workExp")
+    return control(schema.anyOf![0], field, nameFor(field), undefined);
+  return createFieldControl(field, undefined);
 }
 
 export function validatedField(

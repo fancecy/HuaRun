@@ -5,7 +5,7 @@
       <span aria-hidden="true">⌂</span> User Agent home
     </a>
     <div class="workspace-destinations">
-      <a href="/policy" data-page="policy">Policy review</a>
+      <a href="/policy" data-page="policy" data-reviewer-only>Policy review</a>
       <a href="%course_url%" data-page="course-demo">Course scenario</a>
     </div>
     <details class="workspace-mode">
@@ -15,8 +15,8 @@
         <span class="workspace-reviewer-label">Reviewer</span>
       </summary>
       <div class="workspace-mode-links">
-        <a href="/assistant">User</a>
-        <a href="/policy">Reviewer</a>
+        <a href="/assistant" data-workspace-switch="user">User</a>
+        <a href="/policy" data-workspace-switch="reviewer">Reviewer</a>
       </div>
     </details>
   </nav>

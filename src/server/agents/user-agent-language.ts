@@ -6,7 +6,6 @@ export function conversationLanguage(
   messages: readonly { role: string; text: string }[],
 ): ConversationLanguage {
   let inferred: ConversationLanguage | undefined;
-  let shortChinese = false;
   for (const { role, text } of messages.toReversed()) {
     if (role !== "user") continue;
     const language = text
@@ -17,23 +16,26 @@ export function conversationLanguage(
     if (language)
       return /英文|英语|英語|\bEnglish\b/i.test(language) ? "en" : "zh";
 
-    const han = text.match(/\p{Script=Han}/gu)?.length ?? 0;
-    shortChinese ||= han > 0;
-    if (!inferred && han >= 4) inferred = "zh";
-    if (
-      !inferred &&
-      !han &&
-      text.length >= 24 &&
-      (text.match(/\b[a-z]{2,}\b/gi)?.length ?? 0) >= 4
+    // Keep scanning for explicit language preferences. Otherwise use the
+    // latest linguistic reply, carrying the language across amounts and codes.
+    if (inferred) continue;
+    if (/\p{Script=Han}/u.test(text)) inferred = "zh";
+    else if (
+      (text.match(/\b[a-z]{2,}\b/gi)?.length ?? 0) >= 2 ||
+      /\b[a-z]{2,}\s*\?|^\s*(?:yes|no|more|next|continue|why|how|skip)[.!\s]*$/i.test(
+        text,
+      )
     )
       inferred = "en";
   }
-  return inferred ?? (shortChinese ? "zh" : "en");
+  return inferred ?? "en";
 }
 
 export const chineseQuestionLabels: Partial<Record<UserAgentFieldId, string>> =
   {
     age: "您的年龄（周岁）",
+    destinationPreferences: "您想探索哪些国家或地区",
+    employmentGoal: "您希望实现什么海外就业目标",
     degree: "您已完成的最高学历",
     uniRank: "您所在院校的排名区间",
     ugRank: "您本科院校的排名区间",

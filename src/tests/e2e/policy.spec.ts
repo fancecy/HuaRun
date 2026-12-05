@@ -218,7 +218,10 @@ test("workspace mode preserves planning state and routes through server-authenti
   const exportUrl = "/api/v1/internal/policy/experiment/selection";
   const signIn = page.getByRole("heading", { name: "Reviewer sign in" });
   await expect(home).toHaveAttribute("href", "/assistant");
-  await expect(nav.getByRole("link")).toHaveCount(4);
+  await expect(nav.getByRole("link")).toHaveCount(3);
+  await expect(
+    nav.getByRole("link", { name: "Policy review", exact: true }),
+  ).toHaveCount(0);
   await expect(mode).toHaveAccessibleName("Workspace mode: User");
   await expect(home).toHaveAttribute("aria-current", "page");
   await expect(
@@ -355,10 +358,12 @@ test("reviewer publishes a real isolated course version, exports the review and 
   await page.keyboard.press("Tab");
   await expect(page.locator("a.skip")).toBeFocused();
   await page.getByRole("button", { name: "Open menu" }).click();
-  await page
-    .getByRole("dialog")
-    .getByRole("link", { name: "Policy review" })
-    .click();
+  const menu = page.getByRole("dialog", { name: "HUARUN", exact: true });
+  await expect(
+    menu.getByRole("link", { name: "Policy review", exact: true }),
+  ).toHaveCount(0);
+  await menu.locator(".workspace-mode summary").click();
+  await menu.getByRole("link", { name: "Reviewer", exact: true }).click();
   await expect(page).toHaveURL(/\/policy$/);
   await expect(
     page.getByRole("heading", { name: "Reviewer sign in" }),

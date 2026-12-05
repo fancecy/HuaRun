@@ -5,13 +5,12 @@ import {
   type ExperimentTarget,
 } from "../shared/experiment-events.js";
 import "./assistant.css";
+import "./assistant-questions.css";
 import { followUpFieldAllowed } from "../shared/user-agent-follow-up-scope.js";
 import {
   groups,
   headings,
   emptyGroups,
-  fieldName,
-  fieldText,
   subreasons,
 } from "./assistant-triage.js";
 import { isCurrentOfferField, maltaOfferRule } from "../shared/malta-offer.js";
@@ -29,7 +28,6 @@ import {
   type Candidate,
   type Catalogue,
   type Comparison,
-  type ConversationLanguage,
   type Condition,
   type Config,
   type Details,
@@ -47,6 +45,9 @@ import {
 } from "./assistant-api.js";
 import {
   createFieldControl,
+  createAnswerControl,
+  answerChoices,
+  displayField,
   nameFor,
   setDestinationLabels,
   sortedProfileFields,
@@ -98,14 +99,7 @@ const triageEnabled = () => {
     state.latest?.result?.provenance ?? state.result?.result?.provenance;
   return !provenance || Boolean(provenance.recommendation_policy);
 };
-const language = (): ConversationLanguage =>
-  triageEnabled()
-    ? (state.latest?.result?.conversation_language ??
-      state.result?.result?.conversation_language ??
-      "en")
-    : "en";
-const say = (en: string, zh: string) => (language() === "zh" ? zh : en);
-const groupTitle = (group: TriageCategory) => headings[group][language()];
+const groupTitle = (group: TriageCategory) => headings[group];
 type Action = "message" | "continue" | "show_conditional_results";
 type Operation = {
   key: string;
@@ -122,7 +116,6 @@ type Button = HTMLButtonElement;
 const work = get<HTMLDialogElement>("profile-dialog");
 const resource = get<HTMLDialogElement>("resource-dialog");
 let editableCandidate: Candidate | undefined;
-let questionField: UserAgentFieldId | undefined;
 let editingField: UserAgentFieldId;
 let readValue: () => unknown = () => undefined;
 let connecting = false;
@@ -283,11 +276,8 @@ function latestReply(entry: Session["conversation"]["messages"][number]) {
     !entry.text.startsWith(prefix)
   )
     return entry.text;
-  // A repeated continue on the same profile can return new questions without
-  // appending a second persisted message. Project only the current reply.
-  return [prefix, ...currentQuestions(turn).map((q) => q.question)].join(
-    result.conversation_language === "zh" ? "" : " ",
-  );
+  // The active questions appear with their controls below this reply.
+  return prefix;
 }
 
 function renderConversation() {
@@ -307,13 +297,20 @@ function renderConversation() {
     list.replaceChildren(
       ...messages.map((entry) => {
         const row = el("li", undefined, "message " + entry.role);
+        const text = el(
+          "p",
+          entry === messages.at(-1) ? latestReply(entry) : entry.text,
+        );
+        text.lang = /\p{Script=Han}/u.test(text.textContent ?? "")
+          ? "zh"
+          : "en";
         row.append(
           el(
             "strong",
             entry.role === "user" ? "You" : "HuaRun",
             "message-name",
           ),
-          el("p", entry === messages.at(-1) ? latestReply(entry) : entry.text),
+          text,
         );
         return row;
       }),
@@ -329,6 +326,7 @@ function renderConversation() {
   )
     return;
   const last = state.latest?.result;
+  if (last?.triage && state.latest) addQuestions(actions, state.latest);
   const questions = currentQuestions(state.latest);
   const updateQuestions = Boolean(
     last?.triage &&
@@ -346,9 +344,7 @@ function renderConversation() {
   ) {
     actions.append(
       button(
-        updateQuestions
-          ? say("Update follow-up questions", "更新追问")
-          : say("Continue planning", "继续规划"),
+        updateQuestions ? "Update follow-up questions" : "Continue planning",
         () => void submit("continue"),
       ),
     );
@@ -404,7 +400,6 @@ function renderConversation() {
 function renderProfile() {
   const region = get("profile-summary");
   const candidates = get("candidate-list");
-  region.lang = candidates.lang = language();
   candidates.classList.toggle("background-review", triageEnabled());
   region.replaceChildren();
   candidates.replaceChildren();
@@ -416,19 +411,13 @@ function renderProfile() {
     (field) => state.session?.profile[field],
   );
   if (!fields.length)
-    region.append(
-      el(
-        "p",
-        say("No confirmed information yet.", "暂无已确认的信息。"),
-        "empty",
-      ),
-    );
+    region.append(el("p", "No confirmed information yet.", "empty"));
   else {
     const list = el("dl", undefined, "profile-list");
     for (const field of fields) {
       list.append(
-        el("dt", fieldName(field, language())),
-        el("dd", fieldText(field, state.session.profile[field]!, language())),
+        el("dt", nameFor(field)),
+        el("dd", displayField(field, state.session.profile[field]!)),
       );
     }
     region.append(list);
@@ -437,9 +426,7 @@ function renderProfile() {
   if (!patch) return;
   const heading = el(
     "h3",
-    triageEnabled()
-      ? say("Review your background", "核对你的背景")
-      : "Review profile suggestions",
+    triageEnabled() ? "Review your background" : "Review profile suggestions",
   );
   heading.tabIndex = -1;
   candidates.append(heading);
@@ -447,10 +434,7 @@ function renderProfile() {
     candidates.append(
       el(
         "p",
-        say(
-          "Confirm a detail for the new offer to clear the previous employer details.",
-          "确认新录用的信息后，会清除上一份录用的雇主信息。",
-        ),
+        "Confirm a detail for the new offer to clear the previous employer details.",
         "muted",
       ),
     );
@@ -458,37 +442,28 @@ function renderProfile() {
   for (const candidate of patch.candidates) {
     const card = el("div", undefined, "candidate");
     card.append(
-      el("strong", fieldName(candidate.field, language())),
-      el("p", fieldText(candidate.field, candidate.proposed, language())),
+      el("strong", nameFor(candidate.field)),
+      el("p", displayField(candidate.field, candidate.proposed)),
     );
     if (candidate.span?.text)
       card.append(el("p", `“${candidate.span.text}”`, "muted"));
     if (candidate.conflict)
       card.append(
-        el(
-          "p",
-          say("This differs from your saved value.", "与已保存的信息不同。"),
-          "status-label",
-        ),
+        el("p", "This differs from your saved value.", "status-label"),
       );
     const action = el("div", undefined, "actions");
     action.setAttribute("role", "group");
     action.setAttribute(
       "aria-label",
-      say(
-        `Suggestion for ${nameFor(candidate.field)}`,
-        `${fieldName(candidate.field, "zh")}建议`,
-      ),
+      `Suggestion for ${nameFor(candidate.field)}`,
     );
     const accept = button(
-      say("Accept suggestion", "确认"),
+      "Accept suggestion",
       () => void resolveCandidate(candidate, "accept"),
     );
-    const edit = button(say("Edit suggestion", "修改"), () =>
-      openProfile(candidate),
-    );
+    const edit = button("Edit suggestion", () => openProfile(candidate));
     const discard = button(
-      say("Discard suggestion", "忽略"),
+      "Discard suggestion",
       () => void resolveCandidate(candidate, "discard"),
     );
     for (const btn of [accept, edit, discard]) {
@@ -505,7 +480,7 @@ function renderProfile() {
   }
   if (triageEnabled() && patch.candidates.length) {
     const confirm = button(
-      say("Confirm background and view paths", "确认背景并查看路径"),
+      "Confirm background and view paths",
       () => void resolveCandidate(patch.candidates, "accept"),
       "primary",
     );
@@ -592,27 +567,15 @@ function authorityLabel(row: Recommendation) {
   if (isReference(row)) {
     switch (row.reference?.state) {
       case "exploratory_reference":
-        return say(
-          "Exploratory reference · No eligibility assessment",
-          "探索线索 · 尚无资格评估",
-        );
+        return "Exploratory reference · No eligibility assessment";
       case "historical_reference":
-        return say(
-          "Historical reference · Current eligibility unverified",
-          "历史参考 · 当前资格未经核实",
-        );
+        return "Historical reference · Current eligibility unverified";
       default:
-        return say(
-          "Baseline reference · Current eligibility unverified",
-          "基线参考 · 当前资格未经核实",
-        );
+        return "Baseline reference · Current eligibility unverified";
     }
   }
   return row.recommendation_authority === "reviewed_policy"
-    ? say(
-        "Reviewed policy · Only the listed checks were assessed",
-        "已审核规则 · 仅评估所列条件",
-      )
+    ? "Reviewed policy · Only the listed checks were assessed"
     : "";
 }
 function addAuthority(root: HTMLElement, row: Recommendation) {
@@ -623,19 +586,14 @@ function addTriage(root: HTMLElement, row: Recommendation, card = false) {
   const triage = row.triage;
   if (!triage) return;
   const block = el("div", undefined, "triage-reason");
-  const lang = language();
-  block.lang = lang;
-  const subtype = subreasons[triage.subreason]?.[lang];
+  const subtype = subreasons[triage.subreason];
   const status = [!card && groupTitle(triage.category), subtype]
     .filter(Boolean)
     .join(" · ");
   if (status) block.append(el("p", status, "status-label"));
-  block.append(el("p", triage.why[lang]));
+  block.append(el("p", triage.why.en));
   const next = el("p");
-  next.append(
-    el("strong", say("Next step · ", "下一步 · ")),
-    triage.next_action[lang],
-  );
+  next.append(el("strong", "Next step · "), triage.next_action.en);
   block.append(next);
   for (const proof of triage.proof) {
     const line = el("p", undefined, "muted");
@@ -647,13 +605,9 @@ function addTriage(root: HTMLElement, row: Recommendation, card = false) {
       link.rel = "noopener noreferrer";
       line.append(link);
     } else line.append(proof.section);
-    line.append(
-      " · " +
-        say("Observed ", "查阅于 ") +
-        (proof.observed_on ?? say("date unknown", "日期未知")),
-    );
+    line.append(" · " + "Observed " + (proof.observed_on ?? "date unknown"));
     if (proof.effective_on)
-      line.append(" · " + say("Effective ", "生效于 ") + proof.effective_on);
+      line.append(" · " + "Effective " + proof.effective_on);
     block.append(line);
   }
   if (
@@ -664,34 +618,25 @@ function addTriage(root: HTMLElement, row: Recommendation, card = false) {
       triage.unresolved_fields.length)
   ) {
     const trace = el("details");
-    trace.append(el("summary", say("Basis for this group", "分组依据")));
+    trace.append(el("summary", "Basis for this group"));
     const facts = el("dl", undefined, "facts");
     for (const field of triage.confirmed_fact_fields) {
       const value = state.session?.profile[field];
       if (value?.state === "known")
         facts.append(
-          el("dt", fieldName(field, lang)),
-          el("dd", fieldText(field, value, lang)),
+          el("dt", nameFor(field)),
+          el("dd", displayField(field, value)),
         );
     }
     if (triage.unresolved_fields.length)
       facts.append(
-        el("dt", say("Unresolved", "待确认")),
-        el(
-          "dd",
-          triage.unresolved_fields.map((f) => fieldName(f, lang)).join(" · "),
-        ),
+        el("dt", "Unresolved"),
+        el("dd", triage.unresolved_fields.map((f) => nameFor(f)).join(" · ")),
       );
     if (triage.branch_id)
-      facts.append(
-        el("dt", say("Branch", "适用分支")),
-        el("dd", triage.branch_id),
-      );
+      facts.append(el("dt", "Branch"), el("dd", triage.branch_id));
     if (triage.rule_ids.length)
-      facts.append(
-        el("dt", say("Checks", "对应条件")),
-        el("dd", triage.rule_ids.join(" · ")),
-      );
+      facts.append(el("dt", "Checks"), el("dd", triage.rule_ids.join(" · ")));
     trace.append(facts);
     block.append(trace);
   }
@@ -708,10 +653,7 @@ function addReferenceNotes(
     root.append(
       el(
         "p",
-        say(
-          "Applications closed within the following scope.",
-          "以下范围已停止受理。",
-        ),
+        "Applications closed within the following scope.",
         "status-label",
       ),
     );
@@ -767,16 +709,6 @@ function addReferenceNotes(
     root.append(sources);
   }
 }
-function pathName(
-  row: Pick<Pathway, "title" | "title_original" | "pathway_id">,
-) {
-  return language() === "zh"
-    ? row.title_original ||
-        state.resultRows.find((item) => item.pathway_id === row.pathway_id)
-          ?.title_original ||
-        row.title
-    : row.title;
-}
 function pathwayContext(row: {
   destination_label?: string;
   destination?: string;
@@ -785,38 +717,15 @@ function pathwayContext(row: {
 }) {
   const module =
     row.module === "hk"
-      ? say("HK schemes", "香港计划")
+      ? "HK schemes"
       : row.module === "student"
-        ? say("Student opportunities", "学生机会")
+        ? "Student opportunities"
         : row.module === "main"
-          ? say("Main catalogue", "主目录")
+          ? "Main catalogue"
           : "";
   return [
-    language() === "zh"
-      ? (row.destination ?? row.destination_label)
-      : (row.destination_label ?? row.destination),
-    language() === "zh"
-      ? ((
-          {
-            visa_or_residence: "签证或居留",
-            visa: "签证",
-            education: "教育",
-            training: "培训",
-            internship: "实习",
-            aupair: "互惠生",
-            work: "工作",
-            employment: "就业",
-            platform: "平台",
-            program: "项目",
-            programme: "项目",
-            exchange: "交流",
-            longStay: "长期停留",
-            landing_option: "入境或停留",
-            investment: "投资",
-            remote: "远程工作",
-          } as Record<string, string>
-        )[row.opportunity_kind] ?? titleFor(row.opportunity_kind))
-      : titleFor(row.opportunity_kind),
+    row.destination_label ?? row.destination,
+    titleFor(row.opportunity_kind),
     module,
   ]
     .filter(Boolean)
@@ -1071,7 +980,7 @@ async function loadGroup(group: TriageCategory) {
     page.nextCursor = pagination.next_cursor;
     state.resultRows = groups.flatMap((g) => state.pages![g].rows);
   } catch (error) {
-    page.error = say(messageFor(error), "未能加载本组路径，请重试。");
+    page.error = messageFor(error);
   } finally {
     page.loading = false;
     if (state.pages?.[group] === page) {
@@ -1113,11 +1022,9 @@ function addTriageScope(
 ) {
   const scope = summary.scope;
   const parts = [
-    ...(scope.filters?.destinations?.map((key) =>
-      language() === "zh"
-        ? key
-        : (state.config?.destinations.find((v) => v.value === key)?.label ??
-          key),
+    ...(scope.filters?.destinations?.map(
+      (key) =>
+        state.config?.destinations.find((v) => v.value === key)?.label ?? key,
     ) ?? []),
     ...(scope.filters?.types?.map(titleFor) ?? []),
     ...(scope.modules.length < 3 ? scope.modules.map(titleFor) : []),
@@ -1126,17 +1033,13 @@ function addTriageScope(
   const otherFilters = Object.entries(scope.filters ?? {}).some(
     ([k, v]) => !["destinations", "types"].includes(k) && v != null,
   );
-  if (otherFilters) parts.push(say("Selected filters", "当前筛选条件"));
-  const prefix = parts.length
-    ? parts.join(" · ")
-    : say("All destinations", "所有目的地");
+  if (otherFilters) parts.push("Selected filters");
+  const prefix = parts.length ? parts.join(" · ") : "All destinations";
   const line = el("div", undefined, "triage-scope");
-  line.append(
-    el("strong", `${prefix} · ${summary.total} ${say("pathways", "条路径")}`),
-  );
+  line.append(el("strong", `${prefix} · ${summary.total} pathways`));
   if (parts.length && !stale) {
     const all = button(
-      say("Search all destinations", "查看所有目的地"),
+      "Search all destinations",
       () => void searchEverywhere(),
     );
     all.disabled =
@@ -1147,10 +1050,7 @@ function addTriageScope(
     line,
     el(
       "p",
-      say(
-        "Readiness describes the next step on the listed factors. Eligibility and work permission need separate confirmation.",
-        "分组说明你目前可采取的下一步。申请资格和工作许可仍需单独核实。",
-      ),
+      "Readiness describes the next step on the listed factors. Eligibility and work permission need separate confirmation.",
       "muted",
     ),
   );
@@ -1164,25 +1064,73 @@ function addQuestions(root: HTMLElement, turn: Turn) {
   )
     return;
   const panel = el("section", undefined, "triage-questions");
-  panel.append(el("h3", say("Refine your paths", "补充信息细化路径")));
+  const heading = el("h3", "Refine your paths");
+  heading.id = "refine-title";
+  heading.tabIndex = -1;
+  panel.setAttribute("aria-labelledby", heading.id);
+  panel.append(heading);
   for (const { field, question } of questions) {
-    const row = el("div");
-    row.append(el("p", question));
-    const answer = button(say("Answer", "回答"), () =>
-      openProfile(undefined, field),
+    const form = el("form");
+    form.dataset.field = field;
+    const prompt = el("p", question, "follow-up-prompt");
+    prompt.id = "question-" + field;
+    prompt.lang = turn.result?.conversation_language ?? "en";
+    form.setAttribute("aria-labelledby", prompt.id);
+    const controls = el("div", undefined, "answer-controls");
+    const error = el("span", undefined, "form-error");
+    error.setAttribute("role", "alert");
+    form.append(prompt, controls, error);
+    const save = async (value: ProfileField) => {
+      if (
+        isBusy() ||
+        state.uncertain ||
+        !form.isConnected ||
+        state.latest?.turn_id !== turn.turn_id ||
+        !currentQuestions(turn).some((q) => q.field === field)
+      )
+        return;
+      panel.inert = true;
+      if (await saveProfileField(field, value)) await submit("continue");
+    };
+    const confirm = (read: () => unknown) => {
+      try {
+        const value = validatedField(field, "known", read);
+        if (
+          value.state === "known" &&
+          Array.isArray(value.value) &&
+          !value.value.length
+        ) {
+          error.textContent = "Select at least one option.";
+          return;
+        }
+        void save(value);
+      } catch {
+        error.textContent = "Check your answer before applying it.";
+      }
+    };
+    const choices = answerChoices(field);
+    if (choices.length) {
+      for (const { value, label } of choices)
+        controls.append(button(label, () => confirm(() => value)));
+      form.onsubmit = (event) => event.preventDefault();
+    } else {
+      const editor = createAnswerControl(field);
+      form.insertBefore(editor.node, controls);
+      const apply = el("button", "Apply answer", "button primary small");
+      apply.type = "submit";
+      controls.append(apply);
+      form.onsubmit = (event) => {
+        event.preventDefault();
+        confirm(editor.read);
+      };
+    }
+    const skip = button(
+      "Prefer not to answer",
+      () => void save({ state: "declined" }),
     );
-    const decline = button(
-      say("Prefer not to answer", "暂不回答"),
-      async () => {
-        if (await saveProfileField(field, { state: "declined" }))
-          await submit("continue");
-      },
-    );
-    answer.disabled = decline.disabled = isBusy() || !!state.uncertain;
-    const actions = el("div", undefined, "actions");
-    actions.append(answer, decline);
-    row.append(actions);
-    panel.append(row);
+    skip.className = "text-button";
+    controls.append(skip);
+    panel.append(form);
   }
   root.append(panel);
 }
@@ -1192,7 +1140,6 @@ function groupTargets(
   stale: boolean,
 ) {
   const layout = el("div", undefined, "triage-layout");
-  layout.lang = language();
   const targets = new Map<TriageCategory, HTMLElement>();
   for (const group of groups) {
     const region = el("section", undefined, "triage-group");
@@ -1208,22 +1155,16 @@ function groupTargets(
     const cards = el("div");
     region.append(cards);
     targets.set(group, cards);
-    if (!total) region.append(el("p", emptyGroups[group][language()], "empty"));
+    if (!total) region.append(el("p", emptyGroups[group], "empty"));
     else {
       const page = state.pages![group];
       if (page.error) region.append(el("p", page.error, "form-error"));
-      if (page.loading)
-        region.append(
-          el("p", say("Loading pathways…", "正在加载路径…"), "muted"),
-        );
+      if (page.loading) region.append(el("p", "Loading pathways…", "muted"));
       if (!stale && !page.loading && (page.error || page.nextCursor)) {
         const shown = page.rows.length;
         const label = page.error
-          ? say("Retry this group", "重新加载此组")
-          : say(
-              `Load more (${shown} of ${total})`,
-              `加载更多（${shown} / ${total}）`,
-            );
+          ? "Retry this group"
+          : `Load more (${shown} of ${total})`;
         region.append(button(label, () => void loadGroup(group)));
       }
     }
@@ -1232,11 +1173,7 @@ function groupTargets(
   root.append(layout);
   return targets;
 }
-const compareLabel = () =>
-  say(
-    `Compare selected pathways (${state.selected.size})`,
-    `比较已选路径（${state.selected.size}）`,
-  );
+const compareLabel = () => `Compare selected pathways (${state.selected.size})`;
 function renderResults() {
   const root = get("results");
   root.replaceChildren();
@@ -1248,17 +1185,11 @@ function renderResults() {
       el(
         "p",
         state.latest?.result?.background_required
-          ? say(
-              "Share a little about your background in the conversation to see your paths.",
-              "请在对话中介绍一些个人背景，以便初筛路径。",
-            )
+          ? "Share a little about your background in the conversation to see your paths."
           : kind === "follow_up"
             ? "Answer the follow-up to narrow the pathways."
             : kind === "needs_confirmation" || state.session?.pending_patch
-              ? say(
-                  "Review the suggested profile before screening.",
-                  "核对建议背景后，即可查看路径。",
-                )
+              ? "Review the suggested profile before screening."
               : "Recommendations appear after you run a pathway screening.",
         "empty",
       ),
@@ -1274,14 +1205,8 @@ function renderResults() {
         "p",
         state.updatedRules ||
           turn.profile_revision_id === state.session?.profile_revision_id
-          ? say(
-              "Showing results from the previous rule version. Continue planning to recalculate.",
-              "以下结果使用旧规则，请重新筛选。",
-            )
-          : say(
-              "Previous results are based on an older profile. Continue planning to recalculate.",
-              "以下结果基于旧背景，请重新筛选。",
-            ),
+          ? "Showing results from the previous rule version. Continue planning to recalculate."
+          : "Previous results are based on an older profile. Continue planning to recalculate.",
         "stale",
       ),
     );
@@ -1301,10 +1226,9 @@ function renderResults() {
   };
   if (data.triage) {
     addTriageScope(root, data.triage, stale);
-    if (!stale) addQuestions(root, turn);
-    else if (!state.session?.pending_patch) {
+    if (stale && !state.session?.pending_patch) {
       const recalculate = button(
-        say("Recalculate paths", "重新筛选路径"),
+        "Recalculate paths",
         () => void submit("continue"),
       );
       recalculate.disabled = isBusy() || !!state.uncertain;
@@ -1334,7 +1258,7 @@ function renderResults() {
     const card = el("article", undefined, "result-card");
     card.dataset.pathwayId = pathway.pathway_id;
     card.append(
-      el(targets ? "h4" : "h3", pathName(pathway)),
+      el(targets ? "h4" : "h3", pathway.title),
       el("p", pathwayContext(pathway), "muted"),
     );
     if (targets) {
@@ -1380,27 +1304,15 @@ function renderResults() {
     }
     const actions = el("div", undefined, "actions");
     const detail = button(
-      say("Pathway details", "路径详情"),
+      "Pathway details",
       () => void showPathway(pathway, false),
     );
-    detail.setAttribute(
-      "aria-label",
-      say(
-        `Pathway details for ${pathway.title}`,
-        `路径详情 · ${pathway.title_original ?? pathway.title}`,
-      ),
-    );
+    detail.setAttribute("aria-label", `Pathway details for ${pathway.title}`);
     const evidence = button(
-      say("View evidence", "查看依据"),
+      "View evidence",
       () => void showPathway(pathway, true),
     );
-    evidence.setAttribute(
-      "aria-label",
-      say(
-        `View evidence for ${pathway.title}`,
-        `查看依据 · ${pathway.title_original ?? pathway.title}`,
-      ),
-    );
+    evidence.setAttribute("aria-label", `View evidence for ${pathway.title}`);
     detail.disabled = evidence.disabled = stale;
     if (!stale) {
       const compare = el("label", undefined, "selected");
@@ -1409,10 +1321,7 @@ function renderResults() {
       selection.checked = state.selected.has(pathway.pathway_id);
       selection.setAttribute(
         "aria-label",
-        say(
-          `Select ${pathway.title} for comparison`,
-          `选择 ${pathway.title_original ?? pathway.title} 进行比较`,
-        ),
+        `Select ${pathway.title} for comparison`,
       );
       selection.onchange = () => {
         if (selection.checked && state.selected.size >= 6) {
@@ -1428,10 +1337,7 @@ function renderResults() {
           row.disabled = state.selected.size < 2 || isBusy();
         }
       };
-      compare.append(
-        selection,
-        document.createTextNode(say("Compare", "比较")),
-      );
+      compare.append(selection, document.createTextNode("Compare"));
       actions.append(compare);
     }
     actions.append(detail, evidence);
@@ -1720,8 +1626,9 @@ async function poll(turnId: string) {
         get("candidate-list")
           .querySelector<HTMLElement>(triageEnabled() ? "h3" : "button")
           ?.focus();
-      else if (turn.result?.triage || turn.result?.background_required)
-        get(turn.result.triage ? "results-title" : "message").focus();
+      else if (turn.result?.triage)
+        (get("refine-title") || get("results-title")).focus();
+      else if (turn.result?.background_required) get("message").focus();
       return;
     } catch (error) {
       if (state.turnId !== turnId) return;
@@ -1922,11 +1829,8 @@ async function resolveCandidate(
     if (dialogWasOpen) work.close();
     notify(
       state.session.pending_patch
-        ? say("Suggestion updated.", "建议已更新。")
-        : say(
-            "Profile review complete. Continue planning when ready.",
-            "背景已核对，可以继续规划。",
-          ),
+        ? "Suggestion updated."
+        : "Profile review complete. Continue planning when ready.",
     );
   } catch (error) {
     await handleEditError(error, action === "edit");
@@ -1941,26 +1845,20 @@ async function resolveCandidate(
   if (plan) await submit("continue");
 }
 
-function openProfile(candidate?: Candidate, field?: UserAgentFieldId) {
+function openProfile(candidate?: Candidate) {
   if (!state.session || isBusy() || state.uncertain) return;
   editableCandidate = candidate;
-  questionField = field;
   get<HTMLInputElement>("replace-employment-offer").checked = false;
   const choice = get<HTMLSelectElement>("profile-field");
-  get("profile-field-choice").hidden = Boolean(candidate || field);
-  get("profile-dialog-title").textContent = field
-    ? fieldName(field, language())
-    : candidate
-      ? say("Edit suggestion", "修改建议")
-      : say("Edit profile", "修改背景");
-  get<Button>("profile-save").textContent = field
-    ? say("Save answer and update paths", "保存回答并更新路径")
-    : candidate
-      ? say("Save edited suggestion", "确认修改")
-      : say("Save profile", "保存背景");
+  get("profile-field-choice").hidden = Boolean(candidate);
+  get("profile-dialog-title").textContent = candidate
+    ? "Edit suggestion"
+    : "Edit profile";
+  get<Button>("profile-save").textContent = candidate
+    ? "Save edited suggestion"
+    : "Save profile";
   const applicable = currentQuestions(state.latest)[0]?.field;
-  const initial =
-    candidate?.field ?? field ?? applicable ?? sortedProfileFields[0];
+  const initial = candidate?.field ?? applicable ?? sortedProfileFields[0];
   choice.value = initial;
   chooseField(initial, candidate?.proposed ?? state.session.profile[initial]);
   openDialog(work);
@@ -2211,8 +2109,8 @@ async function showPathway(
   const id = encodeURIComponent(pathway.pathway_id);
   const root = get("resource-body");
   get("resource-title").textContent = evidenceOnly
-    ? say("Policy evidence", "政策依据")
-    : say("Pathway details", "路径详情");
+    ? "Policy evidence"
+    : "Pathway details";
   root.replaceChildren(el("p", "Loading pathway information…", "empty"));
   openDialog(resource);
   try {
@@ -2247,7 +2145,7 @@ async function showPathway(
       const evidence = await fetchApi<Evidence>(route + "/evidence");
       if (epoch !== state.detailEpoch) return;
       root.replaceChildren(
-        el("h3", pathName(pathway)),
+        el("h3", pathway.title),
         el("p", pathwayContext(pathway), "muted"),
       );
       const limitations = scopeLimitations(pathway.unmodeled_conditions);
@@ -2258,7 +2156,7 @@ async function showPathway(
     const details = await fetchApi<Details>(route);
     if (epoch !== state.detailEpoch) return;
     root.replaceChildren(
-      el("h3", pathName(pathway)),
+      el("h3", pathway.title),
       el("p", pathwayContext(pathway), "muted"),
       el("p", resultLabel(details.result), "status-label"),
     );
@@ -2305,10 +2203,7 @@ async function showPathway(
       );
     }
     root.append(
-      button(
-        say("View policy evidence", "查看政策依据"),
-        () => void showPathway(pathway, true),
-      ),
+      button("View policy evidence", () => void showPathway(pathway, true)),
       provenanceBlock(details.provenance),
     );
   } catch (error) {
@@ -2350,7 +2245,7 @@ function renderComparison(data: Comparison) {
   label.scope = "col";
   headerRow.append(label);
   for (const column of data.columns) {
-    const heading = el("th", pathName(column));
+    const heading = el("th", column.title);
     heading.scope = "col";
     heading.append(el("p", pathwayContext(column), "muted"));
     addAuthority(heading, column);
@@ -2362,7 +2257,7 @@ function renderComparison(data: Comparison) {
     if (data.provenance.recommendation_policy)
       heading.append(
         button(
-          say("View evidence", "查看依据"),
+          "View evidence",
           () =>
             void showPathway(
               {
@@ -2457,7 +2352,7 @@ function renderComparison(data: Comparison) {
   for (const column of data.columns) {
     const limitations = scopeLimitations(column.unmodeled_conditions);
     if (limitations || isReference(column)) {
-      scopes.append(el("h4", pathName(column)));
+      scopes.append(el("h4", column.title));
       if (limitations) scopes.append(limitations);
       addReferenceNotes(scopes, column);
     }
@@ -2491,7 +2386,7 @@ async function compareSelected() {
   const send = async () => {
     const epoch = ++state.detailEpoch;
     const root = get("resource-body");
-    get("resource-title").textContent = say("Compare pathways", "路径比较");
+    get("resource-title").textContent = "Compare pathways";
     root.replaceChildren(el("p", "Comparing pathways…", "empty"));
     openDialog(resource);
     try {
@@ -2653,8 +2548,6 @@ get<HTMLFormElement>("profile-form").onsubmit = (event) => {
           get<HTMLInputElement>("replace-employment-offer").checked,
       ).then((saved) => {
         if (saved && work.open) work.close();
-        if (saved && questionField && !state.session?.pending_patch)
-          void submit("continue");
       });
   } catch {
     setProfileError(

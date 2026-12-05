@@ -1,0 +1,54 @@
+.triage-questions {
+  width: 100%;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding: 0.85rem 0 0.25rem;
+}
+.triage-questions form {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+  margin-top: 0.8rem;
+}
+.triage-questions form + form {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+.triage-questions .form-error:empty {
+  display: none;
+}
+.answer-controls,
+.triage-questions .value-group:has(> .selected) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+}
+.answer-controls .button {
+  min-width: 3rem;
+}
+.triage-questions .value-group:has(> .selected) {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.triage-questions .selected {
+  display: inline-flex;
+  cursor: pointer;
+  align-items: center;
+  padding: 0.3rem 0;
+  font-weight: 500;
+}
+.triage-questions input[type="checkbox"] {
+  accent-color: var(--clay);
+}
+.funds-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.65rem;
+}
+@media (pointer: coarse) {
+  .triage-questions .selected {
+    min-height: 2.75rem;
+  }
+}

@@ -11,6 +11,84 @@ test.beforeEach(async ({ page }) => {
     return route.abort("blockedbyclient");
   });
 });
+test("User navigation hides Policy review until Reviewer mode is explicitly selected across cover and workspace", async ({
+  page,
+}) => {
+  for (const width of [1360, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/assistant");
+    const nav = page.locator(".workspace-header nav");
+    await expect(nav.locator("summary")).toHaveAccessibleName(
+      "Workspace mode: User",
+    );
+    await expect(
+      nav.getByRole("link", { name: "Policy review", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Send message", exact: true }),
+    ).toBeEnabled();
+    const session = await page.evaluate(() =>
+      sessionStorage.getItem("huarun.assistant.session"),
+    );
+    expect(session).toBeTruthy();
+    expect(
+      (
+        await page.request.get("/api/v1/internal/policy/experiment/selection")
+      ).status(),
+    ).toBe(401);
+    await nav.locator("summary").click();
+    await nav.getByRole("link", { name: "Reviewer", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Reviewer sign in", exact: true }),
+    ).toBeVisible();
+    await expect(
+      nav.getByRole("link", { name: "Policy review", exact: true }),
+    ).toBeVisible();
+    expect(
+      (
+        await page.request.get("/api/v1/internal/policy/experiment/selection")
+      ).status(),
+    ).toBe(401);
+    await nav.getByRole("link", { name: "HuaRun home", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-workspace-mode",
+      "reviewer",
+    );
+    await page.getByRole("button", { name: "Open menu", exact: true }).click();
+    const menu = page.locator("#menu-layer");
+    await expect(
+      menu.getByRole("link", { name: "Policy review", exact: true }),
+    ).toBeVisible();
+    await menu.locator(".workspace-mode summary").click();
+    await menu.getByRole("link", { name: "User", exact: true }).click();
+    await expect(nav.locator("summary")).toHaveAccessibleName(
+      "Workspace mode: User",
+    );
+    expect(
+      await page.evaluate(() =>
+        sessionStorage.getItem("huarun.assistant.session"),
+      ),
+    ).toBe(session);
+    await page.goto("/");
+    await expect(page.locator("[data-reviewer-only]:visible")).toHaveCount(0);
+    await page.getByRole("button", { name: "Open menu", exact: true }).click();
+    await expect(
+      menu.getByRole("link", { name: "Policy review", exact: true }),
+    ).toHaveCount(0);
+    await menu
+      .getByRole("button", { name: "Foundation workbench", exact: true })
+      .click();
+    const frame = page.frameLocator("#app-frame");
+    await expect(
+      frame.getByRole("heading", { name: "Foundation workbench", exact: true }),
+    ).toBeVisible();
+    await expect(
+      frame.getByRole("link", { name: "Policy review", exact: true }),
+    ).toHaveCount(0);
+    await frame.locator("#close-workspace").click();
+    await expect(page.locator("#app-layer")).not.toBeVisible();
+  }
+});
 test("Safari homepage, keyboard/Escape, real HTTP mock pipeline and full catalogue", async ({
   page,
 }) => {
@@ -79,9 +157,9 @@ test("Safari homepage, keyboard/Escape, real HTTP mock pipeline and full catalog
   await expect(
     frame.getByRole("link", { name: "Compare in User Agent" }),
   ).toHaveAttribute("href", "/assistant#recommendations");
-  await expect(
-    frame.getByRole("link", { name: "Policy review" }),
-  ).toHaveAttribute("href", "/policy");
+  await expect(frame.getByRole("link", { name: "Policy review" })).toHaveCount(
+    0,
+  );
   expect((await page.request.get("/demo.html")).status()).toBe(404);
   await frame.locator("#close-workspace").click();
   await expect(page.locator("#app-layer")).not.toBeVisible();

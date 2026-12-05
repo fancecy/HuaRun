@@ -11,6 +11,47 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test("Conversation stays left of a populated profile at 624px and stacks first at 390px", async ({
+  page,
+}) => {
+  await page.goto("/assistant");
+  await page
+    .getByRole("button", { name: "Load synthetic example", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Send message", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Suggestion for Age", exact: true })
+    .getByRole("button", { name: "Accept suggestion", exact: true })
+    .click();
+  await expect(page.locator("#profile-summary")).toContainText(
+    "Highest education",
+  );
+  await expect(page.locator("#profile-summary")).toContainText("28");
+  for (const width of [1360, 820, 624, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const conversation = await page.locator("#conversation").boundingBox();
+    const profile = await page.locator("#profile").boundingBox();
+    expect(conversation).toBeTruthy();
+    expect(profile).toBeTruthy();
+    if (width > 600) {
+      expect(conversation!.x + conversation!.width).toBeLessThanOrEqual(
+        profile!.x,
+      );
+      expect(Math.abs(conversation!.y - profile!.y)).toBeLessThan(2);
+      expect(conversation!.width).toBeGreaterThan(280);
+      expect(profile!.width).toBeGreaterThanOrEqual(256);
+    } else
+      expect(profile!.y).toBeGreaterThan(
+        conversation!.y + conversation!.height,
+      );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+});
+
 test("Safari assistant restores a confirmed profile and compares two actual recommendations", async ({
   page,
 }) => {

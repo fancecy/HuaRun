@@ -140,7 +140,7 @@ h3 {
 }
 .workspace-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 1fr);
   align-items: start;
   gap: 1.25rem;
   padding-bottom: 2.5rem;
@@ -209,7 +209,7 @@ h3 {
   display: flex;
   flex-direction: column;
   min-height: 16rem;
-  max-height: 45vh;
+  max-height: min(52vh, 36rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
@@ -480,13 +480,19 @@ textarea {
 }
 @media (max-width: 920px) {
   .wrap {
-    width: calc(100% - 3rem);
+    width: calc(100% - 2rem);
   }
   .workspace-grid {
     gap: 0.9rem;
   }
+  .panel-heading {
+    padding-inline: 0.9rem;
+  }
+  .panel-heading h2 {
+    font-size: 1.7rem;
+  }
 }
-@media (max-width: 690px) {
+@media (max-width: 600px) {
   .wrap {
     width: calc(100% - 1.5rem);
   }
@@ -583,21 +589,6 @@ textarea {
 .triage-scope {
   flex-wrap: wrap;
 }
-.triage-questions {
-  padding-block: 0.8rem;
-  margin-block: 0.8rem;
-  border-block: 1px solid var(--line);
-}
-.triage-questions > div {
-  display: flex;
-  gap: 0.4rem 1rem;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-top: 0.5rem;
-}
-.triage-questions .actions {
-  margin: 0;
-}
 .triage-layout {
   display: grid;
   gap: 1.5rem;
@@ -638,7 +629,7 @@ textarea {
   margin-top: 0.45rem;
   cursor: pointer;
 }
-@media (min-width: 691px) {
+@media (min-width: 601px) {
   .workspace-side:has(.triage-layout) {
     display: contents;
   }

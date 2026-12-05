@@ -31,24 +31,24 @@ const test = base.extend<{ publicUrl: string }>({
   },
 });
 const baseline = "Baseline reference · Current eligibility unverified";
-const zhBaseline = "基线参考 · 当前资格未经核实";
-const headings = {
-  en: ["Ready now", "Preparation needed", "Not feasible under current rules"],
-  zh: ["立即可行", "需要准备", "已经不可能"],
-};
+const headings = [
+  "Ready now",
+  "Preparation needed",
+  "Not feasible under current rules",
+];
 
 test("reopening a saved global plan retires a local contract question without rerunning planning", async ({
   page,
   publicUrl,
 }) => {
   const message = "我今年28岁，本科学历。我住在加拿大。";
-  await plan(page, publicUrl, message, ["年龄"], "zh");
+  await plan(page, publicUrl, message, ["Age"], "zh");
   const transcript = page.locator("#messages .assistant p").last();
   const panel = page.locator(".triage-questions");
   const good = await panel.locator("p").first().innerText();
   const text = await transcript.innerText();
-  expect(text).toContain(good);
-  const prefix = text.slice(0, text.indexOf(good));
+  expect(text).not.toContain(good);
+  const prefix = text;
   const legacy = {
     field: "swedenSignedEmploymentAgreement",
     question: "请问，您和雇主是否都已签署在瑞典工作的雇佣合同？",
@@ -84,31 +84,31 @@ test("reopening a saved global plan retires a local contract question without re
   });
   await page.reload();
   await expect(page.locator("#messages .user p").last()).toHaveText(message);
-  await expect(transcript).toHaveText(prefix + good);
+  await expect(transcript).toHaveText(prefix);
   await expect(panel).toContainText(good);
   await expect(panel).not.toContainText("瑞典");
-  const update = page.getByRole("button", { name: "更新追问" });
+  const update = page.getByRole("button", {
+    name: "Update follow-up questions",
+  });
   await expect(update).toHaveCount(0);
   keepGood = false;
   await page.reload();
   await expect(update).toBeVisible();
   await expect(transcript).toHaveText(prefix);
   await expect(panel).toHaveCount(0);
-  await expect(page.locator(".triage-scope")).toContainText("190 条路径");
+  await expect(page.locator(".triage-scope")).toContainText("190 pathways");
   expect(newTurns).toBe(0);
   await page.unroute(restore);
   await update.click();
   await expect(panel).toBeVisible();
   const current = await panel.locator("p").first().innerText();
-  await expect(transcript).toContainText(current);
+  await expect(transcript).not.toContainText(current);
+  await expect(page.locator("#conversation")).toContainText(current);
   await expect(transcript).not.toContainText("瑞典");
   await expect(page.locator("#profile-summary")).toContainText("28");
   expect(newTurns).toBe(1);
 });
-const confirmText = {
-  en: "Confirm background and view paths",
-  zh: "确认背景并查看路径",
-};
+const confirmText = "Confirm background and view paths";
 async function plan(
   page: Page,
   url: string,
@@ -130,16 +130,25 @@ async function plan(
   for (const field of fields) {
     await expect(page.locator("#candidate-list")).toContainText(field);
   }
-  await page.getByRole("button", { name: confirmText[lang] }).click();
-  await expect(page.locator(".triage-group h3")).toHaveText(headings[lang]);
+  await page.getByRole("button", { name: confirmText }).click();
+  await expect(page.locator(".triage-group h3")).toHaveText(headings);
   await expect(
     page.getByRole("button", { name: "Show conditional results" }),
   ).toHaveCount(0);
-  await expect(page.locator(".triage-questions")).toContainText(
+  await expect(page.locator("#recommendations .triage-questions")).toHaveCount(
+    0,
+  );
+  await expect(page.locator("#conversation .triage-questions h3")).toHaveText(
+    "Refine your paths",
+  );
+  await expect(page.locator("#messages .assistant p").last()).toContainText(
+    lang === "zh" ? "立即可行" : "Ready now",
+  );
+  await expect(page.locator("#conversation .triage-questions")).toContainText(
     lang === "en" ? /\?/ : /？/,
   );
   expect(
-    await page.locator(".triage-questions > div").count(),
+    await page.locator(".triage-questions > form").count(),
   ).toBeLessThanOrEqual(2);
   await expect(page.locator("#candidate-list .candidate")).toHaveCount(0);
   await expect(page.locator(".result-card").first()).toBeVisible();
@@ -155,7 +164,7 @@ async function expandSelection(page: Page, total: number) {
     const rows = group.locator(".result-card");
     await expect(rows).toHaveCount(Math.min(2, expected));
     for (let n = 2; n < expected; n += 8) {
-      await group.getByRole("button", { name: /Load more|加载更多/ }).click();
+      await group.getByRole("button", { name: /Load more/ }).click();
       await expect(rows).toHaveCount(Math.min(n + 8, expected));
     }
     if (!expected) await expect(group.locator(".empty")).toBeVisible();
@@ -245,22 +254,22 @@ test("Chinese planning on mobile keeps a paginated, unverified public catalogue"
     page,
     publicUrl,
     "我今年28岁，本科学历。我住在加拿大，希望比较日本和德国。",
-    ["年龄", "意向目的地"],
+    ["Age", "Destinations of interest"],
     "zh",
   );
   const cards = page.locator(".result-card");
   await expandSelection(page, 18);
-  await expect(page.locator(".triage-layout")).toContainText(zhBaseline);
-  await expect(page.locator(".triage-layout")).toContainText("日本");
-  await expect(page.locator(".triage-layout")).toContainText("德国");
+  await expect(page.locator(".triage-layout")).toContainText(baseline);
+  await expect(page.locator(".triage-layout")).toContainText("Japan");
+  await expect(page.locator(".triage-layout")).toContainText("Germany");
   await expect(page.locator("#results")).not.toContainText(
     "Meets modeled conditions",
   );
-  const candidate = cards.filter({ hasText: zhBaseline }).first();
-  await candidate.getByRole("button", { name: /路径详情/ }).click();
-  await expect(page.locator("#resource-dialog")).toContainText(zhBaseline);
+  const candidate = cards.filter({ hasText: baseline }).first();
+  await candidate.getByRole("button", { name: /Pathway details/ }).click();
+  await expect(page.locator("#resource-dialog")).toContainText(baseline);
   await expect(page.locator("#resource-dialog .triage-reason")).toContainText(
-    "下一步",
+    "Next step",
   );
   expect(
     await page.evaluate(
@@ -268,12 +277,12 @@ test("Chinese planning on mobile keeps a paginated, unverified public catalogue"
     ),
   ).toBe(true);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "查看所有目的地" }).click();
+  await page.getByRole("button", { name: "Search all destinations" }).click();
   await expect(page.locator(".triage-scope")).toContainText(
-    "所有目的地 · 190 条路径",
+    "All destinations · 190 pathways",
   );
   await page.reload();
-  await expect(page.locator(".triage-group h3")).toHaveText(headings.zh);
+  await expect(page.locator(".triage-group h3")).toHaveText(headings);
   expect(
     (await page.locator(".triage-count").allTextContents()).reduce(
       (sum, n) => sum + Number(n),
@@ -294,15 +303,109 @@ test("Chinese planning on mobile keeps a paginated, unverified public catalogue"
   );
   await prep.getByRole("checkbox").check();
   await closed.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "比较已选路径（2）" }).click();
+  await page
+    .getByRole("button", { name: "Compare selected pathways (2)" })
+    .click();
   const compare = page.locator("#resource-dialog").getByRole("table");
-  await expect(compare).toContainText("需要准备");
-  await expect(compare).toContainText("已经不可能");
+  await expect(compare).toContainText("Preparation needed");
+  await expect(compare).toContainText("Not feasible under current rules");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("a visitor answers offer, skills and funds directly in Conversation", async ({
+  page,
+  publicUrl,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await plan(
+    page,
+    publicUrl,
+    "I am 28 years old. I have a bachelor's degree. I want to work in New Zealand.",
+    ["Age"],
+    "en",
+  );
+  const panel = page.locator("#conversation .triage-questions");
+  const profile = page.locator("#profile-summary");
+  const answer = (field: string) =>
+    panel.locator(`form[data-field="${field}"]`);
+  const offer = answer("hasOffer");
+  const question = await offer.locator(".follow-up-prompt").innerText();
+  await expect(page.locator("#messages .assistant").last()).not.toContainText(
+    question,
+  );
+  await expect(
+    offer.getByRole("button", { name: "Yes", exact: true }),
+  ).toBeVisible();
+  await offer.getByRole("button", { name: "No", exact: true }).click();
+  await expect(
+    profile.getByText("Work or training offer", { exact: true }),
+  ).toBeVisible();
+  await expect(profile.getByText("No", { exact: true })).toBeVisible();
+  await expect(offer).toHaveCount(0);
+  const skills = answer("skills");
+  await skills.getByLabel("Technology", { exact: true }).check();
+  await skills.getByLabel("Engineering", { exact: true }).check();
+  await expect(profile).not.toContainText("Technology");
+  await skills.getByRole("button", { name: "Apply answer" }).click();
+  await expect(profile).toContainText("Technology, Engineering");
+  const funds = answer("funds");
+  await funds.getByLabel("Amount").fill("18000");
+  await funds.getByRole("button", { name: "Apply answer" }).click();
+  await expect(funds.getByRole("alert")).toContainText("Check your answer");
+  await expect(profile).not.toContainText("18000");
+  await funds.getByLabel("Currency").selectOption({ label: "USD" });
+  await funds.getByRole("button", { name: "Apply answer" }).click();
+  await expect(profile).toContainText("USD 18000");
+  await expect(
+    page.getByRole("button", { name: "Send message" }),
+  ).toBeEnabled();
+  await expect(page.locator("#results .stale")).toHaveCount(0);
+  await expect(page.locator("#results .triage-scope")).toContainText(
+    "New Zealand · 6 pathways",
+  );
+  await expect(page.locator("#profile-dialog")).not.toBeVisible();
+  await page.reload();
+  await expect(profile).toContainText("USD 18000");
+  await expect(profile).toContainText("Technology, Engineering");
+  await expect(funds).toHaveCount(0);
+  await expect(page.locator(".triage-group h3")).toHaveText(headings);
+});
+
+test("short language switches affect only assistant replies and prompts", async ({
+  page,
+  publicUrl,
+}) => {
+  await plan(
+    page,
+    publicUrl,
+    "我今年28岁，本科学历。我住在加拿大。",
+    ["Age"],
+    "zh",
+  );
+  const dialogue = page.locator("#messages .assistant").last();
+  for (const [input, caption] of [
+    ["What next?", "Ready now"],
+    ["还有呢？", "立即可行"],
+  ]) {
+    await page
+      .getByRole("textbox", { name: "Message", exact: true })
+      .fill(input);
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect(dialogue).toContainText(caption);
+    await expect(page.locator(".triage-group h3")).toHaveText(headings);
+    await expect(page.locator(".triage-reason").first()).toContainText(
+      "Next step",
+    );
+    await expect(page.locator("#profile-summary")).toContainText("Age");
+    if (input === "What next?")
+      await expect(
+        page.locator("#conversation .follow-up-prompt").first(),
+      ).toContainText(/\?/);
+  }
 });
 
 test("only visible suggestions enter broad planning and one declined answer keeps paths available", async ({
@@ -321,19 +424,14 @@ test("only visible suggestions enter broad planning and one declined answer keep
   await age.getByRole("button", { name: "Discard suggestion" }).click();
   await expect(age).toHaveCount(0);
   await expect(page.locator(".triage-group")).toHaveCount(0);
-  await page.getByRole("button", { name: confirmText.en }).click();
+  await page.getByRole("button", { name: confirmText }).click();
   await expect(page.locator("#profile-summary")).toContainText("Bachelor");
   await expect(page.locator("#profile-summary")).not.toContainText("28");
   const scope = page.locator(".triage-scope");
   await expect(scope).toContainText("All destinations · 190 pathways");
-  const question = page.locator(".triage-questions > div").first();
+  const question = page.locator(".triage-questions > form").first();
   await expect(question).toBeVisible();
   const previous = await question.locator("p").innerText();
-  await question.getByRole("button", { name: "Answer", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Save answer and update paths" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
   await question.getByRole("button", { name: "Prefer not to answer" }).click();
   await expect(page.locator("#profile-summary")).toContainText(
     "Prefer not to answer",
@@ -345,6 +443,6 @@ test("only visible suggestions enter broad planning and one declined answer keep
   await expect(
     page.locator(".triage-questions").getByText(previous, { exact: true }),
   ).toHaveCount(0);
-  await expect(page.locator(".triage-group h3")).toHaveText(headings.en);
+  await expect(page.locator(".triage-group h3")).toHaveText(headings);
   await expect(scope).toContainText("190 pathways");
 });
