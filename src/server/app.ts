@@ -19,6 +19,7 @@ import {
 } from "./adapters/module-adapters.js";
 import { UserAgentRules } from "./rules/user-agent-rules.js";
 import {
+  candidateMembersFor,
   legacyTriageVersion,
   projectStoredTriage,
   triageCategories,
@@ -688,6 +689,12 @@ export async function createApp(
       const rows = membership.slice(offset, offset + limit);
       result = {
         ...result,
+        ...(result.triage && {
+          triage: {
+            ...result.triage,
+            candidate_members: candidateMembersFor(result.results),
+          },
+        }),
         results: result.schema_version === "user-agent-result-1" ? rows.map(withPrimarySource) : rows,
         pagination: {
           total,

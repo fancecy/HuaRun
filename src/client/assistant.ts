@@ -7,6 +7,10 @@ import {
 } from "../shared/experiment-events.js";
 import "./assistant.css";
 import "./assistant-questions.css";
+import {
+  CandidateSelection,
+  type CandidateTarget,
+} from "./assistant-candidates.js";
 import { followUpFieldAllowed } from "../shared/user-agent-follow-up-scope.js";
 import {
   groups,
@@ -83,6 +87,7 @@ const state = {
   accepted: undefined as Operation | undefined,
   failed: undefined as Operation | undefined,
   selected: new Set<string>(),
+  candidates: new CandidateSelection(),
   detailEpoch: 0,
   finishingTask: false,
   offeredRelease: null as RuleVersion | null,
@@ -506,6 +511,7 @@ function render() {
   renderRuleUpdate();
 }
 function resetResults() {
+  state.candidates.clear();
   state.pages = null;
   state.result = undefined;
   state.resultRows = [];
@@ -529,6 +535,17 @@ function useTurn(turn: Turn) {
   state.resultRows = rows;
   state.nextCursor = turn.result.pagination?.next_cursor ?? null;
   const summary = turn.result.triage;
+  if (summary?.candidate_members && state.session && !turn.stale) {
+    state.candidates.bind(
+      [
+        state.session.session_id,
+        turn.turn_id,
+        turn.profile_revision_id,
+        summary.pagination_identity,
+      ].join(":"),
+      summary.candidate_members,
+    );
+  } else state.candidates.clear();
   state.pages = null;
   if (summary) {
     state.pages = Object.fromEntries(
@@ -1211,6 +1228,65 @@ function addQuestions(root: HTMLElement, turn: Turn) {
   }
   root.append(panel);
 }
+const candidateLabels: Record<CandidateTarget, string> = {
+  easy: "Easy",
+  moderate: "Moderate",
+  hard: "Hard",
+  all: "Select all",
+};
+function refreshCandidates(region: HTMLElement) {
+  const selection = state.candidates;
+  for (const control of region.querySelectorAll<HTMLButtonElement>(
+    "[data-candidate-target]",
+  )) {
+    const target = control.dataset.candidateTarget as CandidateTarget;
+    const pressed = selection.pressed(target);
+    const number = selection.count(target);
+    control.setAttribute("aria-pressed", pressed);
+    control.title = number
+      ? `${pressed === "true" ? "Clear" : "Select"} ${number} ${target === "all" ? "rated" : target} ${number === 1 ? "pathway" : "pathways"} across all pages`
+      : "No pathways in this tier";
+    control.disabled = !number;
+  }
+  const count = region.querySelector<HTMLElement>(".candidate-count");
+  if (count)
+    count.textContent = `${selection.size} ${selection.size === 1 ? "candidate" : "candidates"} selected${selection.size ? " across all pages" : ""}`;
+  for (const input of region.querySelectorAll<HTMLInputElement>(
+    "[data-candidate-pathway]",
+  ))
+    input.checked = selection.has(input.dataset.candidatePathway!);
+}
+function addCandidateToolbar(region: HTMLElement) {
+  const controls = el("div", undefined, "candidate-toolbar");
+  controls.setAttribute("role", "group");
+  controls.setAttribute("aria-label", "Select candidates by difficulty");
+  for (const target of Object.keys(candidateLabels) as CandidateTarget[]) {
+    const control = button(candidateLabels[target], () => {
+      state.candidates.toggle(target);
+      refreshCandidates(region);
+    });
+    control.dataset.candidateTarget = target;
+    controls.append(control);
+  }
+  const count = el("p", undefined, "candidate-count muted");
+  count.setAttribute("aria-live", "polite");
+  region.append(controls, count);
+  refreshCandidates(region);
+}
+function candidateCheckbox(pathway: Pathway) {
+  const label = el("label", undefined, "selected");
+  const input = el("input");
+  input.type = "checkbox";
+  input.dataset.candidatePathway = pathway.pathway_id;
+  input.setAttribute("aria-label", `Candidate: ${pathway.title}`);
+  input.checked = state.candidates.has(pathway.pathway_id);
+  input.onchange = () => {
+    state.candidates.set(pathway.pathway_id, input.checked);
+    refreshCandidates(input.closest<HTMLElement>(".triage-group")!);
+  };
+  label.append(input, "Candidate");
+  return label;
+}
 function groupTargets(
   root: HTMLElement,
   summary: TriageSummary,
@@ -1237,6 +1313,8 @@ function groupTargets(
       region.append(
         el("p", "Difficulty estimates the effort of your next step.", "muted"),
       );
+    if (group === "preparation_needed" && summary.candidate_members && !stale)
+      addCandidateToolbar(region);
     const cards = el("div");
     region.append(cards);
     targets.set(group, cards);
@@ -1284,6 +1362,7 @@ function renderResults() {
   const stale =
     turn.stale ||
     turn.profile_revision_id !== state.session?.profile_revision_id;
+  if (stale) state.candidates.clear();
   if (stale)
     root.append(
       el(
@@ -1405,6 +1484,11 @@ function renderResults() {
     evidence.setAttribute("aria-label", `View evidence for ${pathway.title}`);
     detail.disabled = evidence.disabled = stale;
     if (!stale) {
+      if (
+        data.triage?.candidate_members &&
+        pathway.triage?.category === "preparation_needed"
+      )
+        actions.append(candidateCheckbox(pathway));
       const compare = el("label", undefined, "selected");
       const selection = el("input");
       selection.type = "checkbox";

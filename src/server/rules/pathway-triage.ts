@@ -968,6 +968,20 @@ export function projectStoredTriage(
   return { results, triage: summarizeTriage(scope, provenance, results) };
 }
 
+export function candidateMembersFor(rows: BoundPathway[]) {
+  const members: Record<PreparationDifficulty["level"], string[]> = {
+    easy: [],
+    moderate: [],
+    hard: [],
+    not_rated: [],
+  };
+  for (const { pathway_id, triage } of rows) {
+    if (triage?.category !== "preparation_needed") continue;
+    members[triage.preparation_difficulty?.level ?? "not_rated"].push(pathway_id);
+  }
+  return members;
+}
+
 export function summarizeTriage(
   scope: PathwayScope,
   provenance: RuleProvenance,

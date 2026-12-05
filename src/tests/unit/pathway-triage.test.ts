@@ -416,6 +416,9 @@ test("normal owned status pages preserve all group memberships and maintain one 
   const ids = new Set<string>();
   const firstByGroup = [];
   const levels: number[] = [];
+  const expectedMembers: Record<string, string[]> = {
+    easy: [], moderate: [], hard: [], not_rated: [],
+  };
   for (const group of triageCategories) {
     let cursor: string | null = "0",
       total = 0;
@@ -432,6 +435,7 @@ test("normal owned status pages preserve all group memberships and maintain one 
         assert.equal(pathway.triage.category, group);
         if (group === "preparation_needed") {
           const difficulty = pathway.triage.preparation_difficulty;
+          expectedMembers[difficulty.level].push(pathway.pathway_id);
           assert.ok(difficulty.reason.en.length);
           if (difficulty.level !== "not_rated")
             assert.deepEqual(pathway.triage.next_action, difficulty.reason);
@@ -459,6 +463,7 @@ test("normal owned status pages preserve all group memberships and maintain one 
     "Pagination keeps global difficulty order",
   );
   assert.equal(new Set(levels).size, 4);
+  assert.deepEqual(triage.candidate_members, expectedMembers);
   const pair = firstByGroup.slice(0, 2);
   assert.equal(pair.length, 2);
   for (const row of pair) {
@@ -507,6 +512,7 @@ test("normal owned status pages preserve all group memberships and maintain one 
   // Replay an authentic v1 envelope shape in this isolated store. Projecting
   // it should neither trigger another plan nor rewrite the stored evidence.
   const original = (await store.turn(turn.turn_id))!.result;
+  assert.equal(original.triage.candidate_members, undefined);
   const legacy = structuredClone(original);
   legacy.triage.schema_version = legacyTriageVersion;
   legacy.triage.pagination_identity = "b".repeat(64);
@@ -529,7 +535,10 @@ test("normal owned status pages preserve all group memberships and maintain one 
     const data = page.json().data;
     assert.equal(data.stale, isStale);
     assert.equal(data.result.triage.schema_version, triageVersion);
-    assert.deepEqual(data.result.triage, original.triage);
+    assert.deepEqual(data.result.triage, {
+      ...original.triage,
+      candidate_members: expectedMembers,
+    });
     assert.deepEqual(data.result.results, original.results.slice(0, 100));
     assert.deepEqual(data.trace, completed.trace);
     assert.deepEqual((await store.turn(turn.turn_id))!.result, legacy);

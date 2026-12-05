@@ -34,12 +34,17 @@ export type Triage = {
   }[];
   branch_id: string | null;
 };
+export type CandidateMembers = Record<
+  NonNullable<Triage["preparation_difficulty"]>["level"],
+  string[]
+>;
 export type TriageSummary = {
   schema_version: "pathway-triage-1" | "pathway-triage-2";
   scope: Scope;
   totals: Record<TriageCategory, number>;
   total: number;
   pagination_identity: string;
+  candidate_members: CandidateMembers;
 };
 export type Recommendation = {
   primary_source?: {

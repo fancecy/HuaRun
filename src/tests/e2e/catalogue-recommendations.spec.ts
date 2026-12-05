@@ -251,8 +251,8 @@ test("an English visitor compares New Zealand pathways and sees closure scope an
     dialog.getByText("No reviewed release", { exact: true }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
-  await candidate.getByRole("checkbox").check();
-  await historical.getByRole("checkbox").check();
+  await candidate.getByRole("checkbox", { name: /for comparison$/ }).check();
+  await historical.getByRole("checkbox", { name: /for comparison$/ }).check();
   await page
     .getByRole("button", { name: "Compare selected pathways (2)" })
     .click();
@@ -331,8 +331,8 @@ test("Chinese planning on mobile keeps a paginated, unverified public catalogue"
     "href",
     /^https:\/\//,
   );
-  await prep.getByRole("checkbox").check();
-  await closed.getByRole("checkbox").check();
+  await prep.getByRole("checkbox", { name: /for comparison$/ }).check();
+  await closed.getByRole("checkbox", { name: /for comparison$/ }).check();
   await page
     .getByRole("button", { name: "Compare selected pathways (2)" })
     .click();
@@ -344,6 +344,114 @@ test("Chinese planning on mobile keeps a paginated, unverified public catalogue"
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("preparation tiers select candidates across pages independently of comparison", async ({
+  page,
+  publicUrl,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await plan(
+    page,
+    publicUrl,
+    "I am 28 years old. I have a bachelor's degree.",
+    ["Age"],
+    "en",
+  );
+  const prep = page.locator('[data-group="preparation_needed"]');
+  const toolbar = prep.getByRole("group", {
+    name: "Select candidates by difficulty",
+  });
+  const control = (name: string) =>
+    toolbar.getByRole("button", { name, exact: true });
+  const count = prep.locator(".candidate-count");
+  const selected = prep.locator("input[data-candidate-pathway]:checked");
+  const inputs = (tier: string) =>
+    prep
+      .locator(".result-card")
+      .filter({
+        has: page.locator(`.preparation-difficulty[data-level="${tier}"]`),
+      })
+      .getByRole("checkbox", { name: /^Candidate/ });
+  const compare = prep.getByRole("checkbox", { name: /for comparison$/ });
+  await expect(toolbar.getByRole("button")).toHaveText([
+    "Easy",
+    "Moderate",
+    "Hard",
+    "Select all",
+  ]);
+  await expect(
+    page.locator(
+      '[data-group="ready_now"] [data-candidate-pathway], [data-group="not_feasible"] [data-candidate-pathway]',
+    ),
+  ).toHaveCount(0);
+  await expect(count).toContainText("0 candidates");
+  let newTurns = 0;
+  page.on("request", (req) => {
+    if (req.method() === "POST" && req.url().endsWith("/turns")) newTurns++;
+  });
+  await expect(prep).toHaveAttribute("aria-busy", "false");
+  await control("Hard").focus();
+  await page.keyboard.press("Enter");
+  await expect(control("Hard")).toBeFocused();
+  await expect(control("Hard")).toHaveAttribute("aria-pressed", "true");
+  await expect(count).toContainText(/\b[1-9]\d* candidates? selected/);
+  await expect(prep.locator(".result-card")).toHaveCount(2);
+  await expandSelection(page, 190);
+  const hardCount = await inputs("hard").count();
+  expect(hardCount).toBeGreaterThan(6);
+  const selectedIds = () =>
+    selected.evaluateAll((nodes) =>
+      nodes.map((n) => n.getAttribute("data-candidate-pathway")),
+    );
+  const hardIds = await inputs("hard").evaluateAll((nodes) =>
+    nodes.map((n) => n.getAttribute("data-candidate-pathway")),
+  );
+  expect(await selectedIds()).toEqual(hardIds);
+  await expect(count).toContainText(hardCount + " candidates selected");
+  await compare.nth(0).check();
+  await compare.nth(1).check();
+  const totalRated =
+    (await inputs("easy").count()) +
+    (await inputs("moderate").count()) +
+    hardCount;
+  await control("Moderate").click();
+  await expect(selected).toHaveCount(
+    hardCount + (await inputs("moderate").count()),
+  );
+  await control("Easy").click();
+  await expect(control("Select all")).toHaveAttribute("aria-pressed", "true");
+  await inputs("easy").first().uncheck();
+  await expect(control("Easy")).toHaveAttribute("aria-pressed", "mixed");
+  await expect(control("Select all")).toHaveAttribute("aria-pressed", "mixed");
+  await control("Select all").click();
+  await expect(selected).toHaveCount(totalRated);
+  const manual = inputs("not_rated").first();
+  await manual.check();
+  await control("Select all").click();
+  await expect(selected).toHaveCount(1);
+  await expect(manual).toBeChecked();
+  await expect(compare.nth(0)).toBeChecked();
+  await expect(compare.nth(1)).toBeChecked();
+  await control("Hard").click();
+  const pinned = await selectedIds();
+  await page.reload();
+  await expect(control("Hard")).toHaveAttribute("aria-pressed", "true");
+  await expect(count).toContainText(pinned.length + " candidates selected");
+  await expandSelection(page, 190);
+  expect(await selectedIds()).toEqual(pinned);
+  expect(newTurns).toBe(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page
+    .getByRole("textbox", { name: "Message", exact: true })
+    .fill("What next?");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(count).toContainText("0 candidates");
+  await expect(control("Hard")).toHaveAttribute("aria-pressed", "false");
 });
 
 test("preparation effort stays ordered across pages and pathways exclude broken links", async ({
