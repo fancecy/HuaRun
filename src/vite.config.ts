@@ -17,32 +17,31 @@ export default defineConfig({
         order: "pre",
         handler(html) {
           return html.replace(
-            /<!-- workspace-navigation (assistant|policy|course-demo|credits|foundation) -->/,
+            /<!-- workspace-navigation (assistant|policy|credits|foundation) -->/,
             (_marker, page: string) => {
               const context =
-                page === "course-demo"
-                  ? `<script>if (new URLSearchParams(location.search).get("mode") === "reviewer") document.documentElement.dataset.workspaceMode = "reviewer";</script>`
-                  : page === "foundation"
-                    ? '<script>document.documentElement.toggleAttribute("data-workspace-embedded", window.parent !== window);</script>'
-                    : "";
-              const links = navigation
-                .replace(`data-page="${page}"`, `aria-current="page"`)
-                .replace(
-                  "%course_url%",
-                  page === "policy"
-                    ? "/course-demo?mode=reviewer"
-                    : "/course-demo",
-                );
+                page === "foundation"
+                  ? '<script>document.documentElement.toggleAttribute("data-workspace-embedded", window.parent !== window);</script>'
+                  : "";
+              const links = navigation.replace(
+                `data-page="${page}"`,
+                `aria-current="page"`,
+              );
               return context + links;
             },
           );
         },
       },
       configureServer(server) {
-        server.middlewares.use((request, _response, next) => {
+        server.middlewares.use((request, response, next) => {
           if (request.url) {
+            if (/^\/course-demo(?:\/|\.html)?(?=\?|$)/.test(request.url)) {
+              response.writeHead(307, { Location: "/assistant" });
+              response.end();
+              return;
+            }
             request.url = request.url.replace(
-              /^\/(assistant|policy|course-demo|credits)\/?(?=\?|$)/,
+              /^\/(assistant|policy|credits)\/?(?=\?|$)/,
               "/$1.html",
             );
           }
@@ -61,7 +60,6 @@ export default defineConfig({
         assistant: path.resolve("client/assistant.html"),
         workspace: path.resolve("client/workspace.html"),
         policy: path.resolve("client/policy.html"),
-        course: path.resolve("client/course-demo.html"),
         credits: path.resolve("client/credits.html"),
       },
     },

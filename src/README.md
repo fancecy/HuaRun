@@ -8,7 +8,7 @@ npm run verify:baseline
 npm run demo
 ```
 
-The demo builds and starts the bundled client and backend with local Mock, an isolated SQLite store and supplied synthetic cases. The generated reviewer passphrase lives in a private ignored file whose location the demo prints. The app serves `/assistant`, `/workspace.html`, `/policy`, `/course-demo` and `/credits` directly. Live credentials and a genuine reviewed release are separate prerequisites for public real mode.
+The demo builds and starts the bundled client and backend with local Mock, an isolated SQLite store and supplied synthetic cases. The generated reviewer passphrase lives in a private ignored file whose location the demo prints. The app serves `/assistant`, `/workspace.html`, `/policy` and `/credits` directly. Live credentials and a genuine reviewed release are separate prerequisites for public real mode.
 
 Run `npm run typecheck`, `npm test`, `npm run build` and `npm run test:hosting-artifact` to check the application. Browser tests use a running isolated demo when `E2E_BASE_URL` is set. Provide `E2E_POLICY_PASSWORD_FILE` for the protected Policy browser case.
 

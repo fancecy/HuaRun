@@ -4,16 +4,15 @@ The implemented interface is English and follows the owner-approved warm Safari 
 
 | Route | Main actions |
 | --- | --- |
-| `/` | Both Start planning and Explore your path open the Assistant. Explore pathways opens its live catalogue. The menu includes Foundation workbench, Course scenario and Credits. Reviewer mode adds Policy review. |
+| `/` | Both Start planning and Explore your path open the Assistant. Explore pathways opens its live catalogue. The menu includes Foundation workbench and Credits. Reviewer mode adds Policy review. |
 | `/assistant` | Send a planning message, confirm or edit extracted facts, respond to a targeted follow-up, and inspect recommendations, conditions, evidence and a multi-path comparison. |
 | `/workspace.html` | Open the legacy fixed-engine replay and original catalogue. The link to the User Agent leads to the real comparison workflow. |
 | `/policy` | Sign in as a reviewer, register and capture sources, inspect diffs, analyze and decide, validate, publish separately, restore, or download a selected research export. |
-| `/course-demo` | Screen the selected synthetic profile against the first version, select the current demo release, recalculate and compare the same profile. |
 | `/credits` | Access run-abroad attribution and the license texts for bundled fonts and the original project. |
 
 ## Workspace navigation
 
-Assistant, Policy, Course, Credits and standalone Foundation share the same top navigation. The HuaRun wordmark opens the Safari cover. User Agent home opens planning. Course scenario is available to both roles. Reviewer mode adds Policy review to the header, cover menu and embedded navigation. Browse pathways sits beside Recommendations.
+Assistant, Policy, Credits and standalone Foundation share the same top navigation. The HuaRun wordmark opens the Safari cover. User Agent home opens planning. Reviewer mode adds Policy review to the header, cover menu and embedded navigation. Browse pathways sits beside Recommendations.
 
 The User and Reviewer switch remembers the selected view in the current tab. Selecting Reviewer opens the Policy review sign-in page. Private reads and decisions require a reviewer session validated by the server. Returning to User opens the saved planning conversation.
 
@@ -27,11 +26,11 @@ Refine your paths appears below the latest reply in Conversation. Clicking a cho
 
 Cards show modeled condition outcomes and rule/source identity. The comparison matrix scrolls inside its drawer at narrow widths. Details and evidence drawers return keyboard focus to the originating button. Review/audit dates, policy dates, and unavailable values retain separate labels. Results from older profiles or versions remain visible with a stale marker. Failed requests retain the preceding results and show their failure state separately. The owner can check for newer reviewed rules, explicitly update the pinned version and recalculate. An invalid or unknown age cannot convert into a satisfying condition, and unrelated policies remain independently evaluable.
 
-## Policy and course workspaces
+## Policy review
 
 The Policy page groups work by sources, changes and proposals, versions, and the authorized export. Reviewers choose Genuine policy or Synthetic course scenario in the change panel. Snapshot evidence, before/after passages, and exact citations are laid out beside the corresponding review context. Decisions require a reason. Approval, validation and publication remain separate visual and API actions. Publish and Restore show a confirmation dialog with its namespace and return focus. Initial genuine review requires at least two destinations, with all modeled bindings selected from traceable registered snapshots.
 
-The public course page presents its fictional status inline and identifies the provider and version used in each card. Initial profile selection and rule-version selection are explicit. A version race prompts the visitor to select the latest again. No audit or authority controls are present in the public course page.
+The authenticated review workspace retains an isolated simulation for fictional policy changes. Bookmarks for the retired standalone simulation page open the Assistant.
 
 ## Style and responsive behavior
 

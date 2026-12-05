@@ -59,9 +59,7 @@ const child = spawn(process.execPath, ["dist/server/server/index.js"], {
     REVIEWER_SESSION_SIGNING_SECRET: randomBytes(32).toString("hex"),
   },
 });
-console.log(
-  `User Agent: ${origin}/assistant\nPolicy review: ${origin}/policy\nCourse scenario: ${origin}/course-demo`,
-);
+console.log(`User Agent: ${origin}/assistant\nPolicy review: ${origin}/policy`);
 console.log(
   `Open this private local file for the generated reviewer passphrase: ${passphraseFile}`,
 );

@@ -211,14 +211,12 @@ test("workspace mode preserves planning state and routes through server-authenti
   const nav = page.locator(".workspace-header nav");
   const mode = nav.locator("summary");
   const home = nav.getByRole("link", { name: "User Agent home", exact: true });
-  const course = nav.getByRole("link", {
-    name: "Course scenario",
-    exact: true,
-  });
+  const course = page.locator('a[href^="/course-demo"]');
+  await expect(course).toHaveCount(0);
   const exportUrl = "/api/v1/internal/policy/experiment/selection";
   const signIn = page.getByRole("heading", { name: "Reviewer sign in" });
   await expect(home).toHaveAttribute("href", "/assistant");
-  await expect(nav.getByRole("link")).toHaveCount(3);
+  await expect(nav.getByRole("link")).toHaveCount(2);
   await expect(
     nav.getByRole("link", { name: "Policy review", exact: true }),
   ).toHaveCount(0);
@@ -246,8 +244,18 @@ test("workspace mode preserves planning state and routes through server-authenti
   expect(planningSession).toBeTruthy();
   expect((await page.request.get(exportUrl)).status()).toBe(401);
 
-  await course.click();
-  await expect(page).toHaveURL(/\/course-demo$/);
+  for (const retired of [
+    "/course-demo",
+    "/course-demo/",
+    "/course-demo.html",
+    "/course-demo?mode=reviewer",
+  ]) {
+    await page.goto(retired);
+    await expect(page).toHaveURL(/\/assistant$/);
+    await expect(profile).toHaveText(profileText, { useInnerText: true });
+    await expect(page.locator("#messages")).toContainText(message);
+    await expect(course).toHaveCount(0);
+  }
   await expect(mode).toHaveAccessibleName("Workspace mode: User");
   await page.reload();
   await expect(mode).toHaveAccessibleName("Workspace mode: User");
@@ -271,9 +279,7 @@ test("workspace mode preserves planning state and routes through server-authenti
     nav.getByRole("link", { name: "User", exact: true }),
   ).toBeHidden();
   await page.keyboard.press("Enter");
-  await page
-    .getByRole("heading", { name: "Course scenario", exact: true })
-    .click();
+  await page.getByRole("heading", { name: "User Agent", exact: true }).click();
   await expect(
     nav.getByRole("link", { name: "User", exact: true }),
   ).toBeHidden();
@@ -295,8 +301,9 @@ test("workspace mode preserves planning state and routes through server-authenti
     nav.getByRole("link", { name: "Policy review", exact: true }),
   ).toHaveAttribute("aria-current", "page");
 
-  await course.click();
-  await expect(page).toHaveURL(/\/course-demo\?mode=reviewer$/);
+  await expect(course).toHaveCount(0);
+  await page.goto("/course-demo?mode=reviewer");
+  await expect(page).toHaveURL(/\/assistant$/);
   await page.reload();
   await expect(mode).toHaveAccessibleName("Workspace mode: Reviewer");
   expect((await page.request.get(exportUrl)).status()).toBe(401);
@@ -311,7 +318,8 @@ test("workspace mode preserves planning state and routes through server-authenti
     page.getByRole("heading", { name: "Official sources" }),
   ).toBeVisible();
 
-  await course.click();
+  await home.click();
+  await expect(page).toHaveURL(/\/assistant$/);
   await page.reload();
   await expect(mode).toHaveAccessibleName("Workspace mode: Reviewer");
   await mode.click();
@@ -342,7 +350,7 @@ test("workspace mode preserves planning state and routes through server-authenti
     .toBe(true);
 });
 
-test("reviewer publishes a real isolated course version, exports the review and restores the baseline", async ({
+test("reviewer publishes an isolated simulation version, exports the review and restores the baseline", async ({
   page,
 }) => {
   await page.route("**/*", (route) => {
@@ -402,13 +410,20 @@ test("reviewer publishes a real isolated course version, exports the review and 
     page.getByText("The first synthetic course version is ready."),
   ).toBeVisible();
 
-  const study = await page.context().newPage();
-  await study.goto("/course-demo");
-  await study.getByRole("button", { name: "Screen pinned baseline" }).click();
-  await expect(
-    study.locator("#course-results dd").filter({ hasText: /^Unmet$/ }),
-  ).toHaveCount(2);
-  await expect(study.getByText("18–25 years")).toBeVisible();
+  const simulation = async (path: string) => {
+    const response = await page.request.get("/api/v1/course-demo/" + path);
+    expect(response.ok()).toBe(true);
+    const { data } = await response.json();
+    expect(data.mode).toBe("course_demo");
+    return data;
+  };
+  const before = await simulation("screen?version=before&profile=target");
+  expect(before.result.condition_states).toContainEqual(
+    expect.objectContaining({
+      rule_id: "main:sg-whp/req.age",
+      status: "unmet",
+    }),
+  );
 
   await page
     .getByRole("button", { name: "Load Singapore age threshold" })
@@ -457,42 +472,15 @@ test("reviewer publishes a real isolated course version, exports the review and 
     });
   }
 
-  await study
-    .getByRole("button", { name: "Choose latest demo version" })
-    .click();
-  await study
-    .getByRole("button", { name: "Recalculate selected profile" })
-    .click();
-  await expect(study.getByText("18–30 years")).toBeVisible();
-  await study.getByRole("button", { name: "Compare versions" }).click();
-  await expect(
-    study.getByText("Changed outcome: main:sg-whp/req.age"),
-  ).toBeVisible();
-  if (process.env.HUARUN_SCREENSHOTS) {
-    await study.setViewportSize({ width: 1360, height: 900 });
-    await study.screenshot({
-      path: process.env.HUARUN_SCREENSHOTS + "/course-desktop.png",
-      fullPage: true,
-    });
-    await study.setViewportSize({ width: 390, height: 844 });
-    await study.screenshot({
-      path: process.env.HUARUN_SCREENSHOTS + "/course-mobile.png",
-      fullPage: true,
-    });
-  }
-
-  await study.getByLabel("Synthetic profile").selectOption("control");
-  await study.getByRole("button", { name: "Screen pinned baseline" }).click();
-  await study
-    .getByRole("button", { name: "Choose latest demo version" })
-    .click();
-  await study
-    .getByRole("button", { name: "Recalculate selected profile" })
-    .click();
-  await study.getByRole("button", { name: "Compare versions" }).click();
-  await expect(
-    study.getByText("The modeled condition outcomes stayed the same."),
-  ).toBeVisible();
+  const target = await simulation("compare?profile=target");
+  expect(target.before.release_id).toBe(before.release_id);
+  expect(target.after.release_id).not.toBe(before.release_id);
+  expect(target.after.result.condition_states).toContainEqual(
+    expect.objectContaining({ rule_id: "main:sg-whp/req.age", status: "met" }),
+  );
+  expect(target.changed_rule_ids).toEqual(["main:sg-whp/req.age"]);
+  const control = await simulation("compare?profile=control");
+  expect(control.changed_rule_ids).toEqual([]);
 
   await page.getByRole("button", { name: "Load export selections" }).click();
   await page

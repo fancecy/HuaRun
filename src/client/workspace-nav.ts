@@ -9,11 +9,6 @@ function setWorkspaceMode(value: WorkspaceMode) {
   } catch {
     /* Storage may be disabled. */
   }
-  for (const link of document.querySelectorAll<HTMLAnchorElement>(
-    'a[href^="/course-demo"]',
-  ))
-    link.href =
-      value === "reviewer" ? "/course-demo?mode=reviewer" : "/course-demo";
 }
 let initial: WorkspaceMode =
   document.documentElement.dataset.workspaceMode === "reviewer"

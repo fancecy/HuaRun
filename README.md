@@ -1,6 +1,6 @@
 # HuaRun
 
-HuaRun is an FTEC5660 project for overseas employment planning and policy review. The User Agent turns confirmed profile facts into pathway recommendations and comparisons using deterministic rules. The Policy workbench keeps source captures, proposal evidence, human decisions, validation, and publication separate. A public course scenario demonstrates a fictional rule change in its own namespace.
+HuaRun is an FTEC5660 project for overseas employment planning and policy review. The User Agent turns confirmed profile facts into pathway recommendations and comparisons using deterministic rules. The Policy workbench keeps source captures, proposal evidence, human decisions, validation, and publication separate. Reviewers can test a fictional rule change in a separate simulation.
 
 ## Run the keyless local demo
 
@@ -15,10 +15,9 @@ npm --prefix src run demo
 Open [the local home](http://127.0.0.1:3100/). Use `npm --prefix src run demo -- --port 3297` if port 3100 is in use. The command builds the app and runs it on loopback with Mock, a private SQLite store, and the checked-in synthetic profile cases. It prints a path to the freshly generated reviewer passphrase, which is stored in a private ignored file. Read that file locally when signing in. Restarting the demo command creates a new isolated runtime. Stop the foreground server with Ctrl+C.
 
 1. Choose **Start planning**, then **Load synthetic example**. Send the prepared age message, accept the proposed fact, and continue. Answer the funding follow-up with `I have saved USD 30,000 as my available funds.`, accept the suggestion, and continue to two recommendations. Select both pathways and compare the modeled conditions and evidence. Mark the task complete after viewing the results or comparison.
-2. Open **Policy review** and sign in. Select **Synthetic course scenario** in Review scope, then **Initialize course scenario**. In the **Course scenario** page, screen the age-26 profile against the pinned baseline. Its modeled Singapore age range is 18–25.
-3. In Policy review, load **Singapore age threshold**. Inspect the stored diff, analyze the change, review the exact evidence and record an approval with a reason. Run validation, inspect its result, then confirm **Publish validated version**.
-4. Back in the course scenario, choose the latest demo version and recalculate the same profile. Compare the pinned results. The fictional upper bound changes from 25 to 30. Age 26 changes outcome and the age-24 control does not. Restore the first synthetic version via Policy review to repeat the demo.
-5. Under **Research export**, select the recorded anonymous task and policy proposal and download JSON. The export contains recorded activity and review decisions without transcripts, profiles or source text.
+2. Switch to **Reviewer** and sign in. Select **Synthetic course scenario** in Review scope, then **Initialize course scenario**.
+3. In Policy review, load **Singapore age threshold**. Inspect the stored diff, analyze the change, review the exact evidence and record an approval with a reason. Run validation, inspect its result, then confirm **Publish validated version**. This simulated change raises the age ceiling from 25 to 30 in the isolated review scope. You can restore the first synthetic version to repeat the review.
+4. Under **Research export**, select the recorded anonymous task and policy proposal and download JSON. The export contains recorded activity and review decisions without transcripts, profiles or source text.
 
 Mock proposals and screens are labeled. This demo uses synthetic inputs and unreviewed baseline replay and does not create genuine policy authority. Rule checks are planning information, and modeled matches do not guarantee eligibility or approval. A User Agent session can continue with an unknown age. When a particular policy has an age condition, that condition applies only to its own pathway.
 

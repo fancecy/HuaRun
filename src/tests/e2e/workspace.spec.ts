@@ -184,6 +184,7 @@ test("Safari footer leads to credits and the application pages keep plain status
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await expect(page.locator('a[href^="/course-demo"]')).toHaveCount(0);
   const footer = page.locator(".footer-actions");
   await expect(footer).toHaveText(/^Credits$/i);
   await expect(footer.getByRole("link")).toHaveCount(1);
@@ -201,10 +202,10 @@ test("Safari footer leads to credits and the application pages keep plain status
   for (const [route, heading] of [
     ["/assistant", "User Agent"],
     ["/policy", "Policy review"],
-    ["/course-demo", "Course scenario"],
     ["/workspace.html", "Foundation workbench"],
   ]) {
     await page.goto(route);
+    await expect(page.locator('a[href^="/course-demo"]')).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: heading, exact: true }),
     ).toBeVisible();

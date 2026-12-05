@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -100,7 +100,6 @@ try {
   for (const [page, entry] of [
     ["assistant", "assistant"],
     ["policy", "policy"],
-    ["course-demo", "course"],
     ["credits", "credits"],
   ]) {
     assert.ok(
@@ -145,6 +144,21 @@ try {
     );
   }
   assert.equal(assetManifest["demo.html"], undefined);
+  assert.equal(
+    existsSync(new URL("../dist/client/course-demo.html", import.meta.url)),
+    false,
+  );
+  assert.ok(
+    !Object.keys(assetManifest).some((key) => key.startsWith("course-demo.")),
+  );
+  for (const source of ["/course-demo", "/course-demo/", "/course-demo.html"]) {
+    assert.ok(
+      vercel.redirects.some(
+        (item) => item.source === source && item.destination === "/assistant",
+      ),
+    );
+    assert.ok(!vercel.rewrites.some((item) => item.source === source));
+  }
   const review = await inject(handler, {
     url: "/api/v1/internal/policy/experiment/selection",
   });

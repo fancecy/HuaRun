@@ -145,10 +145,6 @@
 .policy-diff > dl {
   grid-column: 1 / -1;
 }
-.course-result strong {
-  display: block;
-  margin: 6px 0;
-}
 #review-content {
   margin-top: 16px;
 }

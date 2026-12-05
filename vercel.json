@@ -11,6 +11,23 @@
       "excludeFiles": "{baselines/**,src/.runtime/**,src/tests/**}"
     }
   },
+  "redirects": [
+    {
+      "source": "/course-demo",
+      "destination": "/assistant",
+      "permanent": false
+    },
+    {
+      "source": "/course-demo/",
+      "destination": "/assistant",
+      "permanent": false
+    },
+    {
+      "source": "/course-demo.html",
+      "destination": "/assistant",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/v1/([^/]+(?:/[^/]+)*)?",
@@ -22,7 +39,6 @@
     },
     { "source": "/assistant", "destination": "/assistant.html" },
     { "source": "/policy", "destination": "/policy.html" },
-    { "source": "/course-demo", "destination": "/course-demo.html" },
     { "source": "/credits", "destination": "/credits.html" }
   ]
 }

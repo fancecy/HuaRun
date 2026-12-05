@@ -955,7 +955,11 @@ export async function createApp(
   ) {
     const { default: staticFiles } = await import("@fastify/static");
     await app.register(staticFiles, { root: staticRoot, prefix: "/" });
-    for (const page of ["assistant", "policy", "course-demo", "credits"])
+    for (const route of ["/course-demo", "/course-demo/", "/course-demo.html"])
+      app.get(route, async (_request, reply) =>
+        reply.redirect("/assistant", 307),
+      );
+    for (const page of ["assistant", "policy", "credits"])
       for (const route of ["/" + page, "/" + page + "/"])
         app.get(route, async (_request, reply) =>
           reply.sendFile(page + ".html"),
