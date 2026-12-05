@@ -505,10 +505,10 @@ test("the approved Safari cover shows its local photograph and leads to the curr
       page.getByRole("heading", { name: "Conversation", exact: true }),
     ).toBeVisible();
     if (mode === "desktop") {
-      const session = await page.evaluate(() =>
-        sessionStorage.getItem("huarun.assistant.session"),
-      );
-      expect(session).toBeTruthy();
+      const savedSession = () =>
+        page.evaluate(() => sessionStorage.getItem("huarun.assistant.session"));
+      await expect.poll(savedSession).toBeTruthy();
+      const session = await savedSession();
       await page.getByRole("link", { name: "HuaRun home" }).click();
       await expect(page).toHaveURL(/\/$/);
       await page

@@ -591,13 +591,24 @@ function addAuthority(root: HTMLElement, row: Recommendation) {
   const text = authorityLabel(row);
   if (text) root.append(el("p", text, "status-label"));
 }
-function addPrimarySource(root: HTMLElement, row: Recommendation) {
+function addPrimarySource(
+  root: HTMLElement,
+  row: Recommendation,
+  detailedSources: HTMLElement[] = [],
+) {
   const source = row.primary_source;
   if (source === undefined) return;
   const href = linkFor(source?.url ?? null);
   if (!source || !href || !href.startsWith("https://")) {
     root.append(el("span", "Source under review", "muted source-under-review"));
     return;
+  }
+  for (const entry of detailedSources) {
+    const citation = entry.querySelector("a");
+    if (citation?.href === href) {
+      citation.classList.add("primary-source");
+      return;
+    }
   }
   const unreviewedLink =
     row.recommendation_authority === "reviewed_policy" &&
@@ -2113,7 +2124,9 @@ function sourceCard(source: Source) {
   return entry;
 }
 function renderEvidence(evidence: Evidence, root: HTMLElement) {
-  addPrimarySource(root, evidence);
+  const reviewed = evidence.reviewed_sources.map(sourceCard);
+  const candidates = evidence.candidate_sources.map(sourceCard);
+  addPrimarySource(root, evidence, [...reviewed, ...candidates]);
   addTriage(root, evidence);
   addAuthority(root, evidence);
   addReferenceNotes(root, evidence);
@@ -2149,18 +2162,9 @@ function renderEvidence(evidence: Evidence, root: HTMLElement) {
     }
     root.append(mapping);
   }
-  if (evidence.reviewed_sources.length) {
-    root.append(
-      el("h3", "Reviewed evidence"),
-      ...evidence.reviewed_sources.map(sourceCard),
-    );
-  }
-  if (evidence.candidate_sources.length) {
-    root.append(
-      el("h3", "Baseline source candidates"),
-      ...evidence.candidate_sources.map(sourceCard),
-    );
-  }
+  if (reviewed.length) root.append(el("h3", "Reviewed evidence"), ...reviewed);
+  if (candidates.length)
+    root.append(el("h3", "Baseline source candidates"), ...candidates);
   if (!evidence.reviewed_sources.length && !evidence.candidate_sources.length)
     root.append(
       el("p", "No stored source is available for this selection.", "empty"),
@@ -2201,11 +2205,11 @@ async function showPathway(
         original.lang = "zh";
         root.append(original);
       }
-      addPrimarySource(root, catalogue);
+      const sources = catalogue.source_references?.map(sourceCard) ?? [];
+      addPrimarySource(root, catalogue, sources);
       addReferenceNotes(root, catalogue);
       root.append(el("p", sourceState(catalogue.source_review_state), "muted"));
-      if (catalogue.source_references?.length)
-        root.append(...catalogue.source_references.map(sourceCard));
+      root.append(...sources);
       return;
     }
     const route = path() + "/pathways/" + id;
