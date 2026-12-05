@@ -8,6 +8,11 @@ import {
   type UserAgentProfile,
 } from "../../shared/user-agent-profile.js";
 import { AppError } from "../../shared/types.js";
+import {
+  currentOfferFields,
+  isCurrentOfferField,
+} from "../../shared/malta-offer.js";
+import { offerReplacementSpan } from "../agents/malta-offer-evidence.js";
 import { hash, id, type Session, type Store, type Turn } from "./store.js";
 
 export const USER_AGENT_SESSION_LIFETIME_MS = 24 * 60 * 60 * 1000;
@@ -37,6 +42,7 @@ export type PendingProfilePatch = {
   message_id: string;
   profile_revision_id: string;
   candidates: ProfileCandidate[];
+  offer_context_reset?: "pending" | "applied";
 };
 export type ProfileProvenance =
   | { source: "owner_form"; recorded_at: string }
@@ -272,6 +278,11 @@ export class UserAgentSessions {
       .run(JSON.stringify(conversation), session.id);
   }
 
+  async offerReplacementPending(session: Pick<Session, "id" | "owner">) {
+    const active = await this.active(session.id, session.owner);
+    return active.conversation.pending_patch?.offer_context_reset === "pending";
+  }
+
   private assertRevision(
     session: Session,
     revision: string | string[] | undefined,
@@ -285,12 +296,13 @@ export class UserAgentSessions {
     ownerSession: Session,
     revision: string | string[] | undefined,
     changes: unknown,
+    resetOffer = false,
   ) {
     return await this.store.transaction(async () => {
       const current = await this.active(ownerSession.id, ownerSession.owner);
       this.assertRevision(current.session, revision);
       assertUserAgentProfile(changes);
-      assertCondition(Object.keys(changes).length > 0);
+      assertCondition(resetOffer || Object.keys(changes).length > 0);
       const time = new Date(this.now()).toISOString();
       const sources = Object.fromEntries(
         Object.keys(changes).map((field) => [
@@ -299,7 +311,12 @@ export class UserAgentSessions {
         ]),
       ) as Provenance;
       current.conversation.pending_patch = null;
-      await this.advanceProfile(current, changes, sources);
+      await this.advanceProfile(
+        current,
+        changes,
+        sources,
+        resetOffer ? "full" : "auto",
+      );
       await this.persist(current);
       return await this.snapshot(current);
     });
@@ -309,9 +326,30 @@ export class UserAgentSessions {
     current: ActiveSession,
     changes: UserAgentProfile,
     sources: Provenance,
+    offerReset: "auto" | "full" | "already_applied" = "auto",
   ) {
     const previous = current.session;
     const profile = { ...previous.profile, ...changes };
+    const provenance = {
+      ...(await this.provenance(previous.profileId)),
+      ...sources,
+    };
+    const changedJurisdiction =
+      Object.hasOwn(changes, "employmentOfferJurisdiction") &&
+      !isDeepStrictEqual(
+        previous.profile.employmentOfferJurisdiction,
+        changes.employmentOfferJurisdiction,
+      );
+    if (
+      offerReset === "full" ||
+      (offerReset === "auto" && changedJurisdiction)
+    ) {
+      for (const field of currentOfferFields) {
+        if (Object.hasOwn(changes, field)) continue;
+        delete profile[field];
+        delete provenance[field];
+      }
+    }
     const previousGoal = goalKey(previous.profile);
     const newGoal = goalKey(profile);
     const now = this.now();
@@ -320,10 +358,7 @@ export class UserAgentSessions {
       profile,
       now,
     );
-    await this.saveProvenance(current.session.profileId, {
-      ...(await this.provenance(previous.profileId)),
-      ...sources,
-    });
+    await this.saveProvenance(current.session.profileId, provenance);
     if (previousGoal !== newGoal) current.conversation.progress = [];
     for (const [field, value] of Object.entries(changes)) {
       if (value.state !== "declined" || !isUserAgentFieldId(field)) continue;
@@ -591,11 +626,25 @@ export class UserAgentSessions {
           return existing;
         throw new AppError("CANDIDATE_PATCH_PENDING", 409);
       }
+      const jurisdiction = candidates.find(
+        ({ field }) => field === "employmentOfferJurisdiction",
+      );
+      const startsOfferContext = Boolean(
+        offerReplacementSpan(message.text) ||
+        (jurisdiction &&
+          !isDeepStrictEqual(
+            current.session.profile.employmentOfferJurisdiction,
+            jurisdiction.proposed,
+          )),
+      );
       const patch = {
         patch_id: id(),
         message_id: message.message_id,
         profile_revision_id: current.session.profileId,
         candidates,
+        ...(startsOfferContext
+          ? { offer_context_reset: "pending" as const }
+          : {}),
       };
       current.conversation.pending_patch = patch;
       await this.persist(current);
@@ -665,8 +714,20 @@ export class UserAgentSessions {
           reason: candidate.reason,
         };
       }
+      const applyingReplacement =
+        patch.offer_context_reset === "pending" &&
+        Object.keys(changes).some(isCurrentOfferField);
       if (Object.keys(changes).length)
-        await this.advanceProfile(current, changes, provenance);
+        await this.advanceProfile(
+          current,
+          changes,
+          provenance,
+          applyingReplacement
+            ? "full"
+            : patch.offer_context_reset === "applied"
+              ? "already_applied"
+              : "auto",
+        );
       const remaining = patch.candidates.filter(
         (candidate) => !processed.has(candidate.candidate_id),
       );
@@ -675,6 +736,7 @@ export class UserAgentSessions {
             ...patch,
             candidates: remaining,
             profile_revision_id: current.session.profileId,
+            ...(applyingReplacement ? { offer_context_reset: "applied" } : {}),
           }
         : null;
       await this.persist(current);

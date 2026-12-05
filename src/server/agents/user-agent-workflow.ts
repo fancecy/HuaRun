@@ -1,5 +1,9 @@
 import { AppError } from "../../shared/types.js";
 import {
+  currentOfferFields,
+  maltaPathwayId,
+} from "../../shared/malta-offer.js";
+import {
   isUserAgentFieldId,
   userAgentValueSchemas,
   type UserAgentFieldId,
@@ -21,6 +25,7 @@ import type { BoundPathway } from "../rules/rule-types.js";
 import type { Config } from "../config.js";
 import type { Session, Store, Turn } from "../storage/store.js";
 import type {
+  CandidateProposal,
   UserAgentContext,
   UserAgentSessions,
 } from "../storage/user-agent-sessions.js";
@@ -35,6 +40,7 @@ import {
   type ConversationLanguage,
 } from "./user-agent-language.js";
 import { groundProfileEvidence } from "./user-agent-chinese-profile.js";
+import { groundMaltaCandidates } from "./malta-offer-evidence.js";
 import {
   evidenceToolFor,
   readToolCall,
@@ -92,6 +98,14 @@ const questionLabels: Partial<Record<UserAgentFieldId, string>> = {
   passiveIncome: "the monthly passive-income band you can confirm",
   primaryIncomeCountry: "where your main income comes from",
   hasOffer: "whether you have the relevant offer or contract",
+  employmentOfferJurisdiction:
+    "the country where you would work for this offer",
+  employmentOfferFromLocalCompany:
+    "whether the company that offered you work in Malta is both registered and operating there",
+  maltaSinglePermitApplicantCategory:
+    "whether you are applying as a third-country worker under Malta's Single Permit, an EU/EEA/Swiss citizen, or another exempt case",
+  maltaEmployerJobsplusRegistered:
+    "whether this same Maltese employer is registered with Jobsplus",
   swedenSignedEmploymentAgreement:
     "whether you and your employer have both signed an agreement for employment in Sweden",
   langs: "the relevant language skills you can confirm",
@@ -225,6 +239,9 @@ type BoundToolResult = {
   name: UserAgentTool;
   id: string;
   payload: Record<string, unknown>;
+};
+type ExtractedCandidate = CandidateProposal & {
+  proposed: { state: "known"; value: unknown } | { state: "unknown" };
 };
 
 export class UserAgentWorkflow {
@@ -435,29 +452,30 @@ export class UserAgentWorkflow {
           field_value_schemas: userAgentValueSchemas,
         },
         async (_name, args) => {
-          if (args.changes.length) {
-            try {
-              const changes = groundProfileEvidence(
+          try {
+            const changes = groundMaltaCandidates(
+              input.message,
+              groundProfileEvidence<ExtractedCandidate>(
                 input.message,
                 args.changes,
-              );
+              ),
+              Boolean(
+                scope.pathway_ids?.includes(maltaPathwayId) ||
+                currentOfferFields.some((field) => profile[field]),
+              ),
+            );
+            if (changes.length)
               pending = await this.sessions.proposePatch(context, changes);
-            } catch (error) {
-              if (
-                error instanceof AppError &&
-                error.code === "VALIDATION_ERROR"
-              )
-                throw new AppError("LLM_INVALID_OUTPUT", 502);
-              throw error;
-            }
+            return {
+              applied: false,
+              pending_count: changes.length,
+              field_ids: changes.map(({ field }) => field),
+            };
+          } catch (error) {
+            if (error instanceof AppError && error.code === "VALIDATION_ERROR")
+              throw new AppError("LLM_INVALID_OUTPUT", 502);
+            throw error;
           }
-          return {
-            applied: false,
-            pending_count: args.changes.length,
-            field_ids: args.changes.map(
-              (entry: { field: UserAgentFieldId }) => entry.field,
-            ),
-          };
         },
       );
       if (pending) {

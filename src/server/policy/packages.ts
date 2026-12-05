@@ -21,6 +21,7 @@ import {
   validatePublishedPackage,
   type CoverageItem,
   type OverlayBundle,
+  type PathwayContract,
   type PublishedRuleSet,
   type ReviewedEvidence,
 } from "../rules/release-reader.js";
@@ -56,6 +57,8 @@ const modeledNotes: Partial<Record<PathwayId, string>> = {
     "Category A considers taxable employment or business income of at least HKD 2.5 million, or its equivalent, in the year immediately before applying. Personal investment income and available savings do not establish that income. HuaRun does not verify documents, the applicable period or other admission requirements.",
   "hk:asmtp":
     "One modeled condition is checked: a confirmed Hong Kong employer offer for the ordinary ASMTP route. Mainland resident status, the genuineness and relevance of the job, qualifications or experience, local recruitment, market remuneration and other immigration criteria require official verification. The Technical Professionals Stream is separate.",
+  "main:mt-singlepermit":
+    "The offer and Jobsplus answers are self-reported. Verify company and employer details with Identità and Jobsplus. The actual contract, filing route, work or residence permission, labour-market procedure, exemptions, documents and other permit requirements remain unverified.",
 };
 export const modeledNote = (id: PathwayId) =>
   modeledNotes[id] ??
@@ -154,6 +157,7 @@ export function createBundle(
   overlays: readonly MainOverlay[],
   evidence: Iterable<ReviewedEvidence>,
   now: number,
+  contracts: readonly PathwayContract[] = [],
 ): OverlayBundle {
   const coverage = buildCoverage(pathways, bind);
   const used = new Set(
@@ -179,6 +183,7 @@ export function createBundle(
     as_of_from: start,
     as_of_through: utcDate(now + 365 * 86_400_000),
     evidence: [...evidence].filter(({ evidence_id }) => used.has(evidence_id)),
+    ...(contracts.length ? { pathway_contracts: [...contracts] } : {}),
   };
 }
 export function verifyBundle(bundle: OverlayBundle, now: number) {

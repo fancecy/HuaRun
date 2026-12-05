@@ -6,7 +6,10 @@ import { parseArgs } from "node:util";
 
 const { values } = parseArgs({
   args: process.argv.slice(2),
-  options: { port: { type: "string", default: "3100" } },
+  options: {
+    port: { type: "string", default: "3100" },
+    "published-only": { type: "boolean", default: false },
+  },
 });
 const port = Number(values.port);
 if (!Number.isInteger(port) || port < 1024 || port > 65535)
@@ -16,13 +19,15 @@ const privateRoot = path.resolve(".runtime");
 mkdirSync(privateRoot, { recursive: true, mode: 0o700 });
 const runDir = mkdtempSync(path.join(privateRoot, "demo-"));
 const replay = path.join(runDir, "replay.json");
-const prepared = spawnSync(
-  process.execPath,
-  ["--import", "tsx", "scripts/prepare-assistant-demo.ts", replay],
-  { stdio: "ignore" },
-);
-if (prepared.status !== 0)
-  throw new Error("Could not prepare the synthetic profile fixtures.");
+if (!values["published-only"]) {
+  const prepared = spawnSync(
+    process.execPath,
+    ["--import", "tsx", "scripts/prepare-assistant-demo.ts", replay],
+    { stdio: "ignore" },
+  );
+  if (prepared.status !== 0)
+    throw new Error("Could not prepare the synthetic profile fixtures.");
+}
 
 const password = randomBytes(24).toString("base64url");
 const salt = randomBytes(16);
@@ -37,9 +42,9 @@ const child = spawn(process.execPath, ["dist/server/server/index.js"], {
     APP_ORIGIN: origin,
     PORT: String(port),
     RUNTIME_DATA_DIR: path.join(runDir, "data"),
-    DATA_MODE: "baseline_replay",
-    ENABLE_BASELINE_REPLAY: "true",
-    RULE_REPLAY_FIXTURES_FILE: replay,
+    DATA_MODE: values["published-only"] ? "published_only" : "baseline_replay",
+    ENABLE_BASELINE_REPLAY: values["published-only"] ? "false" : "true",
+    ...(values["published-only"] ? {} : { RULE_REPLAY_FIXTURES_FILE: replay }),
     LLM_PROVIDER: "mock",
     LLM_API_KEY: "",
     LIVE_SMOKE_ENABLED: "false",

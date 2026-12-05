@@ -49,6 +49,13 @@ export const chineseQuestionLabels: Partial<Record<UserAgentFieldId, string>> =
     passiveIncome: "您能确认的月度被动收入区间",
     primaryIncomeCountry: "您的主要收入来自哪个国家或地区",
     hasOffer: "您是否已有相关的录用通知或合同",
+    employmentOfferJurisdiction: "这份录用实际约定在哪个国家或地区工作",
+    employmentOfferFromLocalCompany:
+      "就这份马耳他录用而言，雇主是否在马耳他注册并实际经营；如果不清楚任一情况，请说明",
+    maltaSinglePermitApplicantCategory:
+      "您是否以第三国雇员申请马耳他 Single Permit，还是属于欧盟、欧洲经济区、瑞士公民或其他豁免情形",
+    maltaEmployerJobsplusRegistered:
+      "这份录用的雇主是否已在 Jobsplus 登记；不确定也可以",
     nationality: "您的国籍是什么",
     currentResidence: "您目前在哪个国家或地区居住",
     swedenSignedEmploymentAgreement: "您和雇主是否都已签署在瑞典工作的雇佣合同",

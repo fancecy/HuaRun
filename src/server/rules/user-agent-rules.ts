@@ -1,4 +1,15 @@
 import { modeledNote } from "../policy/packages.js";
+import {
+  currentOfferFields,
+  maltaJobsplusRule,
+  maltaOfferContract,
+  maltaOfferRule,
+  maltaPathwayId,
+} from "../../shared/malta-offer.js";
+import {
+  applyMaltaOfferContract,
+  maltaReviewedRequirements,
+} from "../adapters/main-pathways.js";
 import { asmtpOfferRule } from "../policy/coverage.js";
 import { AppError } from "../../shared/types.js";
 import { requireObject } from "../../shared/schema.js";
@@ -69,6 +80,7 @@ type ResolvedContext = {
   session: Session;
   provenance: RuleProvenance;
   release: PublishedRuleSet | null;
+  offerReplacementPending?: boolean;
 };
 type ComparisonData = ReturnType<typeof buildComparison> & {
   run_id: string;
@@ -112,13 +124,27 @@ function selection(value: unknown): string[] | undefined {
 function sourceDto(source: ReviewedEvidence): PublishedEvidenceDto {
   return { ...source, source_review_state: "reviewed" };
 }
+function hasMaltaContract(release: PublishedRuleSet | null, path: PathwayId) {
+  return (
+    path === maltaPathwayId &&
+    Boolean(
+      release?.pathway_contracts?.some(
+        ({ kind }) => kind === maltaOfferContract,
+      ),
+    )
+  );
+}
 
 function bindRequirement<T extends RuleRequirement>(
   rule: T,
   release: PublishedRuleSet,
   path: PathwayId,
 ): Omit<T, keyof RuleRequirement> & BoundRequirement {
-  const links = release.recommendable.get(path)?.get(rule.rule_id);
+  const boundId =
+    rule.rule_id === maltaJobsplusRule && hasMaltaContract(release, path)
+      ? maltaOfferRule
+      : rule.rule_id;
+  const links = release.recommendable.get(path)?.get(boundId);
   if (!links?.length) return { ...rule };
   // Each date remains on its original evidence. A combined rule does not invent its own review date.
   return {
@@ -156,6 +182,8 @@ function bindPathway(
   profile: UserAgentProfile,
 ): BoundPathway {
   if (!release) return result;
+  const maltese = hasMaltaContract(release, result.pathway_id);
+  if (maltese) result = applyMaltaOfferContract(result, profile);
   if (
     result.pathway_id === "hk:asmtp" &&
     release.namespace === "genuine" &&
@@ -204,7 +232,10 @@ function bindPathway(
         conflictingScopeAnswers || missing.length ? [] : result.hard_gaps,
     };
   }
-  const note = modeledNote(result.pathway_id);
+  const note =
+    result.pathway_id === maltaPathwayId && !maltese
+      ? undefined
+      : modeledNote(result.pathway_id);
   return {
     ...result,
     source_references: sourcesFor(release, result.pathway_id),
@@ -398,14 +429,33 @@ export class UserAgentRules {
     const persisted = await this.readPin(session.id);
     if (!persisted || !same(persisted, entry.pin)) throw versionConflict();
     const { release } = await this.loadRules(session, entry.access, persisted);
-    return { session, provenance: context.provenance, release };
+    return {
+      session,
+      provenance: context.provenance,
+      release,
+      ...(hasMaltaContract(release, maltaPathwayId)
+        ? {
+            offerReplacementPending:
+              await this.sessions.offerReplacementPending(session),
+          }
+        : {}),
+    };
   }
 
   private requirePath(release: PublishedRuleSet | null, path: PathwayId) {
     const details = getBaselinePathwayDetails(path, release?.overlays);
     if (release && !release.recommendable.has(path))
       throw new AppError("PATHWAY_NOT_RELEASED", 409);
-    return details;
+    return hasMaltaContract(release, path)
+      ? {
+          ...details,
+          rule_requirements: details.rule_requirements.flatMap((rule) =>
+            rule.rule_id === maltaOfferRule
+              ? maltaReviewedRequirements(rule)
+              : [rule],
+          ),
+        }
+      : details;
   }
 
   private evaluate(resolved: ResolvedContext, scope: unknown) {
@@ -430,11 +480,16 @@ export class UserAgentRules {
       resolved.release?.overlays,
       resolved.release?.namespace === "genuine",
     );
+    const profile = resolved.offerReplacementPending
+      ? { ...resolved.session.profile }
+      : resolved.session.profile;
+    if (resolved.offerReplacementPending)
+      for (const field of currentOfferFields) delete profile[field];
     return {
       provenance: resolved.provenance,
       warnings: resolved.release ? [] : baselineWarnings,
       results: raw.results.map((result) =>
-        bindPathway(result, resolved.release, resolved.session.profile),
+        bindPathway(result, resolved.release, profile),
       ),
       excluded: raw.excluded,
       unresolved_exclusions: raw.unresolved_exclusions,

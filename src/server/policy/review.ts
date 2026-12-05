@@ -1,5 +1,11 @@
 import { AppError } from "../../shared/types.js";
 import {
+  maltaOfferContract,
+  maltaOfferRule,
+  maltaPathwayId,
+  provesMaltaOfferExcerpt,
+} from "../../shared/malta-offer.js";
+import {
   evaluateBaselinePathways,
   getBaselinePathwayDetails,
   type PathwayId,
@@ -605,6 +611,16 @@ export class PolicyReview {
       const bindings = new Map<string, readonly string[]>(checked.bindings);
       for (const rules of release.recommendable.values())
         for (const [rule, ids] of rules) bindings.set(rule, ids);
+      const contracts = [...(release.pathway_contracts ?? [])];
+      if (proposal.pathways.includes(maltaPathwayId)) {
+        contracts.push({
+          pathway_id: maltaPathwayId,
+          rule_id: maltaOfferRule,
+          kind: maltaOfferContract,
+          registration_hash: proposal.registration_hash,
+          descriptor_sha256: coverageIdentity.descriptor_sha256,
+        });
+      }
       const bundle = createBundle(
         namespace,
         releaseId(proposal),
@@ -613,10 +629,12 @@ export class PolicyReview {
         release.overlays,
         evidence.values(),
         now,
+        contracts,
       );
       const compiled = verifyBundle(bundle, now).parsed;
       if (
         !same(compiled.overlays, release.overlays) ||
+        !same(compiled.pathway_contracts ?? [], contracts) ||
         compiled.recommendable.size !==
           release.recommendable.size + proposal.pathways.length ||
         [...release.recommendable].some(
@@ -734,11 +752,48 @@ export class PolicyReview {
       [...overlays.values()],
       evidence.values(),
       now,
+      release.pathway_contracts,
     );
   }
 
   private async verifyOverlayEvidence(release: PublishedRuleSet) {
     const { namespace } = release;
+    for (const contract of release.pathway_contracts ?? []) {
+      const ids =
+        release.recommendable.get(contract.pathway_id)?.get(contract.rule_id) ??
+        [];
+      if (!ids.length) throw evidenceIncomplete();
+      for (const id of ids) {
+        const source = release.evidence.get(id);
+        const snapshot =
+          source &&
+          (await this.data.read<Snapshot>(
+            namespace,
+            "snapshot",
+            source.snapshot_id,
+          ));
+        if (
+          !source?.excerpt ||
+          !snapshot?.registration_sha256 ||
+          snapshot.kind !== "real_current" ||
+          snapshot.url !== source.url ||
+          sha256(snapshot.text) !== source.snapshot_sha256 ||
+          !provesMaltaOfferExcerpt(source.excerpt)
+        )
+          throw evidenceIncomplete();
+        const restored = evidenceEntry(
+          contract.pathway_id,
+          {
+            snapshot_id: source.snapshot_id,
+            paragraph_id: source.selector.split(":", 1)[0],
+            excerpt: source.excerpt,
+          },
+          snapshot,
+          source.reviewed_at,
+        );
+        if (!same(restored, source)) throw evidenceIncomplete();
+      }
+    }
     for (const overlay of release.overlays) {
       for (const id of overlay.evidence_ids) {
         const source = release.evidence.get(id);

@@ -6,6 +6,11 @@ import {
   type Rule,
   type Snapshot,
 } from "./policy-api.js";
+import {
+  maltaOfferContract,
+  maltaOfferSourceLocator,
+  maltaPathwayId,
+} from "../shared/malta-offer.js";
 import type { Actions } from "./policy-captures.js";
 import {
   button,
@@ -57,6 +62,9 @@ export function newSourceForm(catalogue: CoverageCatalogue, actions: Actions) {
     if (row?.pathway_id === "hk:asmtp") {
       jurisdiction.value ||= "HK";
       applicability.value ||= "mainland_chinese_residents";
+    } else if (row?.pathway_id === maltaPathwayId) {
+      jurisdiction.value ||= "MT";
+      applicability.value ||= maltaOfferSourceLocator;
     } else if (row?.release_contracts.length) {
       jurisdiction.value ||= row.destination;
       applicability.value ||= "all_applicants";
@@ -264,9 +272,11 @@ export function coverageForm(
           "Supported reviewed scope",
           row.release_contracts.includes("asmtp_confirmed_hong_kong_offer")
             ? "Confirmed Hong Kong employment offer only; Mainland residency eligibility requires verification."
-            : row.release_contracts.length
-              ? row.release_contracts.map(title).join(", ")
-              : "No executable reviewed contract for this pathway",
+            : row.release_contracts.includes(maltaOfferContract)
+              ? "Employer registered and operating in Malta, third-country worker scope, and separate self-reported Jobsplus registration."
+              : row.release_contracts.length
+                ? row.release_contracts.map(title).join(", ")
+                : "No executable reviewed contract for this pathway",
         ],
       ]),
       field("Disposition", disposition),

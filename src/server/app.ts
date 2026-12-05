@@ -346,11 +346,20 @@ export async function createApp(
     const s = await session(request);
     protect(request, s);
     if (s.workflow === "user_agent") {
-      const body = requireObject(request.body, ["profile"]);
+      const body = requireObject(request.body, [
+        "profile",
+        "reset_employment_offer",
+      ]);
+      if (
+        body.reset_employment_offer !== undefined &&
+        typeof body.reset_employment_offer !== "boolean"
+      )
+        throw new AppError("VALIDATION_ERROR", 422);
       const data = await userAgentSessions.editProfile(
         s,
         request.headers["if-match"],
         body.profile,
+        body.reset_employment_offer,
       );
       reply.header("etag", String(data.revision));
       return {

@@ -1,4 +1,11 @@
 import assert from "node:assert/strict";
+import {
+  maltaEvidenceUrl,
+  maltaJobsplusRule,
+  maltaOfferContract,
+  maltaOfferRule,
+  maltaPathwayId,
+} from "../../shared/malta-offer.js";
 import { scryptSync } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,6 +43,10 @@ import { sourceById } from "../../server/policy/intake.js";
 import { provesOverlay } from "../../server/policy/semantic.js";
 import { conversationLanguage } from "../../server/agents/user-agent-language.js";
 import { groundProfileEvidence } from "../../server/agents/user-agent-chinese-profile.js";
+import {
+  groundMaltaCandidates,
+  maltaFieldGrounded,
+} from "../../server/agents/malta-offer-evidence.js";
 import {
   asmtpOfferRule,
   coverageManifestHash,
@@ -1747,6 +1758,472 @@ test("reviewer coverage adds successive genuine packages, preserves pins and fai
     ).length,
     2,
   );
+});
+
+test("reviewed Malta binds one current offer, preserves old pins and keeps Jobsplus independently unresolved or unmet", async (t) => {
+  const { app } = await setup(t);
+  const first = await publishPrivateHongKongSwedenFixture(app);
+  const reviewer = await login(app);
+  const source_id = "identita-malta-eligibility";
+  const subject =
+    "Third-country nationals who receive a job offer from a company registered and operating in Malta";
+  const clause =
+    subject +
+    " are eligible to apply for a Single Permit that enables them to be employed in the job specified on the application. The employer must also be registered with Jobsplus.";
+  const source = {
+    source_id,
+    title: "Single Permit: Who is eligible",
+    publisher: "Identità",
+    url: maltaEvidenceUrl,
+    scope: {
+      authority: "government",
+      jurisdiction: "MT",
+      applicability: "third_country_workers",
+    },
+    pathway_ids: [maltaPathwayId],
+    rule_ids: [maltaOfferRule],
+  };
+  result(await reviewer.post("/sources/register", source));
+  const capture = async (text: string) =>
+    result(
+      await reviewer.post(`/sources/${source_id}/import`, {
+        text,
+        kind: "real_current",
+        url: source.url,
+        language: "en",
+        source_locator: "Private test fixture for official wording",
+      }),
+    ).snapshot;
+  const parent = result(await reviewer.get("/coverage")).parent;
+  const prepareProposal = async (
+    snapshot: any,
+    excerpt: string,
+    key: string,
+  ) => {
+    const proposal = result(
+      await reviewer.post(
+        "/coverage/proposals",
+        {
+          parent,
+          targets: [
+            {
+              pathway_id: maltaPathwayId,
+              disposition: "add",
+              reason:
+                "One local employer offer, with separate self-reported Jobsplus registration",
+              bindings: [
+                {
+                  rule_id: maltaOfferRule,
+                  locators: [
+                    {
+                      snapshot_id: snapshot.snapshot_id,
+                      paragraph_id: snapshot.paragraphs[0].id,
+                      excerpt,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        key,
+      ),
+    );
+    const review = await approve(reviewer, proposal);
+    return {
+      ...review,
+      validation: result(
+        await reviewer.post(review.path + "/validate", review.body),
+      ),
+    };
+  };
+  const otherCountry = clause.replace(
+    "operating in Malta",
+    "operating in France",
+  );
+  const bad = await prepareProposal(
+    await capture(otherCountry),
+    otherCountry,
+    "malta-wrong-country-proof",
+  );
+  assert.equal(bad.validation.status, "failed");
+  const partial = await prepareProposal(
+    await capture(clause),
+    subject,
+    "malta-partial-proof",
+  );
+  assert.equal(partial.validation.status, "failed");
+  const valid = await prepareProposal(
+    await capture(clause),
+    clause,
+    "malta-complete-proof",
+  );
+  assert.equal(valid.validation.status, "passed");
+
+  async function planner() {
+    const opened = await app.app.inject({
+      method: "POST",
+      url: "/api/v1/sessions",
+      headers: { origin },
+      payload: { workflow: "user_agent" },
+    });
+    let owner = result(opened, 201);
+    const headers = {
+      origin,
+      cookie: `${opened.cookies[0].name}=${opened.cookies[0].value}`,
+      "x-csrf-token": owner.csrf_token,
+    };
+    const base = "/api/v1/sessions/" + owner.session_id;
+    const withRevision = () => ({
+      ...headers,
+      "if-match": String(owner.revision),
+    });
+    const refresh = async () =>
+      (owner = result(await app.app.inject({ url: base, headers })));
+    return {
+      base,
+      headers,
+      refresh,
+      withRevision,
+      owner: () => owner,
+      async edit(profile: object, reset = false) {
+        return (owner = result(
+          await app.app.inject({
+            method: "PATCH",
+            url: base + "/profile",
+            headers: withRevision(),
+            payload: {
+              profile,
+              ...(reset ? { reset_employment_offer: true } : {}),
+            },
+          }),
+        ));
+      },
+      async turn(message?: string, action?: string) {
+        const accepted = result(
+          await app.app.inject({
+            method: "POST",
+            url: base + "/turns",
+            headers: { ...headers, "idempotency-key": crypto.randomUUID() },
+            payload: {
+              expected_profile_revision_id: owner.profile_revision_id,
+              ...(message
+                ? {
+                    message,
+                    scope: { modules: ["main"], pathway_ids: [maltaPathwayId] },
+                  }
+                : { action: action ?? "continue" }),
+            },
+          }),
+          202,
+        );
+        for (let n = 0; n < 180; n++) {
+          const current = result(
+            await app.app.inject({ url: accepted.status_url, headers }),
+          );
+          if (current.state === "succeeded") return current;
+          assert.ok(
+            ["queued", "running"].includes(current.state),
+            JSON.stringify(current.error),
+          );
+          await sleep(5);
+        }
+        assert.fail("Malta fixture turn did not finish");
+      },
+      async accept(fieldOrder?: string[]) {
+        for (const field of fieldOrder ?? []) {
+          const patch = (await refresh()).pending_patch;
+          const candidate = patch.candidates.find(
+            (item: any) => item.field === field,
+          );
+          assert.ok(candidate, field);
+          owner = result(
+            await app.app.inject({
+              method: "POST",
+              url: `${base}/profile/candidates/${patch.patch_id}/resolve`,
+              headers: withRevision(),
+              payload: {
+                decisions: [
+                  { candidate_id: candidate.candidate_id, action: "accept" },
+                ],
+              },
+            }),
+          );
+        }
+        const remaining = (await refresh()).pending_patch;
+        if (remaining)
+          owner = result(
+            await app.app.inject({
+              method: "POST",
+              url: `${base}/profile/candidates/${remaining.patch_id}/resolve`,
+              headers: withRevision(),
+              payload: {
+                decisions: remaining.candidates.map(
+                  ({ candidate_id }: any) => ({
+                    candidate_id,
+                    action: "discard",
+                  }),
+                ),
+              },
+            }),
+          );
+        return owner;
+      },
+      detail: async (target: PathwayId = maltaPathwayId, status = 200) =>
+        result(
+          await app.app.inject({ url: `${base}/pathways/${target}`, headers }),
+          status,
+        ),
+    };
+  }
+  const pinned = await planner();
+  assert.equal(
+    (await pinned.detail("main:se-work")).provenance.release_id,
+    first.release_id,
+  );
+  const released = result(
+    await reviewer.post(
+      valid.path + "/publish",
+      valid.body,
+      "malta-private-publish",
+    ),
+  );
+  assert.equal(
+    result(
+      await reviewer.post(
+        valid.path + "/publish",
+        valid.body,
+        "malta-private-publish",
+      ),
+    ).replayed,
+    true,
+  );
+  const stored = await app.store.rules.pinned("genuine", released.release_id);
+  const parsed = JSON.parse(stored!.body);
+  assert.equal(parsed.pathway_contracts[0].kind, maltaOfferContract);
+  assert.equal(parsed.coverage.length, 190);
+  assert.equal(
+    parsed.coverage.filter(({ status }: any) => status === "recommendable")
+      .length,
+    3,
+  );
+  await pinned.detail(maltaPathwayId, 409);
+  assert.equal(
+    (await pinned.detail("main:se-work")).provenance.release_id,
+    first.release_id,
+  );
+
+  const owner = await planner();
+  const known = (value: string | boolean) => ({ state: "known", value });
+  const statuses = async () =>
+    (await owner.detail()).result.condition_states.map(
+      ({ rule_id, status }: any) => [rule_id, status],
+    );
+  await owner.edit({
+    hasOffer: known(true),
+    nationality: { state: "known", value: ["CN"] },
+    currentResidence: known("MT"),
+  });
+  assert.deepEqual(await statuses(), [
+    [maltaOfferRule, "unknown"],
+    [maltaJobsplusRule, "unknown"],
+  ]);
+  const france = await owner.turn("I received a job offer to work in France.");
+  assert.equal(france.result.kind, "needs_confirmation");
+  assert.equal(
+    france.result.pending_patch.candidates.find(
+      ({ field }: any) => field === "employmentOfferJurisdiction",
+    ).proposed.value,
+    "FR",
+  );
+  await owner.accept(["employmentOfferJurisdiction"]);
+  assert.equal((await owner.detail()).result.match_status, "unmet");
+
+  const english = await owner.turn(
+    "I received a job offer to work in Malta from a company registered and operating in Malta. I am applying as a third-country worker under Malta's Single Permit.",
+  );
+  assert.equal(english.result.kind, "needs_confirmation");
+  assert.equal(
+    (await owner.refresh()).profile.employmentOfferJurisdiction.value,
+    "FR",
+  );
+  assert.deepEqual(await statuses(), [
+    [maltaOfferRule, "unknown"],
+    [maltaJobsplusRule, "unknown"],
+  ]);
+  await owner.accept([
+    "employmentOfferFromLocalCompany",
+    "employmentOfferJurisdiction",
+    "maltaSinglePermitApplicantCategory",
+  ]);
+  assert.deepEqual(await statuses(), [
+    [maltaOfferRule, "met"],
+    [maltaJobsplusRule, "unknown"],
+  ]);
+  const englishFollowup = await owner.turn();
+  assert.equal(englishFollowup.result.kind, "follow_up");
+  assert.match(englishFollowup.result.questions[0].question, /Jobsplus/);
+  const chinese = await owner.turn("我的马耳他雇主已在 Jobsplus 登记。");
+  assert.equal(chinese.result.kind, "needs_confirmation");
+  await owner.accept(["maltaEmployerJobsplusRegistered"]);
+  assert.deepEqual(await statuses(), [
+    [maltaOfferRule, "met"],
+    [maltaJobsplusRule, "met"],
+  ]);
+  const screened = await owner.turn();
+  assert.equal(screened.result.results[0].pathway_id, maltaPathwayId);
+  assert.equal(screened.result.results[0].match_status, "conditional");
+  const comparison = result(
+    await app.app.inject({
+      method: "POST",
+      url: owner.base + "/comparisons",
+      headers: {
+        ...owner.withRevision(),
+        "idempotency-key": "malta-swedish-comparison",
+      },
+      payload: {
+        profile_revision_id: owner.owner().profile_revision_id,
+        pathway_ids: [maltaPathwayId, "main:se-work"],
+        dimensions: ["other"],
+      },
+    }),
+    201,
+  );
+  assert.equal(comparison.provenance.release_id, released.release_id);
+  assert.match(JSON.stringify(comparison), /contract\.jobsplus_registration/);
+  assert.deepEqual(
+    (await owner.detail()).evidence.reviewed_sources.map(({ url }: any) => url),
+    [maltaEvidenceUrl],
+  );
+
+  const replacement = await owner.turn(
+    "我换了一家马耳他公司，收到一份在马耳他工作的录用。雇主是否在马耳他注册经营我还不清楚。",
+  );
+  assert.equal(replacement.result.kind, "needs_confirmation");
+  assert.equal(replacement.result.pending_patch.offer_context_reset, "pending");
+  assert.equal(
+    (await owner.refresh()).profile.maltaEmployerJobsplusRegistered.value,
+    true,
+  );
+  await owner.accept(["employmentOfferJurisdiction"]);
+  assert.equal(
+    (await owner.refresh()).profile.employmentOfferJurisdiction.value,
+    "MT",
+  );
+  assert.equal(
+    owner.owner().profile.employmentOfferFromLocalCompany,
+    undefined,
+  );
+  assert.equal(
+    owner.owner().profile.maltaEmployerJobsplusRegistered,
+    undefined,
+  );
+  const chineseFollowup = await owner.turn();
+  assert.equal(chineseFollowup.result.kind, "follow_up");
+  assert.match(
+    chineseFollowup.result.questions[0].question,
+    /马耳他.*注册.*经营/,
+  );
+
+  await owner.edit({
+    employmentOfferFromLocalCompany: known(true),
+    maltaEmployerJobsplusRegistered: known(false),
+  });
+  assert.deepEqual(await statuses(), [
+    [maltaOfferRule, "met"],
+    [maltaJobsplusRule, "unmet"],
+  ]);
+  assert.equal((await owner.detail()).result.match_status, "unmet");
+  await owner.edit({
+    maltaSinglePermitApplicantCategory: known("eu_eea_swiss"),
+  });
+  assert.equal((await owner.detail()).result.match_status, "not_applicable");
+  await owner.edit({ employmentOfferJurisdiction: known("MT") }, true);
+  assert.equal(
+    owner.owner().profile.employmentOfferFromLocalCompany,
+    undefined,
+  );
+  assert.equal(
+    owner.owner().profile.maltaEmployerJobsplusRegistered,
+    undefined,
+  );
+  await owner.edit({
+    maltaSinglePermitApplicantCategory: { state: "declined" },
+  });
+  assert.equal(
+    (await owner.detail()).result.match_status,
+    "insufficient_information",
+  );
+  assert.equal(
+    (await owner.detail("main:se-work")).provenance.release_id,
+    released.release_id,
+  );
+});
+
+test("Malta current-message evidence separates wishes, employer location and multiple offers", () => {
+  assert.equal(
+    maltaFieldGrounded(
+      "employmentOfferJurisdiction",
+      "MT",
+      "I am looking for an offer to work in Malta.",
+    ),
+    false,
+  );
+  assert.equal(
+    maltaFieldGrounded(
+      "employmentOfferJurisdiction",
+      "MT",
+      "I received an offer from a company registered in Malta.",
+    ),
+    false,
+  );
+  assert.equal(
+    maltaFieldGrounded(
+      "employmentOfferFromLocalCompany",
+      true,
+      "I received an offer to work in Malta, but I am not sure if the company is registered or operating there.",
+    ),
+    false,
+  );
+  assert.equal(
+    maltaFieldGrounded(
+      "employmentOfferFromLocalCompany",
+      false,
+      "I received a job offer to work in Malta but the company is not registered in Malta.",
+    ),
+    true,
+  );
+  assert.equal(
+    maltaFieldGrounded(
+      "employmentOfferFromLocalCompany",
+      true,
+      "我收到一份在馬耳他工作的錄用，雇主已在馬耳他註冊並實際經營",
+    ),
+    true,
+  );
+  assert.equal(
+    maltaFieldGrounded(
+      "employmentOfferFromLocalCompany",
+      true,
+      "我收到一份在马耳他工作的录用，雇主并非在马耳他注册并实际经营",
+    ),
+    false,
+  );
+  const phrase = "I received a job offer to work in Malta";
+  const message = phrase + ". I received another job offer to work in France.";
+  const [unresolved] = groundMaltaCandidates(
+    message,
+    [
+      {
+        field: "employmentOfferJurisdiction",
+        proposed: { state: "known", value: "MT" },
+        span: { start: 0, end: phrase.length, text: phrase },
+        reason: "normalized",
+      },
+    ],
+    true,
+  );
+  assert.deepEqual(unresolved.proposed, { state: "unknown" });
 });
 
 test("reviewed Sweden evaluates only an explicitly confirmed signed employment agreement for Sweden", async (t) => {

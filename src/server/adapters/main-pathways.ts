@@ -22,6 +22,7 @@ import {
   type RuleRequirement,
 } from "./pathway-types.js";
 import { fieldNames } from "../../shared/schema.js";
+import { maltaJobsplusRule, maltaOfferRule } from "../../shared/malta-offer.js";
 import type {
   UserAgentFieldId,
   UserAgentProfile,
@@ -34,6 +35,113 @@ type MainReq = NonNullable<MainPath["req"]>;
 type Unsupported = Partial<
   Record<UserAgentFieldId, "unsupported_precision" | "unsupported_value">
 >;
+
+const maltaOfferFields = [
+  "employmentOfferJurisdiction",
+  "employmentOfferFromLocalCompany",
+  "maltaSinglePermitApplicantCategory",
+] as const;
+
+export function maltaReviewedRequirements(native: RuleRequirement) {
+  return [
+    { ...native, fields: [...maltaOfferFields], kind: "hard" as const },
+    {
+      ...native,
+      rule_id: maltaJobsplusRule,
+      fields: ["maltaEmployerJobsplusRegistered" as const],
+      kind: "hard" as const,
+    },
+  ];
+}
+
+export function applyMaltaOfferContract(
+  result: PathwayEvaluation,
+  profile: UserAgentProfile,
+) {
+  const native = result.condition_states.find(
+    ({ rule_id }) => rule_id === maltaOfferRule,
+  );
+  if (!native) throw new Error("MALTA_OFFER_REQUIREMENT_MISSING");
+  const jurisdiction = profile.employmentOfferJurisdiction;
+  const local = profile.employmentOfferFromLocalCompany;
+  const category = profile.maltaSinglePermitApplicantCategory;
+  const jobsplus = profile.maltaEmployerJobsplusRegistered;
+  const relevantCategory =
+    category?.state === "known" && category.value === "third_country_worker";
+  const outside = category?.state === "known" && !relevantCategory;
+  const differentCountry =
+    jurisdiction?.state === "known" && jurisdiction.value !== "MT";
+  const maltaWork =
+    jurisdiction?.state === "known" && jurisdiction.value === "MT";
+  const offerFailed =
+    differentCountry || (local?.state === "known" && !local.value);
+  const jobsplusFailed =
+    maltaWork && jobsplus?.state === "known" && !jobsplus.value;
+  const offerMet =
+    relevantCategory && maltaWork && local?.state === "known" && local.value;
+  const [offer, separateRegistration] = maltaReviewedRequirements(native);
+  const pendingOffer = offer.fields.filter(
+    (key) => profile[key]?.state !== "known",
+  );
+  const conditions: ConditionResult[] = [
+    {
+      ...offer,
+      status: outside
+        ? "not_applicable"
+        : offerFailed
+          ? "unmet"
+          : offerMet
+            ? "met"
+            : "unknown",
+      missing_fields: outside || offerFailed || offerMet ? [] : pendingOffer,
+      text_original: null,
+    },
+    {
+      ...separateRegistration,
+      status:
+        outside || differentCountry
+          ? "not_applicable"
+          : !maltaWork || jobsplus?.state !== "known"
+            ? "unknown"
+            : jobsplus.value
+              ? "met"
+              : "unmet",
+      missing_fields:
+        offerMet && jobsplus?.state !== "known"
+          ? ["maltaEmployerJobsplusRegistered"]
+          : [],
+      text_original: null,
+    },
+  ];
+  const missing = [
+    ...new Set(conditions.flatMap(({ missing_fields }) => missing_fields)),
+  ];
+  return {
+    ...result,
+    native_status: null,
+    native_score: null,
+    match_status: outside
+      ? "not_applicable"
+      : offerFailed || jobsplusFailed
+        ? "unmet"
+        : offerMet
+          ? "conditional"
+          : "insufficient_information",
+    condition_states: conditions,
+    hard_gaps: [],
+    soft_gaps: [],
+    missing_fields: missing,
+    mapping_gaps: mappingGaps(profile, missing),
+    unmodeled_conditions: [
+      ...result.unmodeled_conditions,
+      ...(outside
+        ? [
+            "This offer check only applies to the third-country-worker branch. See the Identità guidance for your applicable route.",
+          ]
+        : []),
+    ],
+  } satisfies PathwayEvaluation;
+}
 
 const activeIncomeTypes = ["employee", "selfEmployed", "mixed"];
 const passiveIncomeTypes = ["passive", "mixed"];

@@ -131,6 +131,14 @@ export const hkProfileFields = {
 };
 const additionalProfileFields = {
   swedenSignedEmploymentAgreement: { type: "boolean" },
+  employmentOfferJurisdiction: jurisdiction,
+  employmentOfferFromLocalCompany: { type: "boolean" },
+  maltaSinglePermitApplicantCategory: choice(
+    "third_country_worker",
+    "eu_eea_swiss",
+    "other_or_exempt",
+  ),
+  maltaEmployerJobsplusRegistered: { type: "boolean" },
   nationality: list(jurisdiction, 6),
   currentResidence: jurisdiction,
   fieldOfStudy: planningText(100),
@@ -198,6 +206,11 @@ export type ProfileField<T = unknown> =
   { state: "known"; value: T } | { state: Exclude<FieldState, "known"> };
 type ExtendedProfileValues = {
   swedenSignedEmploymentAgreement: boolean;
+  employmentOfferJurisdiction: string;
+  employmentOfferFromLocalCompany: boolean;
+  maltaSinglePermitApplicantCategory:
+    "third_country_worker" | "eu_eea_swiss" | "other_or_exempt";
+  maltaEmployerJobsplusRegistered: boolean;
   age: Quantity;
   workExp: Quantity;
   funds: number | Funds;

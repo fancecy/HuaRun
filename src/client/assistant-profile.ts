@@ -31,6 +31,11 @@ export const fieldLabels: Partial<Record<UserAgentFieldId, string>> = {
   passiveIncome: "Monthly passive-income band (USD)",
   primaryIncomeCountry: "Main income source location",
   hasOffer: "Work or training offer",
+  employmentOfferJurisdiction: "Jurisdiction of the current employment offer",
+  employmentOfferFromLocalCompany: "Employer registered and operating in Malta",
+  maltaSinglePermitApplicantCategory: "Malta Single Permit applicant category",
+  maltaEmployerJobsplusRegistered:
+    "Employer registered with Jobsplus (self-reported)",
   swedenSignedEmploymentAgreement:
     "Sweden employment agreement signed by you and your employer",
   destinationPreferences: "Destinations of interest",
@@ -136,6 +141,11 @@ export const setDestinationLabels = (
 };
 const regions = new Intl.DisplayNames(["en"], { type: "region" });
 const profileValueLabels: Record<string, Record<string, string>> = {
+  maltaSinglePermitApplicantCategory: {
+    third_country_worker: "Third-country worker",
+    eu_eea_swiss: "EU, EEA or Swiss citizen",
+    other_or_exempt: "Other or exempt category",
+  },
   primaryIncomeCountry: {
     中国大陆: "Mainland China",
     中国香港: "Hong Kong",
@@ -171,9 +181,13 @@ function optionLabel(value: unknown, field: string) {
     const mapped = profileValueLabels[field]?.[value];
     if (mapped) return mapped;
     if (
-      ["nationality", "currentResidence", "studyLoc", "jurisdiction"].includes(
-        field,
-      ) &&
+      [
+        "nationality",
+        "currentResidence",
+        "studyLoc",
+        "jurisdiction",
+        "employmentOfferJurisdiction",
+      ].includes(field) &&
       /^[a-z]{2}$/i.test(value)
     ) {
       try {

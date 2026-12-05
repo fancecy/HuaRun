@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { ProviderRequest, ProviderResult } from "./provider.js";
+import { mockMaltaCandidates } from "../agents/malta-offer-evidence.js";
 
 type Choice = {
   field: string;
@@ -18,6 +19,7 @@ const nativeDestinations: Record<string, string> = {
   ireland: "爱尔兰",
   "united kingdom": "英国",
   france: "法国",
+  malta: "马耳他",
 };
 const fragmentMoney = (raw: string) => Number(raw.replaceAll(",", ""));
 
@@ -133,7 +135,7 @@ function extract(message: string): Choice[] {
     /\b(?:might|maybe|not sure whether I)\s+have\s+(?:an?\s+)?(?:job\s+)?offer\b/i,
   );
   if (ambiguous) propose("hasOffer", ambiguous, null, "needs_clarification");
-  return values;
+  return [...values, ...mockMaltaCandidates(message)].slice(0, 12);
 }
 
 export function mockUserAgentCompletion(

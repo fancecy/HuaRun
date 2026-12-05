@@ -5,6 +5,7 @@ import {
   type ExperimentTarget,
 } from "../shared/experiment-events.js";
 import "./assistant.css";
+import { isCurrentOfferField, maltaOfferRule } from "../shared/malta-offer.js";
 import { userAgentLiveCase as example } from "../shared/user-agent-live-fixtures.js";
 import type {
   ProfileField,
@@ -330,6 +331,15 @@ function renderProfile() {
   const patch = state.session.pending_patch;
   if (!patch) return;
   candidates.append(el("h3", "Review profile suggestions"));
+  if (patch.offer_context_reset === "pending") {
+    candidates.append(
+      el(
+        "p",
+        "Confirm a detail for the new offer to clear the previous employer details.",
+        "muted",
+      ),
+    );
+  }
   for (const candidate of patch.candidates) {
     const card = el("div", undefined, "candidate");
     card.append(
@@ -430,9 +440,13 @@ function conditionList(conditions: Condition[]) {
   const list = el("ul", undefined, "condition-list");
   for (const condition of conditions) {
     const item = el("li");
-    const label = condition.fields?.length
-      ? condition.fields.map(nameFor).join(", ")
-      : titleFor(condition.dimension ?? "Condition");
+    const label =
+      condition.rule_id === maltaOfferRule &&
+      condition.fields?.includes("employmentOfferJurisdiction")
+        ? "Offer from a company registered and operating in Malta"
+        : condition.fields?.length
+          ? condition.fields.map(nameFor).join(", ")
+          : titleFor(condition.dimension ?? "Condition");
     const current = condition.condition_state ?? condition.status;
     const labelState = current === "unmet" ? "Not met" : titleFor(current);
     item.append(el("strong", `${label}: ${labelState}`));
@@ -1066,6 +1080,7 @@ async function saveProfileField(
   field: UserAgentFieldId,
   value: ProfileField,
   fromDialog = false,
+  resetEmploymentOffer = false,
 ) {
   if (!state.session || isBusy() || state.uncertain) return false;
   state.busy = true;
@@ -1074,7 +1089,15 @@ async function saveProfileField(
   try {
     state.session = await fetchApi<Session>(
       path() + "/profile",
-      body("PATCH", { profile: { [field]: value } }, state.session, true),
+      body(
+        "PATCH",
+        {
+          profile: { [field]: value },
+          ...(resetEmploymentOffer ? { reset_employment_offer: true } : {}),
+        },
+        state.session,
+        true,
+      ),
     );
     state.selected.clear();
     state.failed = undefined;
@@ -1154,6 +1177,7 @@ async function resolveCandidate(
 function openProfile(candidate?: Candidate) {
   if (!state.session || isBusy() || state.uncertain) return;
   editableCandidate = candidate;
+  get<HTMLInputElement>("replace-employment-offer").checked = false;
   const choice = get<HTMLSelectElement>("profile-field");
   get("profile-field-choice").hidden = Boolean(candidate);
   get("profile-dialog-title").textContent = candidate
@@ -1173,6 +1197,9 @@ function chooseField(
   initial: ProfileField | undefined,
 ) {
   editingField = field;
+  get("offer-replacement-label").hidden =
+    Boolean(editableCandidate) || !isCurrentOfferField(field);
+  get<HTMLInputElement>("replace-employment-offer").checked = false;
   get<HTMLSelectElement>("profile-state").value = initial?.state ?? "unknown";
   const editor = createFieldControl(
     field,
@@ -1730,7 +1757,13 @@ get<HTMLFormElement>("profile-form").onsubmit = (event) => {
     if (editableCandidate)
       void resolveCandidate(editableCandidate, "edit", value);
     else
-      void saveProfileField(editingField, value, true).then((saved) => {
+      void saveProfileField(
+        editingField,
+        value,
+        true,
+        isCurrentOfferField(editingField) &&
+          get<HTMLInputElement>("replace-employment-offer").checked,
+      ).then((saved) => {
         if (saved && work.open) work.close();
       });
   } catch {

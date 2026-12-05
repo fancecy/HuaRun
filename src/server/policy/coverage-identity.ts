@@ -1,0 +1,2 @@
+export const coverageManifestHash =
+  "84f3b57f5d57624f73b8216237848cfa1385847449d129b0e381d96140fb5361";

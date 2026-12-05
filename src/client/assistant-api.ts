@@ -27,7 +27,11 @@ export type Candidate = {
   conflict: boolean;
   span: { text: string };
 };
-export type Patch = { patch_id: string; candidates: Candidate[] };
+export type Patch = {
+  patch_id: string;
+  candidates: Candidate[];
+  offer_context_reset?: "pending" | "applied";
+};
 export type Question = { field: UserAgentFieldId; question: string };
 export type Run = {
   run_id: string;

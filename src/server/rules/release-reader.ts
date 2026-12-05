@@ -2,6 +2,13 @@ import { closeSync, constants, fstatSync, openSync, readSync } from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { ajv } from "../../shared/schema.js";
+import {
+  maltaEvidenceUrl,
+  maltaOfferContract,
+  maltaOfferRule,
+  maltaPathwayId,
+  provesMaltaOfferExcerpt,
+} from "../../shared/malta-offer.js";
 import { AppError } from "../../shared/types.js";
 import {
   baselineRuleIdentity,
@@ -22,6 +29,7 @@ import {
   evidenceAssertionVersion,
   provesOverlay,
 } from "../policy/affirmative-evidence.js";
+import { coverageManifestHash } from "../policy/coverage-identity.js";
 import type { RuleNamespace } from "../storage/rule-packages.js";
 
 export const ruleCompatibility = Object.freeze({
@@ -128,6 +136,14 @@ export type OverlayBundle = BundleFields & {
   namespace: RuleNamespace;
   overlays: MainOverlay[];
   overlay_sha256: string;
+  pathway_contracts?: PathwayContract[];
+};
+export type PathwayContract = {
+  pathway_id: typeof maltaPathwayId;
+  rule_id: typeof maltaOfferRule;
+  kind: typeof maltaOfferContract;
+  registration_hash: string;
+  descriptor_sha256: string;
 };
 type Bundle = LegacyBundle | OverlayBundle;
 
@@ -204,14 +220,25 @@ const validateBundle = ajv.compile<LegacyBundle>(
     evidence: list(object(evidenceProperties), 2000, 1),
   }),
 );
-const validateOverlayBundle = ajv.compile<OverlayBundle>(
-  object({
+const validateOverlayBundle = ajv.compile<OverlayBundle>({
+  ...object({
     ...baseFields,
     schema_version: { const: "huarun-rule-bundle-2" },
     compatibility: { const: overlayCompatibility },
     namespace: { enum: ["genuine", "demo"] },
     overlays: list(overlaySchema, 190),
     overlay_sha256: digest,
+    pathway_contracts: list(
+      object({
+        pathway_id: { const: maltaPathwayId },
+        rule_id: { const: maltaOfferRule },
+        kind: { const: maltaOfferContract },
+        registration_hash: digest,
+        descriptor_sha256: { const: coverageManifestHash },
+      }),
+      1,
+      1,
+    ),
     evidence: list(
       object({
         ...evidenceProperties,
@@ -223,7 +250,16 @@ const validateOverlayBundle = ajv.compile<OverlayBundle>(
       1,
     ),
   }),
-);
+  required: [
+    ...Object.keys(baseFields),
+    "schema_version",
+    "compatibility",
+    "namespace",
+    "overlays",
+    "overlay_sha256",
+    "evidence",
+  ],
+});
 
 export type PublishedRuleSet = {
   release_id: string;
@@ -232,6 +268,7 @@ export type PublishedRuleSet = {
   compatibility: typeof ruleCompatibility | typeof overlayCompatibility;
   overlays: readonly MainOverlay[];
   overlay_sha256?: string;
+  pathway_contracts?: readonly PathwayContract[];
   coverage: readonly CoverageItem[];
   published_at: string;
   as_of_from: string;
@@ -426,6 +463,26 @@ export function validatePublishedPackage(
     const evidence = validatedEvidence(bundle);
     const recommendable = validatedCoverage(bundle, evidence, asOf);
     const overlays = typed ? bundle.overlays : [];
+    const contracts = typed ? (bundle.pathway_contracts ?? []) : [];
+    for (const contract of contracts) {
+      const identifiers = recommendable
+        .get(contract.pathway_id)
+        ?.get(contract.rule_id);
+      if (
+        namespace !== "genuine" ||
+        !identifiers?.length ||
+        identifiers.some((id) => {
+          const source = evidence.get(id);
+          return (
+            source?.url !== maltaEvidenceUrl ||
+            source.source_kind !== "real_current" ||
+            source.source_language.split("-")[0] !== "en" ||
+            !provesMaltaOfferExcerpt(source.excerpt ?? "")
+          );
+        })
+      )
+        throw unavailable();
+    }
     if (typed) {
       if (
         overlayDigest(overlays) !== bundle.overlay_sha256 ||
@@ -458,6 +515,7 @@ export function validatePublishedPackage(
       compatibility: bundle.compatibility,
       overlays,
       overlay_sha256: typed ? bundle.overlay_sha256 : undefined,
+      ...(contracts.length ? { pathway_contracts: contracts } : {}),
       coverage: bundle.coverage,
       published_at: bundle.published_at,
       as_of_from: bundle.as_of_from,

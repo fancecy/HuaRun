@@ -1,5 +1,13 @@
 import { AppError } from "../../shared/types.js";
 import {
+  maltaEvidenceUrl,
+  maltaOfferContract,
+  maltaOfferRule,
+  maltaOfferSourceLocator,
+  maltaPathwayId,
+  provesMaltaOfferExcerpt,
+} from "../../shared/malta-offer.js";
+import {
   baselineRuleIdentity,
   getBaselinePathwayDetails,
   listBaselinePathways,
@@ -23,9 +31,9 @@ import {
 import { provesOverlay } from "./affirmative-evidence.js";
 import type { Snapshot } from "./snapshots.js";
 import type { PolicyStorage } from "./storage.js";
+import { coverageManifestHash } from "./coverage-identity.js";
 
-export const coverageManifestHash =
-  "84f3b57f5d57624f73b8216237848cfa1385847449d129b0e381d96140fb5361";
+export { coverageManifestHash };
 const catalogue = listBaselinePathways({ modules: ["main", "student", "hk"] });
 const inventory = catalogue.map(({ pathway_id, evaluation_state }) => ({
   pathway_id,
@@ -63,6 +71,7 @@ const asmtpOfferClause =
 
 function contract(rule: RuleRequirement) {
   if (rule.rule_id === asmtpOfferRule) return "asmtp_confirmed_hong_kong_offer";
+  if (rule.rule_id === maltaOfferRule) return maltaOfferContract;
   return overlayKey(rule.rule_id) ?? null;
 }
 
@@ -96,6 +105,19 @@ function provesCoverage(
           snapshot.paragraphs.find(({ id }) => id === locator.paragraph_id)
             ?.text ?? "",
         ),
+      )
+    );
+  }
+  if (rule.rule_id === maltaOfferRule) {
+    return (
+      row.pathway_id === maltaPathwayId &&
+      snapshot.url === maltaEvidenceUrl &&
+      scope.jurisdiction === "MT" &&
+      scope.applicability === maltaOfferSourceLocator &&
+      provesMaltaOfferExcerpt(locator.excerpt) &&
+      provesMaltaOfferExcerpt(
+        snapshot.paragraphs.find(({ id }) => id === locator.paragraph_id)
+          ?.text ?? "",
       )
     );
   }
