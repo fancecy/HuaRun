@@ -280,9 +280,22 @@ function latestReply(entry: Session["conversation"]["messages"][number]) {
   return prefix;
 }
 
+function conversationRow(role: "assistant" | "user", message: string) {
+  const row = el("li", undefined, "message " + role);
+  const text = el("p", message);
+  text.lang = /\p{Script=Han}/u.test(message) ? "zh" : "en";
+  row.append(
+    el("strong", role === "user" ? "You" : "HuaRun", "message-name"),
+    text,
+  );
+  return row;
+}
+
 function renderConversation() {
   const list = get("messages");
   const messages = state.session?.conversation.messages ?? [];
+  const last = state.latest?.result;
+  const tail = messages.at(-1);
   if (!messages.length)
     list.replaceChildren(
       el(
@@ -295,26 +308,22 @@ function renderConversation() {
     );
   else
     list.replaceChildren(
-      ...messages.map((entry) => {
-        const row = el("li", undefined, "message " + entry.role);
-        const text = el(
-          "p",
-          entry === messages.at(-1) ? latestReply(entry) : entry.text,
-        );
-        text.lang = /\p{Script=Han}/u.test(text.textContent ?? "")
-          ? "zh"
-          : "en";
-        row.append(
-          el(
-            "strong",
-            entry.role === "user" ? "You" : "HuaRun",
-            "message-name",
-          ),
-          text,
-        );
-        return row;
-      }),
+      ...messages.map((entry) =>
+        conversationRow(
+          entry.role,
+          entry === tail ? latestReply(entry) : entry.text,
+        ),
+      ),
     );
+  if (
+    last?.kind === "needs_confirmation" &&
+    last.display_message &&
+    last.pending_patch?.patch_id &&
+    last.pending_patch.patch_id === state.session?.pending_patch?.patch_id &&
+    !state.turnId &&
+    !(tail?.role === "assistant" && tail.text === last.display_message)
+  )
+    list.append(conversationRow("assistant", last.display_message));
   list.scrollTop = list.scrollHeight;
   const actions = get("dialogue-actions");
   actions.replaceChildren();
@@ -325,7 +334,6 @@ function renderConversation() {
     state.uncertain
   )
     return;
-  const last = state.latest?.result;
   if (last?.triage && state.latest) addQuestions(actions, state.latest);
   const questions = currentQuestions(state.latest);
   const updateQuestions = Boolean(

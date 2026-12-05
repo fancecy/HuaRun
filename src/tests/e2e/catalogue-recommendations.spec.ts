@@ -130,8 +130,19 @@ async function plan(
   for (const field of fields) {
     await expect(page.locator("#candidate-list")).toContainText(field);
   }
+  const prompt = page.locator("#messages .assistant p").filter({
+    hasText: lang === "zh" ? /请先确认/ : /Review the suggested profile/,
+  });
+  await expect(prompt).toHaveCount(1);
+  await expect(prompt).toHaveAttribute("lang", lang);
+  if (lang === "zh") {
+    await page.reload();
+    await expect(prompt).toHaveCount(1);
+    await expect(page.locator("#messages .user p")).toHaveText(message);
+  }
   await page.getByRole("button", { name: confirmText }).click();
   await expect(page.locator(".triage-group h3")).toHaveText(headings);
+  await expect(prompt).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Show conditional results" }),
   ).toHaveCount(0);
