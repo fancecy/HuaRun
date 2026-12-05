@@ -159,7 +159,7 @@ test("Malta offer and separate Jobsplus condition are visible on mobile and desk
   await page.goto("/assistant");
   const message = page.getByRole("textbox", { name: "Message", exact: true });
   await message.fill(
-    "I received a job offer to work in Malta from a company registered and operating in Malta. I am applying as a third-country worker under Malta's Single Permit.",
+    "I want to work in Malta. I received a job offer to work in Malta from a company registered and operating in Malta. I am applying as a third-country worker under Malta's Single Permit.",
   );
   await page.getByRole("button", { name: "Send message" }).click();
   for (const label of [
@@ -179,25 +179,111 @@ test("Malta offer and separate Jobsplus condition are visible on mobile and desk
   const card = page
     .locator(".result-card")
     .filter({ hasText: "Single Permit" });
-  await expect(card).toContainText("Jobsplus");
+  const selfReport = "The offer and Jobsplus answers are self-reported.";
+  const limitations = "other permit requirements remain unverified.";
+  await expect(card).toContainText(selfReport);
+  await expect(card).toContainText(limitations);
   await card.getByRole("button", { name: /Pathway details/ }).click();
-  const details = page.getByRole("dialog", { name: /Single Permit/ });
+  const details = page.getByRole("dialog", {
+    name: "Pathway details",
+    exact: true,
+  });
   await expect(
     details.getByText(
       "Offer from a company registered and operating in Malta: Met",
     ),
   ).toBeVisible();
   await expect(details.getByText(/Jobsplus.*Unknown/)).toBeVisible();
+  await expect(
+    details.getByRole("list", { name: "Scope and limitations" }),
+  ).toContainText(selfReport);
   await expect(details.getByText(released.release_id)).toBeVisible();
-  await expect(details.locator(`a[href="${maltaEvidenceUrl}"]`)).toBeVisible();
+  await details.getByRole("button", { name: "View policy evidence" }).click();
+  const evidence = page.getByRole("dialog", {
+    name: "Policy evidence",
+    exact: true,
+  });
+  await expect(evidence.locator(`a[href="${maltaEvidenceUrl}"]`)).toBeVisible();
+  await expect(
+    evidence.getByRole("list", { name: "Scope and limitations" }),
+  ).toContainText(selfReport);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
   await page.setViewportSize({ width: 1360, height: 900 });
-  await expect(details).toBeVisible();
+  await expect(evidence).toBeVisible();
   await page.keyboard.press("Escape");
+  await message.fill("我的马耳他雇主已在 Jobsplus 登记。");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await page
+    .getByRole("group", {
+      name: "Suggestion for Employer registered with Jobsplus (self-reported)",
+      exact: true,
+    })
+    .getByRole("button", { name: "Accept suggestion" })
+    .click();
+  await page.getByRole("button", { name: "Continue planning" }).click();
+  await card.getByRole("button", { name: /Pathway details/ }).click();
+  await expect(
+    details.getByText(/Jobsplus \(self-reported\): Met/),
+  ).toBeVisible();
+  await expect(
+    details.getByRole("list", { name: "Scope and limitations" }),
+  ).toContainText(limitations);
+  await page.keyboard.press("Escape");
+
+  const sessionId = await page.evaluate(() =>
+    sessionStorage.getItem("huarun.assistant.session"),
+  );
+  expect(sessionId).toBeTruthy();
+  const assistantSession = `/api/v1/sessions/${sessionId}`;
+  const current = (await (await page.request.get(assistantSession)).json())
+    .data;
+  const scope = await page.request.patch(assistantSession + "/profile", {
+    headers: {
+      origin,
+      "X-CSRF-Token": current.csrf_token,
+      "If-Match": String(current.revision),
+    },
+    data: {
+      profile: {
+        destinationPreferences: { state: "known", value: ["马耳他", "瑞典"] },
+        swedenSignedEmploymentAgreement: { state: "known", value: true },
+      },
+    },
+  });
+  expect(scope.ok(), await scope.text()).toBe(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Continue planning" }).click();
+  await page
+    .getByRole("checkbox", {
+      name: "Select Single Permit for comparison",
+      exact: true,
+    })
+    .check();
+  await page
+    .getByRole("checkbox", {
+      name: "Select Work Permit for comparison",
+      exact: true,
+    })
+    .check();
+  await page
+    .getByRole("button", { name: "Compare selected pathways (2)", exact: true })
+    .click();
+  const comparison = page.getByRole("dialog", { name: "Compare pathways" });
+  await expect(
+    comparison.getByText(/Jobsplus \(self-reported\): Met/),
+  ).toBeVisible();
+  await expect(
+    comparison.getByText(selfReport, { exact: false }),
+  ).toBeVisible();
+  await expect(
+    comparison.getByText(limitations, { exact: false }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+
   await message.fill(
     "我换了一家马耳他公司，收到一份在马耳他工作的录用。雇主是否在马耳他注册经营我还不清楚。",
   );

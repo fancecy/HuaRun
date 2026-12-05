@@ -2073,6 +2073,15 @@ test("reviewed Malta binds one current offer, preserves old pins and keeps Jobsp
   const screened = await owner.turn();
   assert.equal(screened.result.results[0].pathway_id, maltaPathwayId);
   assert.equal(screened.result.results[0].match_status, "conditional");
+  const selfReport = screened.result.results[0].unmodeled_conditions.find(
+    (note: string) => note.includes("Jobsplus answers are self-reported"),
+  );
+  assert.ok(
+    selfReport?.includes("other permit requirements remain unverified"),
+  );
+  assert.ok(
+    (await owner.detail()).result.unmodeled_conditions.includes(selfReport),
+  );
   const comparison = result(
     await app.app.inject({
       method: "POST",
@@ -2091,6 +2100,11 @@ test("reviewed Malta binds one current offer, preserves old pins and keeps Jobsp
   );
   assert.equal(comparison.provenance.release_id, released.release_id);
   assert.match(JSON.stringify(comparison), /contract\.jobsplus_registration/);
+  assert.ok(
+    comparison.columns
+      .find(({ pathway_id }: any) => pathway_id === maltaPathwayId)
+      .unmodeled_conditions.includes(selfReport),
+  );
   assert.deepEqual(
     (await owner.detail()).evidence.reviewed_sources.map(({ url }: any) => url),
     [maltaEvidenceUrl],

@@ -23,4 +23,8 @@ E2E_BASE_URL=http://127.0.0.1:3336 E2E_POLICY_PASSWORD_FILE=<private-passphrase-
 
 The test seeds two existing pathways and the candidate Malta review via authenticated requests inside that isolated runtime, then drives the actual Assistant at 390px and desktop. The browser test is discoverable. Its complete browser execution remains pending after the local launch permission interruption during the earlier coverage check. Start a new database for each run.
 
+## Display and source form follow-up
+
+The follow-up displays the existing backend scope and unverified conditions on the recommendation card, details, evidence and comparison. A met Jobsplus condition still identifies its input as self-reported and presents the remaining verification requirements. The additional-source form changes untouched default values when switching mapped pathways and keeps manually entered values. Typecheck, all 120 automated tests, production build and both hosted artifact checks passed. Browser regression includes default switching, self-reported Jobsplus with a comparison, and the actual evidence link. Fixed-commit browser acceptance remains with the Tester.
+
 The fixed candidate and evidence go to the Coordinator for the separate Tester context. Any genuine source approval and publication remain with the human reviewer after acceptance.

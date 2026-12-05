@@ -46,6 +46,7 @@ export function newSourceForm(catalogue: CoverageCatalogue, actions: Actions) {
   const rules = node("fieldset");
   const submit = node("button", "Register additional source", "button primary");
   const selectedRules: HTMLInputElement[] = [];
+  let sourceDefaults = { jurisdiction: "", applicability: "" };
   const updateRules = () => {
     rules.replaceChildren(node("legend", "Exact rule mappings"));
     selectedRules.length = 0;
@@ -59,16 +60,19 @@ export function newSourceForm(catalogue: CoverageCatalogue, actions: Actions) {
       label.append(checkbox, node("span", rule.rule_id));
       rules.append(label);
     }
-    if (row?.pathway_id === "hk:asmtp") {
-      jurisdiction.value ||= "HK";
-      applicability.value ||= "mainland_chinese_residents";
-    } else if (row?.pathway_id === maltaPathwayId) {
-      jurisdiction.value ||= "MT";
-      applicability.value ||= maltaOfferSourceLocator;
-    } else if (row?.release_contracts.length) {
-      jurisdiction.value ||= row.destination;
-      applicability.value ||= "all_applicants";
-    }
+    const defaults =
+      row?.pathway_id === "hk:asmtp"
+        ? { jurisdiction: "HK", applicability: "mainland_chinese_residents" }
+        : row?.pathway_id === maltaPathwayId
+          ? { jurisdiction: "MT", applicability: maltaOfferSourceLocator }
+          : row?.release_contracts.length
+            ? { jurisdiction: row.destination, applicability: "all_applicants" }
+            : { jurisdiction: "", applicability: "" };
+    if (jurisdiction.value === sourceDefaults.jurisdiction)
+      jurisdiction.value = defaults.jurisdiction;
+    if (applicability.value === sourceDefaults.applicability)
+      applicability.value = defaults.applicability;
+    sourceDefaults = defaults;
     if (row && !selectedRules.length) {
       rules.append(
         node(

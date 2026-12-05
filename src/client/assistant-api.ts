@@ -105,6 +105,7 @@ export type Pathway = {
   match_status?: string;
   missing_fields?: UserAgentFieldId[];
   condition_states?: Condition[];
+  unmodeled_conditions?: string[];
   source_review_state?: string;
   reviewed_at?: string | null;
   source_references?: Source[];
@@ -170,6 +171,7 @@ export type Comparison = {
     opportunity_kind: string;
     missing_fields: UserAgentFieldId[];
     source_review_state: string;
+    unmodeled_conditions?: string[];
   }[];
   rows: {
     dimension: string;

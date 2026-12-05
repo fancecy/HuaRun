@@ -461,6 +461,13 @@ function conditionList(conditions: Condition[]) {
   }
   return list;
 }
+function scopeLimitations(conditions: Pathway["unmodeled_conditions"]) {
+  if (!conditions?.length) return null;
+  const list = el("ul", undefined, "condition-list muted");
+  list.setAttribute("aria-label", "Scope and limitations");
+  for (const condition of new Set(conditions)) list.append(el("li", condition));
+  return list;
+}
 function postActivity(session: Session, activity: ExperimentActivity) {
   return fetchApi<ExperimentAcknowledgement>(
     `/sessions/${session.session_id}/experiment/events`,
@@ -662,6 +669,8 @@ function renderResults() {
           "muted",
         ),
       );
+    const limitations = scopeLimitations(pathway.unmodeled_conditions);
+    if (limitations) card.append(limitations);
     const actions = el("div", undefined, "actions");
     const detail = button(
       "Pathway details",
@@ -1435,6 +1444,8 @@ async function showPathway(
       const evidence = await fetchApi<Evidence>(route + "/evidence");
       if (epoch !== state.detailEpoch) return;
       root.replaceChildren(el("h3", pathway.title));
+      const limitations = scopeLimitations(pathway.unmodeled_conditions);
+      if (limitations) root.append(limitations);
       renderEvidence(evidence, root);
       return;
     }
@@ -1452,6 +1463,9 @@ async function showPathway(
       );
     else
       root.append(el("p", "This record has no modeled conditions.", "empty"));
+    const limitations = scopeLimitations(details.result.unmodeled_conditions);
+    if (limitations)
+      root.append(el("h3", "Scope and limitations"), limitations);
     for (const [name, fact] of [
       ["Duration", details.facts?.duration],
       ["Work rights", details.facts?.work_rights],
@@ -1576,6 +1590,14 @@ function renderComparison(data: Comparison) {
   scroll.setAttribute("aria-label", "Pathway comparison");
   scroll.append(table);
   root.append(scroll);
+  const scopes = el("section");
+  const scopeHeading = el("h3", "Scope and limitations");
+  scopes.append(scopeHeading);
+  for (const column of data.columns) {
+    const limitations = scopeLimitations(column.unmodeled_conditions);
+    if (limitations) scopes.append(el("h4", column.title), limitations);
+  }
+  if (scopes.childElementCount > 1) root.append(scopes);
   addTaskCompletion(
     root,
     !state.latest || state.latest.state === "succeeded"

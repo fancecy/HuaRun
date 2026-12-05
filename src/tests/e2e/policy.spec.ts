@@ -102,7 +102,20 @@ test("reviewer registers a source and adds one evidence-bound pathway from the m
   await sourceForm
     .getByLabel("Exact HTTPS URL")
     .fill("https://www.immd.gov.hk/eng/services/visas/ASMTP.html");
-  await sourceForm.getByLabel("Mapped pathway").selectOption("hk:asmtp");
+  const mappedPathway = sourceForm.getByLabel("Mapped pathway");
+  const jurisdiction = sourceForm.getByLabel("Jurisdiction");
+  const applicable = sourceForm.getByLabel("Applicant or program scope");
+  await mappedPathway.selectOption("hk:asmtp");
+  await expect(jurisdiction).toHaveValue("HK");
+  await expect(applicable).toHaveValue("mainland_chinese_residents");
+  await mappedPathway.selectOption("main:mt-singlepermit");
+  await expect(jurisdiction).toHaveValue("MT");
+  await expect(applicable).toHaveValue("third_country_workers");
+  await jurisdiction.fill("Manual scope");
+  await mappedPathway.selectOption("hk:asmtp");
+  await expect(jurisdiction).toHaveValue("Manual scope");
+  await expect(applicable).toHaveValue("mainland_chinese_residents");
+  await jurisdiction.fill("HK");
   await sourceForm.getByRole("checkbox", { name: offerRule }).check();
   await sourceForm
     .getByRole("button", { name: "Register additional source" })
