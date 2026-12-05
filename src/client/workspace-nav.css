@@ -149,6 +149,8 @@
   letter-spacing: normal;
 }
 .menu-list > .workspace-mode {
+  grid-area: auto;
+  justify-self: start;
   width: max-content;
   margin-bottom: 0.5rem;
 }
@@ -174,6 +176,9 @@
   }
 }
 @media (max-width: 580px) {
+  .menu-layer .menu-list > :is(a, button) {
+    font-size: clamp(1.375rem, 7.3vw, 2.5rem);
+  }
   .workspace-header .workspace-nav {
     grid-template-areas: "brand home mode" "destinations destinations destinations";
     grid-template-columns: max-content 1fr max-content;
