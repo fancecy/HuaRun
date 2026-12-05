@@ -701,6 +701,34 @@ export function summarizeTriage(
   };
 }
 
+const directEmploymentTypes = new Set([
+  "work",
+  "skilled",
+  "talent",
+  "jobseek",
+  "employment",
+  "asmtp",
+  "ttps",
+  "iang",
+]);
+const employmentAfterStudy = new Set<BoundPathway["pathway_id"]>([
+  "main:us-opt",
+  "main:sg-ltvp",
+  "main:uk-graduate",
+  "main:ca-pgwp",
+  "main:nz-psw",
+  "main:ie-graduate",
+  "main:hk-iang",
+  "main:jp-ssw",
+]);
+const relatedWorkTypes = new Set([
+  "internship",
+  "workholiday",
+  "nomad",
+  "training",
+  "vocational",
+]);
+
 export function orderTriage(rows: BoundPathway[], profile: UserAgentProfile) {
   const goal = profile.employmentGoal;
   const work =
@@ -709,28 +737,75 @@ export function orderTriage(rows: BoundPathway[], profile: UserAgentProfile) {
   const preparationPriority = (row: BoundPathway) => {
     const triage = row.triage!;
     if (row.reference?.baseline_alignment === "baseline_conflict") return -1;
-    const directWork =
-      work &&
-      [row.type, row.opportunity_kind].some((kind) =>
-        ["work", "skilled", "talent", "employment"].includes(kind),
-      );
-    if (triage.subreason === "actionable_preparation")
-      return directWork ? 5 : 4;
+    if (triage.subreason === "actionable_preparation") return 4;
     if (
       triage.subreason === "verification_needed" &&
       triage.unresolved_fields.length
     )
-      return directWork ? 3 : 2;
+      return 2;
     return triage.subreason === "verification_needed" ? 1 : 0;
   };
-  return rows.sort((a, b) => {
-    const left = a.triage!.category,
-      right = b.triage!.category;
-    return (
-      triageCategories.indexOf(left) - triageCategories.indexOf(right) ||
-      (left === "preparation_needed"
-        ? preparationPriority(b) - preparationPriority(a)
-        : 0)
+  const ranked = rows.map((row) => {
+    const triage = row.triage!;
+    const category = triageCategories.indexOf(triage.category);
+    const preparation =
+      triage.category === "preparation_needed" ? preparationPriority(row) : 0;
+    const conflict =
+      row.reference?.baseline_alignment === "baseline_conflict" ? 1 : 0;
+    if (!work)
+      return {
+        row,
+        category,
+        preparation,
+        topic: 0,
+        conflict: 0,
+        overlap: 0,
+        gaps: 0,
+      };
+
+    const direct =
+      directEmploymentTypes.has(row.type) ||
+      row.opportunity_kind === "employment" ||
+      employmentAfterStudy.has(row.pathway_id);
+    const topic = direct ? 2 : relatedWorkTypes.has(row.type) ? 1 : 0;
+    const applicable = row.condition_states.filter(
+      (condition) =>
+        (!triage.branch_id ||
+          !condition.branch_id ||
+          condition.branch_id === triage.branch_id) &&
+        materiallyAssessed(condition),
     );
+    const confirmedMatches = new Set(
+      applicable.flatMap(({ fields, status, uncertainty_reason }) =>
+        status === "met" && !uncertainty_reason
+          ? fields.filter((field) => profile[field]?.state === "known")
+          : [],
+      ),
+    );
+    const gaps = applicable.filter(
+      ({ status, uncertainty_reason }) =>
+        Boolean(uncertainty_reason) ||
+        !["met", "not_applicable"].includes(status),
+    ).length;
+    return {
+      row,
+      category,
+      preparation,
+      topic,
+      conflict,
+      overlap: confirmedMatches.size,
+      gaps: Math.max(gaps, triage.unresolved_fields.length),
+    };
   });
+  return ranked
+    .sort(
+      (a, b) =>
+        a.category - b.category ||
+        b.topic - a.topic ||
+        a.conflict - b.conflict ||
+        b.overlap - a.overlap ||
+        a.gaps - b.gaps ||
+        b.preparation - a.preparation,
+    )
+    .map(({ row }) => row);
 }

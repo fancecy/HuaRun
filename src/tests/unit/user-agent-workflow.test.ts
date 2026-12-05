@@ -633,6 +633,35 @@ test("bilingual free background confirms into all-catalogue triage with same-lan
       190,
     );
     assert.equal(screened.result.show_conditional_option, false);
+    const firstPreparation = await f.app.inject({
+      url: `${owner.base}/turns/${screened.turn_id}?group=preparation_needed&limit=2`,
+      headers: owner.headers,
+    });
+    assert.equal(firstPreparation.statusCode, 200, firstPreparation.body);
+    const preparation = firstPreparation.json().data.result.results;
+    assert.equal(preparation.length, 2);
+    assert.ok(
+      preparation.every(
+        ({ triage }: any) => triage.category === "preparation_needed",
+      ),
+    );
+    assert.ok(
+      preparation.every(({ type }: any) =>
+        [
+          "work",
+          "skilled",
+          "talent",
+          "jobseek",
+          "employment",
+          "asmtp",
+          "ttps",
+          "iang",
+        ].includes(type),
+      ),
+      JSON.stringify(
+        preparation.map(({ pathway_id, type }: any) => [pathway_id, type]),
+      ),
+    );
     assert.ok(screened.result.questions.length <= 2);
     for (const { question, field } of screened.result.questions) {
       assert.notEqual(field, "destinationPreferences");
