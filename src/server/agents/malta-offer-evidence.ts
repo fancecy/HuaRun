@@ -2,7 +2,7 @@ import { isCurrentOfferField } from "../../shared/malta-offer.js";
 import type { CandidateProposal } from "../storage/user-agent-sessions.js";
 
 const switchOffer =
-  /\b(?:(?:a |my )?(?:new|another|different) (?:job |employment )?offer|(?:a |my )?(?:new|another|different) (?:employer|company)|(?:changed|switched|replaced) (?:my |the |to another )?(?:employer|company|offer))\b|(?:换|換)(?:了|成|到|为|為)?(?:另|别|別)?(?:一家|一份|一个|一個)?(?:马耳他|馬耳他)?(?:雇主|僱主|公司|录用|錄用|工作|offer)|(?:新|另一)(?:家|份|个|個)?(?:马耳他|馬耳他)?(?:雇主|僱主|公司|录用|錄用|offer)/iu;
+  /\b(?:(?:a |my )?(?:new|another|different) (?:job |employment )?offer|(?:a |my )?(?:new|another|different) (?:(?:malta|maltese) )?(?:employer|company)|(?:changed|switched|replaced) (?:my |the |to another )?(?:(?:malta|maltese) )?(?:employer|company|offer))\b|(?:换|換)(?:了|成|到|为|為)?(?:另|别|別)?(?:一家|一份|一个|一個)?(?:马耳他|馬耳他)?(?:雇主|僱主|公司|录用|錄用|工作|offer)|(?:新|另一)(?:家|份|个|個)?(?:马耳他|馬耳他)?(?:雇主|僱主|公司|录用|錄用|offer)/iu;
 const multipleOffers =
   /\b(?:two|several|multiple|both|different) (?:job |employment )?offers\b|(?:两|兩|两种|兩種|多个|多個|多份|不同)(?:[家份个個])?(?:录用|錄用|工作邀请|工作邀請|雇主|僱主|公司|offer)/iu;
 const offer =
@@ -15,6 +15,9 @@ const malteseCompany =
   /\bregistered (?:in malta )?and (?:actually )?operat(?:ing|es) in malta\b|(?:在|于|於)(?:马耳他|馬耳他)(?:当地|當地)?注册(?:并|並|且|和)(?:实际|實際)?(?:经营|經營|运营|運營)|(?:在|于|於)(?:马耳他|馬耳他)(?:当地|當地)?註冊(?:并|並|且|和)(?:实际|實際)?(?:经营|經營|运营|運營)/iu;
 const localRegistration = /regist(?:ered|ration)|注册|註冊|登记|登記/iu;
 const localOperation = /operat(?:e[sd]?|ing|ion)|经营|經營|运营|運營/iu;
+const englishJobsplusStatement =
+  /^(?:my|this|the)\s+(?:(?:malta|maltese)\s+)?(?:employer|company)\s+(?:(?<denied>is not|isn['’]t|has not(?: been)?|hasn['’]t(?: been)?)|is|has been|has)\s+(?:already |currently )?(?<unregistered>un)?registered\s+(?:with|on|in)\s+jobsplus[.!。]?$/iu;
+const jobsplusField = "maltaEmployerJobsplusRegistered";
 const uncertainty =
   /\b(?:unsure|not sure|uncertain|unknown|might|maybe|unconfirmed|if|whether|do not know|don't know)\b|不清楚|不確定|不确定|不知道|还没核实|還沒核實|不晓得|不曉得|可能|如果|是否/iu;
 const negative =
@@ -120,13 +123,22 @@ export function maltaFieldGrounded(
       return malteseCompany.test(text) && !negative.test(text);
     return value === false && (registered || operates) && negative.test(text);
   }
-  if (field === "maltaEmployerJobsplusRegistered") {
+  if (field === jobsplusField) {
+    if (typeof value !== "boolean" || /[?？]|[吗嗎][。.]?\s*$/u.test(text))
+      return false;
+    const english = englishJobsplusStatement.exec(text.trim());
+    if (english)
+      return (
+        !(english.groups?.denied && english.groups.unregistered) &&
+        value ===
+          !Boolean(english.groups?.denied || english.groups?.unregistered)
+      );
     return (
-      typeof value === "boolean" &&
       /\bJobsplus\b/i.test(text) &&
       localRegistration.test(text) &&
-      /\b(?:my|this|the) (?:employer|company)\b|(?:雇主|僱主|公司)/iu.test(
-        text,
+      /(?:雇主|僱主|公司)/u.test(text) &&
+      ![countries.FR, countries.SE, countries.HK].some((country) =>
+        country.test(text),
       ) &&
       value !== negative.test(text)
     );
@@ -173,6 +185,8 @@ export function groundMaltaCandidates(
     const clause = entireClause(message, item.span);
     if (
       (isCurrentOfferField(item.field) && competingOffers) ||
+      (item.field === jobsplusField &&
+        /^[?？]/u.test(message.slice(clause.end))) ||
       !maltaFieldGrounded(item.field, item.proposed.value, clause.text)
     )
       return {
@@ -229,6 +243,11 @@ export function mockMaltaCandidates(message: string) {
   for (const [field, values] of Object.entries(fields)) {
     for (const match of message.matchAll(/[^。！？.!?；;\n]+/gu)) {
       const text = match[0];
+      if (
+        field === jobsplusField &&
+        /^[?？]/u.test(message.slice(match.index + text.length))
+      )
+        continue;
       const value = values.find((candidate) =>
         maltaFieldGrounded(field, candidate, text),
       );

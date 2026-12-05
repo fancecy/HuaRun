@@ -558,6 +558,7 @@ test("reference notices stay scoped to the source, identified application branch
   const after = referenceSummary(nz, "2026-12-05");
   assert.equal(after.state, "historical_reference");
   assert.match(after.closures[0].scope, /PRC passport holders/);
+  assert.match(after.next_steps[0], /reopening or an alternative route/);
   assert.equal(referenceSummary(nz, "2026-12-04").closures.length, 0);
   const au = referenceSummary(
     getBaselinePathwayDetails("main:au-whv462"),
@@ -575,6 +576,14 @@ test("reference notices stay scoped to the source, identified application branch
   );
   assert.equal(germany.availability, "unknown");
   assert.deepEqual(germany.closures, []);
+  const [training] = listBaselinePathways({
+    modules: ["student"],
+    filters: { types: ["training"] },
+  });
+  const guidance = referenceSummary(training, "2026-12-05");
+  assert.match(guidance.next_steps[0], /training contract or local permission/);
+  assert.ok(guidance.findings.length > 0);
+  assert.ok(guidance.research_sources.length > 0);
 });
 
 test("null, unknown and malicious tool replies cannot produce a screening result or policy trace", async (t) => {

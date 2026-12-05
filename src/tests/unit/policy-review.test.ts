@@ -50,6 +50,8 @@ import { groundProfileEvidence } from "../../server/agents/user-agent-chinese-pr
 import {
   groundMaltaCandidates,
   maltaFieldGrounded,
+  mockMaltaCandidates,
+  offerReplacementSpan,
 } from "../../server/agents/malta-offer-evidence.js";
 import {
   asmtpOfferRule,
@@ -2177,6 +2179,32 @@ test("reviewed Malta binds one current offer, preserves old pins and keeps Jobsp
   const englishFollowup = await owner.turn();
   assert.equal(englishFollowup.result.kind, "follow_up");
   assert.match(englishFollowup.result.questions[0].question, /Jobsplus/);
+  for (const [reply, expected] of [
+    [
+      "I am not sure whether my Maltese employer is registered with Jobsplus.",
+      undefined,
+    ],
+    ["My Malta employer is registered with Jobsplus.", true],
+    ["My Maltese employer is not registered with Jobsplus.", false],
+  ] as const) {
+    const turn = await owner.turn(reply);
+    const candidate = turn.result.pending_patch?.candidates.find(
+      ({ field }: any) => field === "maltaEmployerJobsplusRegistered",
+    );
+    assert.equal(candidate?.proposed.value, expected);
+    if (expected !== undefined) {
+      assert.equal(turn.result.kind, "needs_confirmation");
+      await owner.accept(["maltaEmployerJobsplusRegistered"]);
+      assert.deepEqual(await statuses(), [
+        [maltaOfferRule, "met"],
+        [maltaJobsplusRule, expected ? "met" : "unmet"],
+      ]);
+    } else
+      assert.equal(
+        (await owner.refresh()).profile.maltaEmployerJobsplusRegistered,
+        undefined,
+      );
+  }
   const chinese = await owner.turn("我的马耳他雇主已在 Jobsplus 登记。");
   assert.equal(chinese.result.kind, "needs_confirmation");
   await owner.accept(["maltaEmployerJobsplusRegistered"]);
@@ -2349,6 +2377,54 @@ test("Malta current-message evidence separates wishes, employer location and mul
         reason: "normalized",
       },
     ],
+    true,
+  );
+  assert.deepEqual(unresolved.proposed, { state: "unknown" });
+});
+
+test("Jobsplus reads only an explicit registration statement for the same Malta employer", () => {
+  const field = "maltaEmployerJobsplusRegistered";
+  const positive = "My Malta employer is registered with Jobsplus.";
+  for (const phrase of [
+    positive,
+    "My Maltese company has been registered with Jobsplus.",
+    "My employer is registered with Jobsplus.",
+  ]) {
+    assert.equal(maltaFieldGrounded(field, true, phrase), true);
+    assert.equal(maltaFieldGrounded(field, false, phrase), false);
+  }
+  for (const phrase of [
+    "My Malta employer is not registered with Jobsplus.",
+    "My Maltese employer hasn't registered with Jobsplus.",
+  ]) {
+    assert.equal(maltaFieldGrounded(field, false, phrase), true);
+    assert.equal(maltaFieldGrounded(field, true, phrase), false);
+  }
+  for (const phrase of [
+    "My Malta employer is registered with Jobsplus?",
+    "I don't know if my Maltese employer is registered with Jobsplus.",
+    "My French employer is registered with Jobsplus.",
+    "My Malta employer and my Swedish employer are registered with Jobsplus.",
+  ]) {
+    assert.equal(maltaFieldGrounded(field, true, phrase), false);
+    assert.equal(maltaFieldGrounded(field, false, phrase), false);
+    assert.ok(
+      !mockMaltaCandidates(phrase).some(
+        (candidate) => candidate.field === field,
+      ),
+    );
+  }
+  assert.equal(
+    offerReplacementSpan("I have a new Maltese employer.")?.text,
+    "a new Maltese employer",
+  );
+  const offered = mockMaltaCandidates(positive).find(
+    (candidate) => candidate.field === field,
+  );
+  assert.ok(offered);
+  const [unresolved] = groundMaltaCandidates(
+    positive + " I have two employment offers.",
+    [offered],
     true,
   );
   assert.deepEqual(unresolved.proposed, { state: "unknown" });

@@ -88,7 +88,27 @@ const availabilityNotices: Partial<Record<PathwayId, AvailabilityNotice[]>> = {
   "student:au-whv-462": [australiaBallot],
 };
 
-type Finding = { finding: string; sources: string[]; next_step: string };
+const visitorNextSteps = {
+  historical:
+    "Check the issuer’s latest notice for reopening or an alternative route before applying.",
+  exploratory:
+    "Check the official entry and stay requirements for your passport and intended activity.",
+  education:
+    "Confirm the institution, course and enrollment requirements. Check the destination’s current student visa rules separately.",
+  training:
+    "Check the training provider’s entry requirements and whether you need a training contract or local permission to work.",
+  platform:
+    "Check the host’s terms and the destination’s legal rules for the specific activity before making arrangements.",
+  placement:
+    "Confirm the employer or host and placement terms. Check the destination’s entry and work rules for that role.",
+  nomad:
+    "Check whether your work arrangement and income documents fit the issuing authority’s current remote-work rules.",
+  invest:
+    "Check the issuing authority’s current requirements for the investment or business activity you are considering.",
+  visa: "Check the issuing authority’s current application dates and what documents you would need for this route.",
+};
+
+type Finding = { finding: string; sources: string[] };
 const findings: Readonly<Partial<Record<PathwayId, Finding>>> =
   research.findings;
 const pathways = listBaselinePathways({ modules: ["main", "student", "hk"] });
@@ -111,6 +131,7 @@ export const recommendationPolicy = Object.freeze({
       pathways: ids,
       research,
       availabilityNotices,
+      visitorNextSteps,
     }),
   ),
 });
@@ -134,7 +155,7 @@ export type ReferenceRecommendation = {
 export function referenceSummary(
   row: Pick<
     BoundPathway,
-    "pathway_id" | "evaluation_state" | "source_references"
+    "pathway_id" | "evaluation_state" | "opportunity_kind" | "type"
   > &
     Partial<Pick<BoundPathway, "condition_states">>,
   asOf: string,
@@ -156,6 +177,20 @@ export function referenceSummary(
   const aligned = row.condition_states?.some(
     ({ kind, status }) => kind !== "informational" && status === "met",
   );
+  const opportunity = row.opportunity_kind;
+  const action = historical
+    ? "historical"
+    : exploratory
+      ? "exploratory"
+      : opportunity === "education" ||
+          opportunity === "training" ||
+          opportunity === "platform"
+        ? opportunity
+        : ["internship", "aupair", "employment"].includes(opportunity)
+          ? "placement"
+          : row.type === "nomad" || row.type === "invest"
+            ? row.type
+            : "visa";
   return {
     state: historical
       ? "historical_reference"
@@ -167,19 +202,7 @@ export function referenceSummary(
       findingsForPath && research.audit_date <= asOf
         ? [findingsForPath.finding]
         : [],
-    next_steps: historical
-      ? [
-          "Check the issuer’s latest notice for reopening or the appropriate alternative route before applying.",
-        ]
-      : exploratory
-        ? [
-            "Check the official entry and stay requirements for your passport and intended activity.",
-          ]
-        : findingsForPath && research.audit_date <= asOf
-          ? [findingsForPath.next_step]
-          : [
-              "Check the issuing authority for your current circumstances and application dates.",
-            ],
+    next_steps: [visitorNextSteps[action]],
     closures: notices.map(
       ({ historical_reference: _historic, ...notice }) => notice,
     ),
