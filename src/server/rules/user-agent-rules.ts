@@ -361,6 +361,19 @@ export class UserAgentRules {
     return row ? JSON.parse(row.body) : null;
   }
 
+  private catalogueEnabled(pin: RulePin | null) {
+    return (
+      this.config.dataMode === "published_only" &&
+      (pin
+        ? Boolean(pin.recommendation_policy)
+        : this.config.catalogueRecommendations)
+    );
+  }
+
+  async catalogueForConfirmation(session: Session) {
+    return this.catalogueEnabled(await this.readPin(session.id));
+  }
+
   private async loadRules(
     session: Session,
     access: ReplayAccess,
@@ -373,11 +386,7 @@ export class UserAgentRules {
     if (pin && pin.data_mode !== mode) throw versionConflict();
     let release: PublishedRuleSet | null = null;
     const asOf = pin?.as_of ?? utcDate(this.now());
-    const references =
-      mode === "published_only" &&
-      (pin
-        ? Boolean(pin.recommendation_policy)
-        : this.config.catalogueRecommendations);
+    const references = this.catalogueEnabled(pin);
     if (
       pin?.recommendation_policy &&
       (!references || !same(pin.recommendation_policy, recommendationPolicy))

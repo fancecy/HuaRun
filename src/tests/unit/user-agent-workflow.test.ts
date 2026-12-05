@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { test, type TestContext } from "node:test";
 import { userAgentLiveCase as example } from "../../shared/user-agent-live-fixtures.js";
 import { createApp } from "../../server/app.js";
@@ -677,9 +678,162 @@ test("bilingual free background confirms into all-catalogue triage with same-lan
       screened.trace.invocations.length <= 3,
       "Groups and deterministic follow-up add no provider invocation",
     );
-    assert.ok(
-      f.provider.calls <= 5,
-      "Extraction plus confirmation/plan stays within five Mock calls",
+    assert.deepEqual(
+      f.provider.requests.map(({ phase }) => phase),
+      ["user_agent_extract", "user_agent_match", "user_agent_related"],
+    );
+  }
+});
+
+test("public DeepSeek delivers the grouped plan after confirmed extraction and evidence", async (t) => {
+  const message = "I am 28 years old. I have a bachelor's degree.";
+  const change = (field: string, text: string, value: number) => ({
+    field,
+    proposed: { state: "known", value },
+    span: {
+      start: message.indexOf(text),
+      end: message.indexOf(text) + text.length,
+      text,
+    },
+    reason: "normalized",
+  });
+  for (const badEvidence of [false, true]) {
+    await t.test(
+      badEvidence ? "reject unrelated evidence" : "complete public workflow",
+      async (sub) => {
+        const dir = mkdtempSync(join(tmpdir(), "huarun-public-triage-"));
+        const now = Date.now();
+        const calls: string[] = [];
+        const f = await setup(
+          sub,
+          new RecordingProvider(),
+          {
+            DATA_MODE: "published_only",
+            PUBLIC_CATALOGUE_RECOMMENDATIONS: "true",
+            LLM_PROVIDER: "deepseek",
+            LLM_API_KEY: "offline-injected-transport",
+            DATABASE_URL: pathToFileURL(join(dir, "test.sqlite")).href,
+            DATABASE_NAMESPACE: "public-triage-test",
+            LIVE_INPUT_PRICE_PER_MILLION: "1",
+            LIVE_OUTPUT_PRICE_PER_MILLION: "1",
+            LIVE_PRICING_VERSION: "offline",
+            PUBLIC_LIVE_ENABLED: "true",
+            PUBLIC_LIVE_BUDGET_ID: "test-triage",
+            PUBLIC_LIVE_BUDGET_AMOUNT: "1",
+            PUBLIC_LIVE_BUDGET_CURRENCY: "CNY",
+            PUBLIC_LIVE_WINDOW_START: new Date(now - 1000).toISOString(),
+            PUBLIC_LIVE_WINDOW_END: new Date(now + 60000).toISOString(),
+            PUBLIC_LIVE_MAX_ATTEMPTS: "3",
+            PUBLIC_LIVE_OWNER_MAX_ATTEMPTS: "3",
+          },
+          (config) =>
+            new DeepSeekProvider(config, async (_, init) => {
+              const wire = JSON.parse(String(init?.body));
+              const name = wire.tool_choice?.function?.name;
+              calls.push(name ?? "unexpected_final");
+              const instruction = JSON.parse(wire.messages.at(-1).content);
+              const args =
+                name === "update_user_profile"
+                  ? {
+                      changes: [
+                        change("age", "28 years old", 28),
+                        change("degree", "bachelor's degree", 3),
+                      ],
+                    }
+                  : name === "match_pathways"
+                    ? instruction.scope
+                    : {
+                        pathway_id: badEvidence
+                          ? "main:unrelated"
+                          : instruction.pathway_ids[0],
+                      };
+              return Response.json({
+                choices: [
+                  {
+                    finish_reason: "tool_calls",
+                    message: {
+                      role: "assistant",
+                      tool_calls: [
+                        {
+                          id: "test-call-" + calls.length,
+                          type: "function",
+                          function: { name, arguments: JSON.stringify(args) },
+                        },
+                      ],
+                    },
+                  },
+                ],
+              });
+            }),
+        );
+        sub.after(() => rmSync(dir, { recursive: true, force: true }));
+        const owner = await f.open();
+        const run = async (input: object) => {
+          const start = await owner.submit(input);
+          assert.equal(start.statusCode, 202, start.body);
+          const url = start.json().data.status_url;
+          for (let n = 0; n < 8; n++) {
+            const step = await f.app.inject({
+              method: "POST",
+              url: url + "/advance",
+              payload: {},
+              headers: owner.headers,
+            });
+            assert.ok([200, 202].includes(step.statusCode), step.body);
+            const turn = (
+              await f.app.inject({ url, headers: owner.headers })
+            ).json().data;
+            if (!["running", "queued"].includes(turn.state)) return turn;
+          }
+          throw new Error("The public workflow did not finish.");
+        };
+        const pending = await run({ message });
+        assert.equal(pending.state, "succeeded", JSON.stringify(pending.error));
+        assert.equal(pending.result.kind, "needs_confirmation");
+        assert.deepEqual(calls, ["update_user_profile"]);
+        await owner.review(pending.result.pending_patch);
+        assert.equal(owner.profile.profile.age.value, 28);
+        assert.equal(owner.profile.profile.degree.value, 3);
+        const plan = await run({ action: "continue" });
+        assert.deepEqual(calls, [
+          "update_user_profile",
+          "match_pathways",
+          "get_policy_evidence",
+        ]);
+        if (badEvidence) {
+          assert.equal(plan.state, "failed");
+          assert.equal(plan.error.code, "TOOL_NOT_ALLOWED");
+          assert.equal(plan.result, null);
+          return;
+        }
+        assert.equal(plan.state, "succeeded", JSON.stringify(plan.error));
+        assert.equal(plan.result.triage.total, 190);
+        const ids = plan.result.rule_selection.pathway_ids;
+        assert.equal(new Set(ids).size, 190);
+        assert.deepEqual(plan.result.answer, {
+          run_id: plan.turn_id,
+          highlight_pathway_ids: ids.slice(0, 3),
+        });
+        assert.match(
+          plan.result.display_message,
+          /Ready now: \d+; Preparation needed: \d+; Not feasible under current rules: \d+/,
+        );
+        assert.ok(
+          plan.result.questions.length > 0 && plan.result.questions.length <= 2,
+        );
+        assert.ok(
+          plan.result.questions.every(({ question }: any) =>
+            question.endsWith("?"),
+          ),
+        );
+        assert.deepEqual(
+          plan.trace.tools.map(({ tool_name }: any) => tool_name),
+          ["match_pathways", "get_policy_evidence"],
+        );
+        const denied = await run({ action: "continue" });
+        assert.equal(denied.error.code, "BUDGET_EXCEEDED");
+        assert.equal(calls.length, 3);
+      },
     );
   }
 });

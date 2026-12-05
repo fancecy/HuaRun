@@ -581,7 +581,9 @@ export class UserAgentWorkflow {
         },
       );
       if (pending) {
-        await finalChoice([]);
+        if (await this.rules.catalogueForConfirmation(ownerSession))
+          await requireCurrentRules();
+        else await finalChoice([]);
         return {
           ...base,
           kind: "needs_confirmation",
@@ -776,7 +778,21 @@ export class UserAgentWorkflow {
         singleEvidencePath,
       );
     }
-    const answer = await finalChoice(top);
+    // The grouped plan already contains the rule engine's ordered paths.
+    if (result.triage) await requireCurrentRules();
+    const answer = result.triage
+      ? {
+          run_id: turn.id,
+          highlight_pathway_ids: result.results
+            .filter(
+              (row) =>
+                row.triage?.category === "ready_now" ||
+                row.triage?.category === "preparation_needed",
+            )
+            .slice(0, 3)
+            .map(({ pathway_id }) => pathway_id),
+        }
+      : await finalChoice(top);
     const rows = result.results.map(publicPath);
     const anyEvaluable = rows.some((row) =>
       row.condition_states.some(
