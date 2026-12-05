@@ -32,3 +32,11 @@ Delete only the current visitor's active User Agent session using the existing o
 If deletion fails, keep the existing workspace and show a recoverable error. If deletion succeeds but starting the replacement fails, keep the workspace empty and offer **Reconnect**. A retry must never delete the replacement session.
 
 **CW-6** covers this amendment. In a disposable session with saved results and checked paths, activate the single header action once. Verify one successful deletion of that session, a fresh session ID, a clean workspace after refresh and an unaffected separate session. Check rapid activation, a failed deletion, failed reconnection and keyboard operation on desktop and mobile. Check that the annotation is absent and a new message can start a new plan. Production checks use only a fresh disposable visitor session created for the test.
+
+## Enter the User Agent workspace from the Safari homepage
+
+The owner requests a local demo first. Share the local homepage URL for visual review before any push or deployment of this transition.
+
+At `fa6ed4e`, **Start planning** links directly from the Safari homepage to `/assistant`. The owner requests a smoother transition into the workspace. Start the native navigation at activation. As the workspace becomes ready to paint, crossfade the cover into the workspace over about 300 ms, with the workspace rising gently by up to 6 px. Let visitors interact as soon as the workspace is ready. Apply this effect to forward, same-tab links from the homepage to User Agent, including **Explore** and the menu entry. Honor each link's query and fragment. Use immediate standard navigation with reduced motion or when the browser lacks transition support.
+
+**CW-7** covers pointer and keyboard activation of **Start planning** and the alternate entries on desktop and mobile. Verify a continuous transition, one history entry, the intended destination and an interactive composer. Exercise reduced motion, a slow response and a browser without transition support. Verify standard behavior for Back, reload, direct entry, opening a new tab and visiting Reviewer. A second visit should restore the current conversation.

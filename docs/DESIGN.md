@@ -56,4 +56,6 @@ Operational states, result counts and source classifications use plain text. The
 
 The homepage uses local authorized media and local fonts. Its optional GSAP and Lenis scripts support the existing full-motion visual. When the animation libraries or WebGL are unavailable, the native cover photograph, original still imagery and striped wordmark remain visible with ordinary scrolling. Reduced-motion mode uses the same still composition without an animation loop. Application workflows, dropdowns, dialogue and direct page routes do not need those optional libraries.
 
+Forward links from the homepage to User Agent use a native [cross-document view transition](https://developer.chrome.com/docs/web-platform/view-transitions/cross-document) when supported. The cover fades out as the workspace fades in and rises 6 px over 300 ms. The link starts navigation immediately. Reduced motion, history traversal and other routes use ordinary navigation.
+
 See the [public engineering guide](public/guide.md), [asset credits](asset-credits.md) and [operating modes](OPERATIONS.md).

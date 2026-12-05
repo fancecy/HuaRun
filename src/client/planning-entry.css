@@ -1,0 +1,39 @@
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition {
+    pointer-events: none;
+  }
+
+  ::view-transition-group(root) {
+    animation-duration: 300ms;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    mix-blend-mode: plus-lighter;
+  }
+
+  ::view-transition-old(root) {
+    animation: planning-exit 300ms ease-out both;
+  }
+
+  ::view-transition-new(root) {
+    animation: planning-enter 300ms ease-out both;
+  }
+
+  @keyframes planning-exit {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes planning-enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}

@@ -11,6 +11,58 @@ test.beforeEach(async ({ page }) => {
     return route.abort("blockedbyclient");
   });
 });
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`planning entry respects ${reducedMotion} and browser history`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.addInitScript(() => {
+      window.addEventListener("pagereveal", async ({ viewTransition }) => {
+        const data = document.documentElement.dataset;
+        data.entryAnimation = "none";
+        if (viewTransition) {
+          data.entryAnimation = "pending";
+          try {
+            await viewTransition.ready;
+            data.entryAnimation = document
+              .getAnimations()
+              .filter((a): a is CSSAnimation => a instanceof CSSAnimation)
+              .map((a) => a.animationName)
+              .join(" ");
+          } catch {
+            data.entryAnimation = "none";
+          }
+        }
+      });
+    });
+    await page.goto("/");
+    const canObserve = await page.evaluate(
+      () => "onpagereveal" in window && "onpageswap" in window,
+    );
+    const animation = page.locator("html");
+    const start = page.getByRole("link", { name: /^Start planning$/i });
+    await start.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/assistant$/);
+    if (canObserve)
+      await expect(animation).toHaveAttribute(
+        "data-entry-animation",
+        reducedMotion === "reduce" ? "none" : /planning-enter/,
+      );
+    await expect(
+      page.getByRole("button", { name: "Send message" }),
+    ).toBeEnabled();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    if (canObserve)
+      await expect(animation).toHaveAttribute("data-entry-animation", "none");
+    await page.goForward();
+    await expect(page).toHaveURL(/\/assistant$/);
+    if (canObserve)
+      await expect(animation).toHaveAttribute("data-entry-animation", "none");
+  });
+}
+
 test("User navigation hides Policy review until Reviewer mode is explicitly selected across cover and workspace", async ({
   page,
 }) => {

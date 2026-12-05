@@ -1,5 +1,17 @@
 const modeKey = "huarun.workspace-mode";
 type WorkspaceMode = "user" | "reviewer";
+
+window.addEventListener("pageswap", ({ activation, viewTransition }) => {
+  if (!viewTransition) return;
+  const entry = activation?.entry.url;
+  const planningEntry =
+    (location.pathname === "/" || location.pathname === "/index.html") &&
+    activation?.navigationType === "push" &&
+    entry &&
+    /^\/assistant(?:\/|\.html)?$/.test(new URL(entry).pathname);
+  if (!planningEntry) viewTransition.skipTransition();
+});
+
 // This preference changes navigation only. Reviewer API access still requires
 // its existing separate authenticated session and CSRF checks.
 function setWorkspaceMode(value: WorkspaceMode) {
