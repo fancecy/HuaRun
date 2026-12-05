@@ -1,0 +1,3344 @@
+{
+  "base_commit": "00c138bd601ecb4d8009f344ae5bb50510a504ef",
+  "method": "Bounded HTTPS GET of each distinct catalogue, supplemental, research and published source URL, without credentials. Fragment ignored, query retained, at most five HTTPS redirects, 13 second maximum. The first batch has batch completion time only. HTTP 404 results were rechecked in a separate batch and are listed in source-quarantine.json with the confirmation time. These are reachability observations. HTTP success establishes neither applicability nor policy review. Only a final HTTP 404 is excluded under this rule.",
+  "batches": {
+    "page-reader": {
+      "completed_at": "2026-12-05T11:59:14+00:00",
+      "count": 240
+    },
+    "baseline-extra": {
+      "completed_at": "2026-12-05T12:03:18+00:00",
+      "count": 146
+    }
+  },
+  "pathways": 190,
+  "urls": 386,
+  "confirmed_404": 18,
+  "affected_paths": 19,
+  "responses": {
+    "403": 47,
+    "200": 290,
+    "no_status": 13,
+    "429": 13,
+    "404": 18,
+    "503": 4,
+    "502": 1
+  },
+  "observations": [
+    {
+      "url": "https://aima.gov.pt/pt/trabalhar/autorizacao-de-residencia-para-atividade-altamente-qualificada-art-90-o",
+      "pathway_ids": [
+        "main:pt-highlyqualified"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://aima.gov.pt/pt/trabalhar/autorizacao-de-residencia-para-exercicio-de-atividade-profissional-subordinada-com-visto-de-residencia-art-88-o-n-o-1",
+      "pathway_ids": [
+        "main:pt-employment"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://aima.gov.pt/pt/trabalhar/autorizacao-de-residencia-para-o-exercicio-de-atividade-profissional-prestada-de-forma-remota-com-visto-de-residencia-para-o-exe",
+      "pathway_ids": [
+        "main:pt-d8"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://aima.gov.pt/pt/viver/autorizacao-de-residencia-para-investimento-art-90-o-a",
+      "pathway_ids": [
+        "main:pt-ari"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://aima.gov.pt/pt/viver/concessao-de-cartao-azul-ue-e-autorizacao-de-residencia-para-titulares-de-cartao-azul-ue-noutro-estado-membro-art-121-o-a-e-segu",
+      "pathway_ids": [
+        "main:pt-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://anabin.kmk.org/",
+      "pathway_ids": [
+        "main:de-ausbildung"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:49Z",
+      "final_url": "https://anabin.kmk.org/cms/public/startseite"
+    },
+    {
+      "url": "https://api.ireland.ie/en/dfa/visas-for-ireland/working-holiday-authorisation/",
+      "pathway_ids": [
+        "student:ie-whv"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://boi.gov.ph/",
+      "pathway_ids": [
+        "main:ph-sirv"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:03:01Z"
+    },
+    {
+      "url": "https://cfr.gov.mt/en/individuals/Pages/Tax-Residence.aspx",
+      "pathway_ids": [
+        "main:mt-grp"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:57Z"
+    },
+    {
+      "url": "https://china.embassy.gov.au/bjng/WHV2026-27EN.html",
+      "pathway_ids": [
+        "student:au-whv-462"
+      ],
+      "batch": "page-reader",
+      "http_status": null,
+      "curl_exit_code": 28
+    },
+    {
+      "url": "https://consbrisbane.esteri.it/wp-content/uploads/2024/12/082024-Visa-Checklist.pdf",
+      "pathway_ids": [
+        "main:it-elective"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://content.govdelivery.com/accounts/USDHSCIS/bulletins/3b985b1",
+      "pathway_ids": [
+        "main:us-eb1a"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://digitalnomads.gov.me/article/legal-status-for-nomads",
+      "pathway_ids": [
+        "main:me-nomad"
+      ],
+      "batch": "baseline-extra",
+      "http_status": null,
+      "curl_exit_code": 35,
+      "observed_at": "2026-12-05T12:03:02Z"
+    },
+    {
+      "url": "https://digitalnomads.gov.me/article/legal-status-for-nomads?preview_mode=true",
+      "pathway_ids": [
+        "main:me-nomad"
+      ],
+      "batch": "page-reader",
+      "http_status": null,
+      "curl_exit_code": 35
+    },
+    {
+      "url": "https://dofi.ibz.be/en",
+      "pathway_ids": [
+        "main:be-searchyear"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:44Z"
+    },
+    {
+      "url": "https://dofi.ibz.be/en/themes/ressortissants-dun-pays-tiers/travail/professional-card",
+      "pathway_ids": [
+        "main:be-profcard"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:53Z"
+    },
+    {
+      "url": "https://dofi.ibz.be/sites/default/files/2026-03/STAT_Studenten-Etudiants_FR_2026-02.pdf",
+      "pathway_ids": [
+        "main:be-searchyear"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://emiratsarabesunis.diplomatie.belgium.be/en/travel-belgium/visa-belgium/professional-card",
+      "pathway_ids": [
+        "main:be-profcard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/employment-permit-eligibility/highly-skilled-eligible-occupations-list/critical%20skills%20occupations%20list.html",
+      "pathway_ids": [
+        "main:ie-critical"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/permit-types/critical-skills-employment-permit/",
+      "pathway_ids": [
+        "main:ie-critical"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:46Z"
+    },
+    {
+      "url": "https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters?hl=",
+      "pathway_ids": [
+        "main:eu-erasmus"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://erasmus-plus.ec.europa.eu/opportunities/opportunities-for-individuals/students/erasmus-mundus-joint-masters-scholarships",
+      "pathway_ids": [
+        "main:eu-erasmus"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:48Z",
+      "final_url": "https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters"
+    },
+    {
+      "url": "https://eures.europa.eu/index_en",
+      "pathway_ids": [
+        "main:eu-seasonal"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:50Z"
+    },
+    {
+      "url": "https://eviza.mae.ro/home/SupportingDocuments",
+      "pathway_ids": [
+        "main:ro-nomad"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://eviza.mae.ro/home/TypeOfVisa",
+      "pathway_ids": [
+        "main:ro-nomad"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:58Z"
+    },
+    {
+      "url": "https://exteriores.gob.es/Consulados/washington/en/ServiciosConsulares/Paginas/Consular/Visado-de-residencia-no-lucrativa.aspx",
+      "pathway_ids": [
+        "main:es-nlv"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://fam.state.gov/fam/09FAM/09FAM040210.html",
+      "pathway_ids": [
+        "main:us-h1b"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://fam.state.gov/fam/09FAM/09FAM040213.html",
+      "pathway_ids": [
+        "main:us-o1"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://france-visas.gouv.fr/en/web/france-visas/activite-non-salariee-ou-liberale?delta=20&p_l_back_url=%2Fweb%2Ffrance-visas%2Frechercher%3Fq%3D%E6%8E%92%E5%88%973%E6%8E%92%E5%88%975%E7%8E%A9%E6%B3%95%E3%80%90google%E8%B0%B7%E6%AD%8C%E9%9C%B8%E5%B1%8F%E6%8A%80%E6%9C%AF-QQ%E2%92%8F%E2%92%887.5%E2%92%882%E2%92%89%E2%92%8C%E3%80%91%E8%85%BE%E9%BE%99%E7%BB%8F%E7%90%86%E6%9D%8E%E5%93%A5%E7%AE%80%E5%8E%86%E5%9B%BE%E7%89%87%E3%80%90google%E8%B0%B7%E6%AD%8C%E9%9C%B8%E5%B1%8F%E6%8A%80%E6%9C%AF-QQ8%E2%92%896%E2%92%8E%E2%92%8E%EF%BC%90%D0%B1%E2%92%8F%E3%80%91%E4%BD%93%E8%82%B2%E5%BD%A9%E7%A5%A8%E5%BC%80%E5%BD%A9%E7%A5%A8%E7%BB%93%E6%9E%9C25176%E6%9C%9F%E3%80%90google%E8%B0%B7%E6%AD%8C%E9%9C%B8%E5%B1%8F%E6%8A%80%E6%9C%AF-QQ7%E2%92%8B70%E2%92%8A7.%D0%91%E2%92%88%D0%B7%E3%80%91&start=12",
+      "pathway_ids": [
+        "main:fr-entrepreneur"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://france-visas.gouv.fr/en/web/france-visas/talents-internationaux-et-attractivite-economique",
+      "pathway_ids": [
+        "main:fr-talent-employee"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:54Z"
+    },
+    {
+      "url": "https://ge.china-embassy.gov.cn/eng/xwdt/202405/t20240527_11312569.htm",
+      "pathway_ids": [
+        "student:georgia-long-stay"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://geoconsul.gov.ge/en/visaInformation",
+      "pathway_ids": [
+        "main:ge-visafree",
+        "student:georgia-long-stay"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:02:43Z",
+      "confirmed_404_at": "2026-12-05T12:05:06Z"
+    },
+    {
+      "url": "https://gobec-dev02.gobiernoelectronico.gob.ec/mremh/tramites/concesion-visa-residencia-temporal-inversionista",
+      "pathway_ids": [
+        "main:ec-deposit"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://guichet.public.lu/en/citoyens/immigration/vivre/non-luxembourg/immigration/pays-tiers/hautement-qualifie/salarie-hautement-qualifie.html",
+      "pathway_ids": [
+        "main:lu-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://guichet.public.lu/en/citoyens/immigration/vivre/non-luxembourg/immigration/pays-tiers/travailleur-independant/independant.html",
+      "pathway_ids": [
+        "main:lu-selfemployed"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://help.wwoof.net/hc/en-us/articles/16654279384221-What-visa-do-I-need",
+      "pathway_ids": [
+        "student:wwoof-global"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/employed-worker-bulgaria_en",
+      "pathway_ids": [
+        "main:bg-singlepermit"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/employed-worker-estonia_en",
+      "pathway_ids": [
+        "main:ee-employment"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/employed-worker-lithuania_en",
+      "pathway_ids": [
+        "main:lt-employment"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/employed-worker-slovakia_en",
+      "pathway_ids": [
+        "main:sk-employment"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-austria_en",
+      "pathway_ids": [
+        "main:at-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-belgium_en",
+      "pathway_ids": [
+        "main:be-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 429
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-bulgaria_en",
+      "pathway_ids": [
+        "main:bg-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 429
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-croatia_en",
+      "pathway_ids": [
+        "main:hr-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 429
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-cyprus_en",
+      "pathway_ids": [
+        "main:cy-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-estonia_en",
+      "pathway_ids": [
+        "main:ee-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 429
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-france_en",
+      "pathway_ids": [
+        "main:fr-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-germany_en",
+      "pathway_ids": [
+        "main:de-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-greece_en",
+      "pathway_ids": [
+        "main:gr-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-hungary_en",
+      "pathway_ids": [
+        "main:hu-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-italy_en",
+      "pathway_ids": [
+        "main:it-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 429
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-latvia_en",
+      "pathway_ids": [
+        "main:lv-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-lithuania_en",
+      "pathway_ids": [
+        "main:lt-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 429
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-luxembourg_en",
+      "pathway_ids": [
+        "main:lu-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-malta_en",
+      "pathway_ids": [
+        "main:mt-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 429
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-netherlands_en",
+      "pathway_ids": [
+        "main:nl-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-poland_en",
+      "pathway_ids": [
+        "main:pl-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 429
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-portugal_en",
+      "pathway_ids": [
+        "main:pt-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 429
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-romania_en",
+      "pathway_ids": [
+        "main:ro-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 429
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-slovakia_en",
+      "pathway_ids": [
+        "main:sk-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 429
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-slovenia_en",
+      "pathway_ids": [
+        "main:si-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 429
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-sweden_en",
+      "pathway_ids": [
+        "main:se-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 429
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/highly-qualified-worker-estonia_en",
+      "pathway_ids": [
+        "main:ee-bluecard"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:54Z"
+    },
+    {
+      "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/what-category-do-i-fit_en",
+      "pathway_ids": [
+        "main:eu-seasonal"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/blue-card/",
+      "pathway_ids": [
+        "main:mt-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/key-employee-initiative/",
+      "pathway_ids": [
+        "main:mt-kei"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:00Z"
+    },
+    {
+      "url": "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/key-employee-initiative/who-is-eligible/",
+      "pathway_ids": [
+        "main:mt-kei"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/specialist-employee-initiative/",
+      "pathway_ids": [
+        "main:mt-sei"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:04Z"
+    },
+    {
+      "url": "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/specialist-employee-initiative/who-is-eligible/",
+      "pathway_ids": [
+        "main:mt-sei"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/single-permit/",
+      "pathway_ids": [
+        "main:mt-singlepermit"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:08Z"
+    },
+    {
+      "url": "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/single-permit/who-is-eligible/",
+      "pathway_ids": [
+        "main:mt-singlepermit"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://identita.gov.mt/frequently-asked-questions/expatriates/non-eu-employment/",
+      "pathway_ids": [
+        "main:mt-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://igi.mai.gov.ro/en/employment-and-posting/",
+      "pathway_ids": [
+        "main:ro-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://immi.homeaffairs.gov.au/Visa-subsite/Pages/work/482-core-skills-stream.aspx",
+      "pathway_ids": [
+        "main:au-sid482"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/national-innovation-visa-858",
+      "pathway_ids": [
+        "main:au-858"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:02Z"
+    },
+    {
+      "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189/points-table",
+      "pathway_ids": [
+        "main:au-skilled"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482",
+      "pathway_ids": [
+        "main:au-sid482"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:00Z"
+    },
+    {
+      "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500",
+      "pathway_ids": [
+        "student:au-vet"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:04Z"
+    },
+    {
+      "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-462",
+      "pathway_ids": [
+        "main:au-whv462",
+        "student:au-whv-462"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-462/first-work-holiday-462",
+      "pathway_ids": [
+        "main:au-whv462"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://immi.homeaffairs.gov.au/visas/working-in-australia/skillselect",
+      "pathway_ids": [
+        "main:au-skilled"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:47Z"
+    },
+    {
+      "url": "https://immi.homeaffairs.gov.au/visas/working-in-australia/skillselect/expression-of-interest",
+      "pathway_ids": [
+        "main:au-skilled"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://immi.homeaffairs.gov.au/visas/working-in-australia/visas-for-innovation/national-innovation-visa/current-invitation-round",
+      "pathway_ids": [
+        "main:au-858"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://immi.homeaffairs.gov.au/what-we-do/whm-program/latest-news/new-work-and-holiday-subclass-462-visa-pre-application-process?hl=zh-CN",
+      "pathway_ids": [
+        "main:au-whv462",
+        "student:au-whv-462"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://inclusion.gob.es/web/migraciones/w/20.-autorizacion-de-residencia-para-busqueda-de-empleo-o-inicio-de-proyecto-empresarial",
+      "pathway_ids": [
+        "main:es-jobseeker"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://ind.nl/en/documents/01-2026/business-newsletter-18-december-2025.pdf",
+      "pathway_ids": [
+        "main:nl-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://ind.nl/en/public-register-recognised-sponsors/public-register-exchange",
+      "pathway_ids": [
+        "student:nl-aupair"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://ind.nl/en/residence-permits/au-pair-and-exchange/au-pair",
+      "pathway_ids": [
+        "student:nl-aupair"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:03:05Z",
+      "confirmed_404_at": "2026-12-05T12:05:07Z"
+    },
+    {
+      "url": "https://ind.nl/en/residence-permits/au-pair-and-exchange/residence-permit-au-pair",
+      "pathway_ids": [
+        "student:nl-aupair"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://ind.nl/en/residence-permits/work/european-blue-card-residence-permit",
+      "pathway_ids": [
+        "main:nl-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://ind.nl/en/residence-permits/work/highly-skilled-migrant",
+      "pathway_ids": [
+        "main:nl-hsm"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://ind.nl/en/residence-permits/work/orientation-year-highly-educated-persons",
+      "pathway_ids": [
+        "main:nl-orientation"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:02:43Z",
+      "confirmed_404_at": "2026-12-05T12:05:06Z"
+    },
+    {
+      "url": "https://ind.nl/en/residence-permits/work/residence-permit-for-orientation-year",
+      "pathway_ids": [
+        "main:nl-orientation"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://ind.nl/en/residence-permits/work/residence-permit-self-employed-person",
+      "pathway_ids": [
+        "main:nl-selfemployed"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://integrazionemigranti.gov.it/en-gb/Ricerca-news/Dettaglio-news/id/3835",
+      "pathway_ids": [
+        "main:it-nomad"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://investorvisa.mise.gov.it/index.php/en/home-en/",
+      "pathway_ids": [
+        "main:it-investor"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:58Z",
+      "final_url": "https://investorvisa.mise.gov.it/my.logout.php3?errorcode=19"
+    },
+    {
+      "url": "https://investorvisa.mise.gov.it/index.php/en/investor-visa-how-it-works",
+      "pathway_ids": [
+        "main:it-investor"
+      ],
+      "batch": "page-reader",
+      "http_status": 200,
+      "final_url": "https://investorvisa.mise.gov.it/my.logout.php3?errorcode=19"
+    },
+    {
+      "url": "https://ipc.gov.cz/en/forms-and-documents/documents/proof-of-work-relation/",
+      "pathway_ids": [
+        "main:cz-employeecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://ipc.gov.cz/en/visa-and-residence-permit-types/third-country-nationals/long-term-residence-permits/blue-card/",
+      "pathway_ids": [
+        "main:cz-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://ipc.gov.cz/en/visa-and-residence-permit-types/third-country-nationals/long-term-residence-permits/employee-card/",
+      "pathway_ids": [
+        "main:cz-employeecard"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:54Z"
+    },
+    {
+      "url": "https://j1visa.state.gov/programs/intern",
+      "pathway_ids": [
+        "student:us-j1-itp"
+      ],
+      "batch": "page-reader",
+      "http_status": 503
+    },
+    {
+      "url": "https://j1visa.state.gov/programs/intern/",
+      "pathway_ids": [
+        "student:us-j1-itp"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 503,
+      "observed_at": "2026-12-05T12:03:03Z"
+    },
+    {
+      "url": "https://j1visa.state.gov/programs/trainee",
+      "pathway_ids": [
+        "student:us-j1-itp"
+      ],
+      "batch": "page-reader",
+      "http_status": 503
+    },
+    {
+      "url": "https://j1visa.state.gov/programs/trainee/",
+      "pathway_ids": [
+        "student:us-j1-itp"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 503,
+      "observed_at": "2026-12-05T12:03:04Z"
+    },
+    {
+      "url": "https://ltr.boi.go.th/",
+      "pathway_ids": [
+        "main:th-ltr"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://ltr.boi.go.th/documents/BOI-brochure%202025-LTR.pdf",
+      "pathway_ids": [
+        "main:th-ltr"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://mb.gov.al/en/procedura-dhe-dokumentacioni-per-pajisjen-me-leje-qendrimi-dhe-leje-unike-residence-unique-permit-al-en/",
+      "pathway_ids": [
+        "main:al-nomad"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://mdec.my/derantau",
+      "pathway_ids": [
+        "main:my-derantau"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:52Z",
+      "final_url": "https://www.mdec.my/md-programmes/digital-nomad-pass"
+    },
+    {
+      "url": "https://mic.iom.sk/en/residence/temporary-residence/236-modra-karta-eu-2.html",
+      "pathway_ids": [
+        "main:sk-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://mic.iom.sk/en/residence/temporary-residence/983-temporary-residence-employment.html",
+      "pathway_ids": [
+        "main:sk-employment"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:58Z"
+    },
+    {
+      "url": "https://migration.gov.gr/en/",
+      "pathway_ids": [
+        "main:gr-fip"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://migration.gov.gr/en/golden-visa/",
+      "pathway_ids": [
+        "main:gr-golden"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://migration.gov.gr/wp-content/uploads/2024/10/1_%CE%9A%CE%A5%CE%91-%CE%94%CE%99%CE%9A%CE%91%CE%99%CE%9F%CE%9B%CE%9F%CE%93%CE%97%CE%A4%CE%99%CE%9A%CE%A9%CE%9D.pdf",
+      "pathway_ids": [
+        "main:gr-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://migri.fi/en/entrepreneur-and-startup-entrepreneur",
+      "pathway_ids": [
+        "main:fi-entrepreneur"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://migri.fi/en/eu-blue-card",
+      "pathway_ids": [
+        "main:fi-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://migri.fi/en/extended-permit-to-look-for-work",
+      "pathway_ids": [
+        "main:fi-jobsearch"
+      ],
+      "batch": "page-reader",
+      "http_status": null,
+      "curl_exit_code": 35
+    },
+    {
+      "url": "https://migri.fi/en/residence-permit-for-a-specialist",
+      "pathway_ids": [
+        "main:fi-specialist"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://migri.fi/en/residence-permit-to-look-for-work",
+      "pathway_ids": [
+        "main:fi-jobsearch"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:45Z",
+      "final_url": "https://migri.fi/en/after-graduation"
+    },
+    {
+      "url": "https://migri.fi/en/specialist",
+      "pathway_ids": [
+        "main:fi-specialist"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:57Z",
+      "final_url": "https://migri.fi/en/residence-permit-for-a-specialist"
+    },
+    {
+      "url": "https://migri.fi/en/start-up-entrepreneur",
+      "pathway_ids": [
+        "main:fi-entrepreneur"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:59Z",
+      "final_url": "https://migri.fi/en/residence-permit-for-a-startup-entrepreneur"
+    },
+    {
+      "url": "https://migri.fi/eu-blue-card",
+      "pathway_ids": [
+        "main:fi-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200,
+      "final_url": "https://migri.fi/en/eu-blue-card"
+    },
+    {
+      "url": "https://mm2h.gov.my/",
+      "pathway_ids": [
+        "main:my-mm2h"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:02Z",
+      "final_url": "https://www.mm2h.gov.my/"
+    },
+    {
+      "url": "https://mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/study/permit-studies/requirements/",
+      "pathway_ids": [
+        "main:pl-study"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://mos.cudzoziemcy.gov.pl/en/question-and-answer-database/permits-residence-and-work/eu-blue-card/",
+      "pathway_ids": [
+        "main:pl-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://mtca.gov.mt/personal-tax/individual/special-schemes/global-residence-programme-rules",
+      "pathway_ids": [
+        "main:mt-grp"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://mup.gov.hr/aliens-281621/286833?big=1",
+      "pathway_ids": [
+        "main:hr-nomad"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://mup.gov.hr/aliens-281621/stay-and-work/highly-qualified-third-country-nationals/281803",
+      "pathway_ids": [
+        "main:hr-bluecard"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:53Z",
+      "final_url": "https://mup.gov.hr/default.aspx"
+    },
+    {
+      "url": "https://mup.gov.hr/aliens-281621/stay-and-work/stay-and-work-of-third-country-nationals/281802",
+      "pathway_ids": [
+        "main:hr-work"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:55Z",
+      "final_url": "https://mup.gov.hr/default.aspx"
+    },
+    {
+      "url": "https://mup.gov.hr/aliens-281621/stay-and-work/temporary-stay-of-digital-nomads/286833",
+      "pathway_ids": [
+        "main:hr-nomad"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:50Z"
+    },
+    {
+      "url": "https://mup.gov.hr/aliens-281621/stay-and-work/work-of-third-country-nationals/281663",
+      "pathway_ids": [
+        "main:hr-work"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2025_03_40_545.html",
+      "pathway_ids": [
+        "main:hr-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://nomad.residencymalta.gov.mt/",
+      "pathway_ids": [
+        "main:mt-nomad"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:57Z"
+    },
+    {
+      "url": "https://nomad.residencymalta.gov.mt/nomad-eligibility/",
+      "pathway_ids": [
+        "main:mt-nomad"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://nyidanmark.dk/en-GB/News-Front-Page/2023/03/L46-news-2",
+      "pathway_ids": [
+        "main:dk-establishment"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://oif.gov.hu/en/residence-permit-for-guest-investor",
+      "pathway_ids": [
+        "main:hu-guestinvestor"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://oif.gov.hu/factsheets/residence-permit-for-hungarian-card",
+      "pathway_ids": [
+        "main:hu-card"
+      ],
+      "batch": "page-reader",
+      "http_status": 404,
+      "confirmed_404_at": "2026-12-05T12:05:08Z"
+    },
+    {
+      "url": "https://oif.gov.hu/factsheets/white-card-residency-for-digital-nomads",
+      "pathway_ids": [
+        "main:hu-whitecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 404,
+      "confirmed_404_at": "2026-12-05T12:05:06Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/",
+      "pathway_ids": [
+        "student:au-vet"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:08Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/australia-vet-tafe/",
+      "pathway_ids": [
+        "student:au-vet"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:03:09Z",
+      "confirmed_404_at": "2026-12-05T12:05:07Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/australia-whv-462/",
+      "pathway_ids": [
+        "student:au-whv-462"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:05Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/canada-coop/",
+      "pathway_ids": [
+        "student:ca-coop"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:02Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/georgia-slow/",
+      "pathway_ids": [
+        "student:georgia-long-stay"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:14Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/germany-ausbildung/",
+      "pathway_ids": [
+        "student:de-ausbildung"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:04Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/helpx-workaway/",
+      "pathway_ids": [
+        "student:helpx-workaway"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:18Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/ireland-whv/",
+      "pathway_ids": [
+        "student:ie-whv"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:08Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/japan-student-visa/",
+      "pathway_ids": [
+        "student:jp-language-school"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:01Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/netherlands-au-pair/",
+      "pathway_ids": [
+        "student:nl-aupair"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:12Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/new-zealand-whv/",
+      "pathway_ids": [
+        "student:nz-whv"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:06Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/ship-crew/",
+      "pathway_ids": [
+        "student:ship-crew"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:13Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/thailand-slow/",
+      "pathway_ids": [
+        "student:thailand-long-stay"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:15Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/usa-j1-itp/",
+      "pathway_ids": [
+        "student:us-j1-itp"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:11Z"
+    },
+    {
+      "url": "https://overseas-pathways.pages.dev/pathways/wwoof-global/",
+      "pathway_ids": [
+        "student:wwoof-global"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:17Z"
+    },
+    {
+      "url": "https://overseas.mofa.go.kr/my-en/brd/m_26576/view.do?page=1&seq=11",
+      "pathway_ids": [
+        "main:kr-d10"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://overseas.mofa.go.kr/ph-en/brd/m_3277/view.do?seq=738705",
+      "pathway_ids": [
+        "main:kr-f1d"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://pra.gov.ph/",
+      "pathway_ids": [
+        "main:ph-srrv"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:03Z",
+      "final_url": "https://www.pra.gov.ph/"
+    },
+    {
+      "url": "https://residencymalta.gov.mt/legal-framework-mprp-2/",
+      "pathway_ids": [
+        "main:mt-mprp"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:57Z"
+    },
+    {
+      "url": "https://residencymalta.gov.mt/wp-content/uploads/2025/02/S.L.-217.26-MPRP-Regulations-Updated-Version.pdf",
+      "pathway_ids": [
+        "main:mt-mprp"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://startupestonia.ee/et/startup-visa/",
+      "pathway_ids": [
+        "main:ee-startup"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://startupestonia.ee/startup-visa/",
+      "pathway_ids": [
+        "main:ee-startup"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:55Z"
+    },
+    {
+      "url": "https://study.gov.pl/",
+      "pathway_ids": [
+        "main:pl-study"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:51Z"
+    },
+    {
+      "url": "https://thailand.go.th/issue-focus-detail/3---destination-thailand-visa-dtv?hl=en",
+      "pathway_ids": [
+        "main:th-dtv",
+        "student:thailand-long-stay"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html",
+      "pathway_ids": [
+        "main:us-eb5"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:52Z"
+    },
+    {
+      "url": "https://travel.state.gov/content/travel/en/us-visas/immigrate/employment-based-immigrant-visas.html",
+      "pathway_ids": [
+        "main:us-eb1a",
+        "main:us-niw"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://u.ae/en/information-and-services/visa-and-emirates-id/residence-visas/golden-visa",
+      "pathway_ids": [
+        "main:ae-golden"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:53Z"
+    },
+    {
+      "url": "https://u.ae/en/information-and-services/visa-and-emirates-id/residence-visas/golden-visa?form=MG0AV3",
+      "pathway_ids": [
+        "main:ae-golden"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/119-136/t8/s1153/",
+      "pathway_ids": [
+        "main:us-eb5"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://vistoperitalia.esteri.it/home.aspx",
+      "pathway_ids": [
+        "main:it-elective"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:56Z",
+      "final_url": "https://vistoperitalia.esteri.it/"
+    },
+    {
+      "url": "https://vm.ee/en/consular-visa-and-travel-information/visa-information/application-long-stay-d-visa",
+      "pathway_ids": [
+        "main:ee-nomad"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:54Z"
+    },
+    {
+      "url": "https://workinromania.gov.ro/workinro/default/vize-si-sedere",
+      "pathway_ids": [
+        "main:ro-bluecard",
+        "main:ro-work"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:58Z"
+    },
+    {
+      "url": "https://workinromania.gov.ro/workinro/default/vize-si-sedere?lang=en",
+      "pathway_ids": [
+        "main:ro-work"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://wwoof.net/",
+      "pathway_ids": [
+        "student:wwoof-global"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.arbeitsagentur.de/jobsuche/",
+      "pathway_ids": [
+        "main:de-ausbildung",
+        "student:de-ausbildung"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:49Z",
+      "final_url": "https://www.arbeitsagentur.de/jobsuche/?suchbereich=jobs"
+    },
+    {
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2024-24099",
+      "pathway_ids": [
+        "main:es-nlv"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:59Z"
+    },
+    {
+      "url": "https://www.boi.gov.ph/wp-content/uploads/2025/01/2nd-Edition-2024-Citizens-Charter.pdf",
+      "pathway_ids": [
+        "main:ph-sirv"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry.html",
+      "pathway_ids": [
+        "main:ca-ee"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:47Z"
+    },
+    {
+      "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/rounds-invitations/category-based-selection.html",
+      "pathway_ids": [
+        "main:ca-ee-french"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/submit-profile/rounds-invitations.html",
+      "pathway_ids": [
+        "main:ca-ee-french"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:56Z",
+      "final_url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/rounds-invitations.html"
+    },
+    {
+      "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/submit-profile/rounds-invitations/category-based-selection.html",
+      "pathway_ids": [
+        "main:ca-ee-french"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:51Z",
+      "final_url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/rounds-invitations/category-based-selection.html"
+    },
+    {
+      "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/who-can-apply/federal-skilled-workers.html",
+      "pathway_ids": [
+        "main:ca-ee"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/provincial-nominees.html",
+      "pathway_ids": [
+        "main:ca-pnp"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/start-visa.html",
+      "pathway_ids": [
+        "main:ca-suv"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/after-graduation/about.html",
+      "pathway_ids": [
+        "main:ca-pgwp",
+        "student:ca-coop"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:01Z"
+    },
+    {
+      "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/after-graduation/eligibility.html",
+      "pathway_ids": [
+        "main:ca-pgwp"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/intern.html",
+      "pathway_ids": [
+        "student:ca-coop"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/while-you-study.html",
+      "pathway_ids": [
+        "student:ca-coop"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:03:04Z",
+      "confirmed_404_at": "2026-12-05T12:05:08Z"
+    },
+    {
+      "url": "https://www.cancilleria.gob.ec/",
+      "pathway_ids": [
+        "main:ec-deposit"
+      ],
+      "batch": "baseline-extra",
+      "http_status": null,
+      "curl_exit_code": 35,
+      "observed_at": "2026-12-05T12:02:56Z"
+    },
+    {
+      "url": "https://www.cic.gc.ca/english/immigrate/skilled/crs-tool.asp",
+      "pathway_ids": [
+        "main:ca-ee-french"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:52Z",
+      "final_url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/check-score.html"
+    },
+    {
+      "url": "https://www.economy.gov.sk/podnikatelske-prostredie/cudzinci-foreigners/foreigners-running-a-business-in-the-slovak-republic",
+      "pathway_ids": [
+        "main:sk-business"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/permit-types/critical-skills-employment-permit/",
+      "pathway_ids": [
+        "main:ie-critical"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.ess.gov.si/delodajalci/zaposlovanje-tujcev-iz-tretjih-drzav/enotno-dovoljenje/modra-karta-eu/",
+      "pathway_ids": [
+        "main:si-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.ess.gov.si/en/jobseekers/employment-of-non-eu-migrant-workers/work-in-slovenia/single-permit",
+      "pathway_ids": [
+        "main:si-singlepermit"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:00Z"
+    },
+    {
+      "url": "https://www.ess.gov.si/en/jobseekers/employment-of-non-eu-migrant-workers/work-in-slovenia/single-permit/",
+      "pathway_ids": [
+        "main:si-singlepermit"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.exteriores.gob.es/",
+      "pathway_ids": [
+        "main:es-dnv"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:52Z",
+      "final_url": "https://www.exteriores.gob.es/es/Paginas/index.aspx"
+    },
+    {
+      "url": "https://www.exteriores.gob.es/Embajadas/ottawa/en/ServiciosConsulares/Paginas/Consular/Telework-visa-%28Nomad-visa%29.aspx",
+      "pathway_ids": [
+        "main:es-dnv"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.france-visas.gouv.fr/en/activite-non-salariee-ou-liberale",
+      "pathway_ids": [
+        "main:fr-entrepreneur"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:54Z"
+    },
+    {
+      "url": "https://www.gacetaoficial.gob.pa/storage/gacetas/2026/09/30613/105241.pdf",
+      "pathway_ids": [
+        "main:pa-investor"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.gks.go.kr/ko/life/residenceAndStayInfo.do",
+      "pathway_ids": [
+        "main:kr-d10"
+      ],
+      "batch": "page-reader",
+      "http_status": null,
+      "curl_exit_code": 60
+    },
+    {
+      "url": "https://www.gob.mx/sre",
+      "pathway_ids": [
+        "main:mx-temporary"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:00Z"
+    },
+    {
+      "url": "https://www.gob.mx/tramites/ficha/visa-de-residencia-temporal/SRE260",
+      "pathway_ids": [
+        "main:mx-temporary"
+      ],
+      "batch": "page-reader",
+      "http_status": 200,
+      "final_url": "https://www.gob.mx/"
+    },
+    {
+      "url": "https://www.gov.cy/en/migration/press-release-by-the-deputy-ministry-of-migration-and-international-protection-on-the-eu-blue-card/",
+      "pathway_ids": [
+        "main:cy-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.gov.cy/mip-md/en/documents/application-for-eu-blue-card-eubc/",
+      "pathway_ids": [
+        "main:cy-bluecard"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:53Z"
+    },
+    {
+      "url": "https://www.gov.cy/mip-md/en/documents/companies-investors-permanent-residence-3/immigration-permits-for-investors/",
+      "pathway_ids": [
+        "main:cy-invest-pr"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.gov.cy/mip-md/en/documents/digital-nomads-and-family-members/",
+      "pathway_ids": [
+        "main:cy-nomad"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.gov.cy/mip-md/en/documents/immigration-permits-for-investors-ip/",
+      "pathway_ids": [
+        "main:cy-invest-pr"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:54Z"
+    },
+    {
+      "url": "https://www.gov.cy/mip-md/en/documents/remunerated-employment-single-permit-gen/",
+      "pathway_ids": [
+        "main:cy-singlepermit"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.gov.pt/servicos/pedir-um-visto-de-residencia-para-fixacao-de-residencia-de-reformados-religiosos-e-pessoas-que-vivem-de-rendimentos-proprios?_com_liferay_asset_publisher_web_portlet_AssetPublisherPortlet_INSTANCE_5CU7duaKJFwj_mvcPath=%2Fview.jsp",
+      "pathway_ids": [
+        "main:pt-d7"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.gov.si/en/news/2025-11-21-temporary-residence-permit-for-digital-nomads/",
+      "pathway_ids": [
+        "main:si-nomad"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.gov.si/en/topics/digital-nomads/",
+      "pathway_ids": [
+        "main:si-nomad"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:02:51Z",
+      "confirmed_404_at": "2026-12-05T12:05:08Z"
+    },
+    {
+      "url": "https://www.gov.uk/global-talent",
+      "pathway_ids": [
+        "main:uk-globaltalent"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.gov.uk/graduate-visa",
+      "pathway_ids": [
+        "main:uk-graduate"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.gov.uk/graduate-visa/course-you-studied",
+      "pathway_ids": [
+        "main:uk-graduate"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-global-talent",
+      "pathway_ids": [
+        "main:uk-globaltalent"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.gov.uk/high-potential-individual-visa",
+      "pathway_ids": [
+        "main:uk-hpi"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:43Z"
+    },
+    {
+      "url": "https://www.gov.uk/high-potential-individual-visa/eligibility",
+      "pathway_ids": [
+        "main:uk-hpi"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.gov.uk/high-potential-individual-visa/how-much-it-costs",
+      "pathway_ids": [
+        "main:uk-hpi"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.gov.uk/innovator-founder-visa",
+      "pathway_ids": [
+        "main:uk-innovator"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:52Z"
+    },
+    {
+      "url": "https://www.gov.uk/innovator-founder-visa/eligibility",
+      "pathway_ids": [
+        "main:uk-innovator"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.gov.uk/innovator-founder-visa/knowledge-of-english",
+      "pathway_ids": [
+        "main:uk-innovator"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.gov.uk/skilled-worker-visa",
+      "pathway_ids": [
+        "main:uk-skilled"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.gov.uk/skilled-worker-visa/knowledge-of-english",
+      "pathway_ids": [
+        "main:uk-skilled"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.govern.ad/ca/tematiques/immigracio/residencia/residencia-sense-treball-autoritzacio-inicial",
+      "pathway_ids": [
+        "main:ad-passive"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.gub.uy/ministerio-relaciones-exteriores/",
+      "pathway_ids": [
+        "main:uy-rentista"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:52Z"
+    },
+    {
+      "url": "https://www.gub.uy/tramites/residencia-legal-permanente",
+      "pathway_ids": [
+        "main:uy-rentista"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.helpx.net/",
+      "pathway_ids": [
+        "student:helpx-workaway"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.hikorea.go.kr/",
+      "pathway_ids": [
+        "main:kr-f1d",
+        "main:kr-toptier"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:02Z"
+    },
+    {
+      "url": "https://www.ica.gov.sg/enter-transit-depart/for-foreigners/long-term-pass",
+      "pathway_ids": [
+        "main:sg-ltvp"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:02:47Z",
+      "confirmed_404_at": "2026-12-05T12:05:08Z",
+      "final_url": "https://www.ica.gov.sg/information-and-e-services/for-foreigners/long-term-pass"
+    },
+    {
+      "url": "https://www.ica.gov.sg/reside/LTVP/apply/graduate-from-an-institute-of-higher-learning-seeking-employment-in-singapore",
+      "pathway_ids": [
+        "main:sg-ltvp"
+      ],
+      "batch": "page-reader",
+      "http_status": 200,
+      "final_url": "https://www.ica.gov.sg/information-and-e-services/long-term-visit-and-study/long-term-visit-pass/long-term-visit-pass-application-renewal/graduate-from-an-institute-of-higher-learning-seeking-employment-in-singapore"
+    },
+    {
+      "url": "https://www.immd.gov.hk/eng/services/e-services.html",
+      "pathway_ids": [
+        "main:hk-ttps"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:02:44Z",
+      "confirmed_404_at": "2026-12-05T12:05:08Z"
+    },
+    {
+      "url": "https://www.immd.gov.hk/eng/services/visas/ASMTP.html",
+      "pathway_ids": [
+        "hk:asmtp"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.immd.gov.hk/eng/services/visas/IANG.html",
+      "pathway_ids": [
+        "hk:iang",
+        "main:hk-iang"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.immd.gov.hk/eng/services/visas/TTPS.html",
+      "pathway_ids": [
+        "hk:ttps-a",
+        "hk:ttps-b",
+        "hk:ttps-c",
+        "main:hk-ttps"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.immd.gov.hk/eng/services/visas/quality_migrant_admission_scheme.html",
+      "pathway_ids": [
+        "main:hk-qmas"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.immd.gov.hk/hks/services/visas/ASMTP.html",
+      "pathway_ids": [
+        "hk:asmtp"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:07Z"
+    },
+    {
+      "url": "https://www.immd.gov.hk/pdf/aggregate_list.pdf",
+      "pathway_ids": [
+        "hk:ttps-b",
+        "hk:ttps-c",
+        "main:hk-ttps"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.immigration.go.kr/bbs/immigration/220/593819/artclView.do",
+      "pathway_ids": [
+        "main:kr-toptier"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.immigration.govt.nz/new-zealand-visas",
+      "pathway_ids": [
+        "main:nz-seasonal"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:51Z"
+    },
+    {
+      "url": "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/china-special-work-visa",
+      "pathway_ids": [
+        "main:nz-whv"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:43Z"
+    },
+    {
+      "url": "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/china-working-holiday-visa",
+      "pathway_ids": [
+        "student:nz-whv"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:02Z"
+    },
+    {
+      "url": "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/post-study-work-visa",
+      "pathway_ids": [
+        "main:nz-psw"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:47Z"
+    },
+    {
+      "url": "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/skilled-migrant-category-resident-visa",
+      "pathway_ids": [
+        "main:nz-smc"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:45Z"
+    },
+    {
+      "url": "https://www.immigration.govt.nz/visas/active-investor-plus-visa/",
+      "pathway_ids": [
+        "main:nz-aip"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.immigration.govt.nz/visas/china-special-work-visa/",
+      "pathway_ids": [
+        "main:nz-whv"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.immigration.govt.nz/visas/china-working-holiday-visa/",
+      "pathway_ids": [
+        "main:nz-whv",
+        "student:nz-whv"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.immigration.govt.nz/visas/post-study-work-visa/",
+      "pathway_ids": [
+        "main:nz-psw"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.immigration.govt.nz/visas/recognised-seasonal-employer-limited-visa/",
+      "pathway_ids": [
+        "main:nz-seasonal"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.immigration.govt.nz/visas/skilled-migrant-category-resident-visa/",
+      "pathway_ids": [
+        "main:nz-smc"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.imo.org/",
+      "pathway_ids": [
+        "student:ship-crew"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:05Z"
+    },
+    {
+      "url": "https://www.inclusion.gob.es/web/migraciones/home",
+      "pathway_ids": [
+        "main:es-jobseeker"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:44Z"
+    },
+    {
+      "url": "https://www.integrazionemigranti.gov.it/en-gb/Ricerca-news/Dettaglio-news/id/3835/Who-are-the-digital-nomads-How-can-they-enter-Italy-",
+      "pathway_ids": [
+        "main:it-nomad"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:56Z"
+    },
+    {
+      "url": "https://www.integrazionemigranti.gov.it/it-it/Ricerca-news/Dettaglio-news/id/1893/t/45/Il-permesso-di-soggiorno-per-attesa-occupazione-Quando-si-puo-richiedere",
+      "pathway_ids": [
+        "main:it-attesa"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.integrazionemigranti.gov.it/it-it/Ricerca-news/Dettaglio-news/id/1978/Cose-e-come-si-richiede-la-carta-blue-Ue",
+      "pathway_ids": [
+        "main:it-bluecard"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:57Z"
+    },
+    {
+      "url": "https://www.invest.gov.tr/en/investmentguide/pages/acquiring-property-and-citizenship.aspx",
+      "pathway_ids": [
+        "main:tr-cbi"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.ireland.ie/en/dfa/visas-for-ireland/working-holiday-authorisation/",
+      "pathway_ids": [
+        "student:ie-whv"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:03:02Z"
+    },
+    {
+      "url": "https://www.irishimmigration.ie/coming-to-study-in-ireland/",
+      "pathway_ids": [
+        "main:ie-language"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:47Z"
+    },
+    {
+      "url": "https://www.irishimmigration.ie/coming-to-study-in-ireland/what-are-my-study-options/a-third-level-course-or-a-language-course/",
+      "pathway_ids": [
+        "main:ie-language"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.irishimmigration.ie/coming-to-work-in-ireland/what-are-my-options-for-working-in-ireland/coming-to-work-for-more-than-90-days/start-up-entrepreneur-programme-step/",
+      "pathway_ids": [
+        "main:ie-step"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.irishimmigration.ie/coming-to-work-in-ireland/what-are-my-options-for-working-in-ireland/coming-to-work-for-more-than-90-days/working-holidays-in-ireland/",
+      "pathway_ids": [
+        "student:ie-whv"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.irishimmigration.ie/my-situation-has-changed-since-i-arrived-in-ireland/third-level-graduate-programme/",
+      "pathway_ids": [
+        "main:ie-graduate"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.irishimmigration.ie/registering-your-immigration-permission/how-to-register-your-immigration-permission-for-the-first-time/required-documents/",
+      "pathway_ids": [
+        "main:ie-language"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.irishimmigration.ie/reminder-on-student-finance-requirements-from-30-june-2025/",
+      "pathway_ids": [
+        "main:ie-language"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.jetro.go.jp/en/invest/setting_up/section2/page4.html",
+      "pathway_ids": [
+        "main:jp-gijinkoku"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.legislation.gov.au/F1996B03551/2026-01-22/2026-01-22/text/original/epub/OEBPS/document_3/document_3.html",
+      "pathway_ids": [
+        "main:au-858"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/de/studium-ausbildung/ausbildung-in-deutschland/voraussetzungen?tstamp=1787819042",
+      "pathway_ids": [
+        "main:de-ausbildung"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/",
+      "pathway_ids": [
+        "main:de-ausbildung"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:50Z"
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/staying-in-germany-after-studies",
+      "pathway_ids": [
+        "main:de-jobsearch"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/study-training/training",
+      "pathway_ids": [
+        "main:de-ausbildung",
+        "student:de-ausbildung"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:49Z"
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/visa-recognition/opportunity-card/job-search",
+      "pathway_ids": [
+        "main:de-chancenkarte"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/visa-recognition/visa-types/eu-blue-card",
+      "pathway_ids": [
+        "main:de-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/visa-recognition/visa-types/other/self-employment",
+      "pathway_ids": [
+        "main:de-freelance"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/visa-recognition/visa-types/studying",
+      "pathway_ids": [
+        "main:de-study"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/visa-recognition/visa-types/training",
+      "pathway_ids": [
+        "student:de-ausbildung"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/visa-residence/types/eu-blue-card",
+      "pathway_ids": [
+        "main:de-bluecard"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:55Z"
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/visa-residence/types/jobseekers",
+      "pathway_ids": [
+        "main:de-jobsearch"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:45Z"
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/visa-residence/types/opportunity-card",
+      "pathway_ids": [
+        "main:de-chancenkarte"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:43Z"
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/visa-residence/types/other/self-employment",
+      "pathway_ids": [
+        "main:de-freelance"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:58Z",
+      "final_url": "https://www.make-it-in-germany.com/en/visa-recognition/visa-types/other/self-employment"
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/visa-residence/types/work-qualified-professionals",
+      "pathway_ids": [
+        "main:de-skilled"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:57Z"
+    },
+    {
+      "url": "https://www.make-it-in-germany.com/en/visa-residence/types/work-qualified-professionals/print",
+      "pathway_ids": [
+        "main:de-skilled"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.mdec.my/api/media/file/DE-Rantau_Pass_FAQ_Version-11_%2029102026.pdf",
+      "pathway_ids": [
+        "main:my-derantau"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.mdec.my/md-programmes/digital-nomad-pass",
+      "pathway_ids": [
+        "main:my-derantau"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.mfa.gov.ge/en/news/425297-28-misidan-saqartvelosa-da-chinetis-sakhalkho-respublikas-shoris-uvizo-mimosvlis-shesakheb-shetankhm",
+      "pathway_ids": [
+        "main:ge-visafree"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.mfa.gr/en/services/working-in-greece-as-a-digital-nomad/",
+      "pathway_ids": [
+        "main:gr-nomad"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:55Z"
+    },
+    {
+      "url": "https://www.mfa.gr/services/working-in-greece-as-a-digital-nomad/",
+      "pathway_ids": [
+        "main:gr-nomad"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.mig.government.bg/3263-issuance-of-a-sertificate-for-a-high-tech-and-or-innovative-project-startup-visa/?lang=en",
+      "pathway_ids": [
+        "main:bg-startup"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.migracion.gob.pa/",
+      "pathway_ids": [
+        "main:pa-investor"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:03Z"
+    },
+    {
+      "url": "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/",
+      "pathway_ids": [
+        "main:at-jobseeker"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:44Z"
+    },
+    {
+      "url": "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/eubluecard/",
+      "pathway_ids": [
+        "main:at-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/self-employedkeyworkers/",
+      "pathway_ids": [
+        "main:at-selfemployed"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/start-up-founders/",
+      "pathway_ids": [
+        "main:at-selfemployed"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:53Z"
+    },
+    {
+      "url": "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/very-highly-qualified-workers/",
+      "pathway_ids": [
+        "main:at-jobseeker"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.migrationsverket.se/en/you-want-to-apply/work/employee-or-self-employed/employees.html",
+      "pathway_ids": [
+        "main:se-work"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.migrationsverket.se/en/you-want-to-apply/work/employee-or-self-employed/eu-blue-cards.html",
+      "pathway_ids": [
+        "main:se-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.migrationsverket.se/en/you-want-to-apply/work/employee-or-self-employed/self-employed-people.html",
+      "pathway_ids": [
+        "main:se-selfemployed"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.migrationsverket.se/en/you-want-to-apply/work/find-a-job.html",
+      "pathway_ids": [
+        "main:se-jobsearch"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:02:43Z",
+      "confirmed_404_at": "2026-12-05T12:05:06Z"
+    },
+    {
+      "url": "https://www.migrationsverket.se/en/you-want-to-apply/work/look-for-work/look-for-work-or-start-a-business.html",
+      "pathway_ids": [
+        "main:se-jobsearch"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.mlsp.government.bg/obshch-rezhim-za-rabota-na-grazhdani-na-treti-drzhavi-v-blgariya",
+      "pathway_ids": [
+        "main:bg-singlepermit"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:54Z"
+    },
+    {
+      "url": "https://www.mlsp.government.bg/sinya-karta-na-es",
+      "pathway_ids": [
+        "main:bg-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.mm2h.gov.my/category/overview",
+      "pathway_ids": [
+        "main:my-mm2h"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.mofa.go.jp/ca/fna/page22e_001037.html",
+      "pathway_ids": [
+        "main:jp-jfind"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/",
+      "pathway_ids": [
+        "main:jp-jfind"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:44Z"
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/applications/guide/kanri_qa.html",
+      "pathway_ids": [
+        "main:jp-tokutei-katsudo"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/applications/resources/10_00237.html",
+      "pathway_ids": [
+        "main:jp-business"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/applications/status/business-manager.html",
+      "pathway_ids": [
+        "main:jp-business"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:52Z"
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/applications/status/businessmanager",
+      "pathway_ids": [
+        "main:jp-business"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/applications/status/designatedactivities.html",
+      "pathway_ids": [
+        "main:jp-tokutei-katsudo"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:44Z"
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/applications/status/designatedactivities02_00004.html",
+      "pathway_ids": [
+        "main:jp-hsp"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/applications/status/gijinkoku",
+      "pathway_ids": [
+        "main:jp-gijinkoku"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/applications/status/gijinkoku.html",
+      "pathway_ids": [
+        "main:jp-gijinkoku"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:45Z"
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/applications/status/highly_skilled.html",
+      "pathway_ids": [
+        "main:jp-hsp"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:47Z"
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/applications/status/student.html",
+      "pathway_ids": [
+        "student:jp-language-school"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:03:00Z"
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/content/001448070.pdf",
+      "pathway_ids": [
+        "main:jp-business"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/content/930004452.pdf",
+      "pathway_ids": [
+        "main:jp-ssw"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/policies/ssw/index.html",
+      "pathway_ids": [
+        "main:jp-ssw"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:46Z"
+    },
+    {
+      "url": "https://www.moj.go.jp/isa/publications/materials/nyuukokukanri07_00212.html",
+      "pathway_ids": [
+        "main:jp-jfind"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 403,
+      "observed_at": "2026-12-05T12:02:43Z"
+    },
+    {
+      "url": "https://www.moj.go.kr/bbs/immigration/214/607306/artclView.do",
+      "pathway_ids": [
+        "main:kr-toptier"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.mom.gov.sg/passes-and-permits/employment-pass",
+      "pathway_ids": [
+        "main:sg-ep"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:46Z"
+    },
+    {
+      "url": "https://www.mom.gov.sg/passes-and-permits/employment-pass/eligibility",
+      "pathway_ids": [
+        "main:sg-ep"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.mom.gov.sg/passes-and-permits/overseas-networks-expertise-pass",
+      "pathway_ids": [
+        "main:sg-onepass"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:47Z"
+    },
+    {
+      "url": "https://www.mom.gov.sg/passes-and-permits/overseas-networks-expertise-pass/eligibility",
+      "pathway_ids": [
+        "main:sg-onepass"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.mom.gov.sg/passes-and-permits/work-holiday-programme/eligibility",
+      "pathway_ids": [
+        "main:sg-whp"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.mom.gov.sg/passes-and-permits/work-holiday-programme/eligibility/",
+      "pathway_ids": [
+        "main:sg-whp"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:43Z"
+    },
+    {
+      "url": "https://www.mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/activity-business/",
+      "pathway_ids": [
+        "main:pl-business"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/work/blue-card/requirements/",
+      "pathway_ids": [
+        "main:pl-bluecard"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:58Z"
+    },
+    {
+      "url": "https://www.mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/work/permit-uniform/introduction/",
+      "pathway_ids": [
+        "main:pl-work"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:59Z",
+      "final_url": "https://www.mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/work/single-permit/introduction/"
+    },
+    {
+      "url": "https://www.mos.cudzoziemcy.gov.pl/en/question-and-answer-database/permits-residence-and-work/",
+      "pathway_ids": [
+        "main:pl-work"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.msa.gov.cn/",
+      "pathway_ids": [
+        "student:ship-crew"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:06Z"
+    },
+    {
+      "url": "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work",
+      "pathway_ids": [
+        "main:dk-positivelist"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:48Z"
+    },
+    {
+      "url": "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work/Establishment%20card",
+      "pathway_ids": [
+        "main:dk-establishment"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:02:44Z",
+      "confirmed_404_at": "2026-12-05T12:05:06Z"
+    },
+    {
+      "url": "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work/Pay-Limit-Scheme",
+      "pathway_ids": [
+        "main:dk-positivelist"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work/Start-up-Denmark/",
+      "pathway_ids": [
+        "main:dk-startup"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:55Z"
+    },
+    {
+      "url": "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work/Start-up-Denmark/?anchor=E93F382B5F8A48899D96E9539DCA0035C1E1B26E05C14EC4A8FA2D2851159F3D",
+      "pathway_ids": [
+        "main:dk-startup"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.nyidanmark.dk/en-GB/You-want-to-extend/Work---extension/Establishment-card",
+      "pathway_ids": [
+        "main:dk-establishment"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.oif.gov.hu/factsheets/eu-blue-card",
+      "pathway_ids": [
+        "main:hu-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 404,
+      "confirmed_404_at": "2026-12-05T12:05:07Z",
+      "final_url": "https://oif.gov.hu/factsheets/eu-blue-card"
+    },
+    {
+      "url": "https://www.oif.gov.hu/factsheets/residence-permit-for-guest-investor",
+      "pathway_ids": [
+        "main:hu-guestinvestor"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:02:56Z",
+      "confirmed_404_at": "2026-12-05T12:05:09Z",
+      "final_url": "https://oif.gov.hu/factsheets/residence-permit-for-guest-investor"
+    },
+    {
+      "url": "https://www.oph.fi/en/education-and-qualifications/information-study-opportunities-vet-and-residence-finland",
+      "pathway_ids": [
+        "main:fi-vet"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.oph.fi/en/education-system/vocational-education-and-training-finland",
+      "pathway_ids": [
+        "main:fi-vet"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:02:49Z",
+      "confirmed_404_at": "2026-12-05T12:05:06Z"
+    },
+    {
+      "url": "https://www.pmlp.gov.lv/en/employment-foreigners",
+      "pathway_ids": [
+        "main:lv-employment"
+      ],
+      "batch": "page-reader",
+      "http_status": null,
+      "curl_exit_code": 28
+    },
+    {
+      "url": "https://www.pmlp.gov.lv/en/eu-blue-card",
+      "pathway_ids": [
+        "main:lv-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": null,
+      "curl_exit_code": 28
+    },
+    {
+      "url": "https://www.pmlp.gov.lv/en/receiving-long-term-visa-remote-work",
+      "pathway_ids": [
+        "main:lv-remote"
+      ],
+      "batch": "page-reader",
+      "http_status": null,
+      "curl_exit_code": 92
+    },
+    {
+      "url": "https://www.pmlp.gov.lv/en/share-capital-investor",
+      "pathway_ids": [
+        "main:lv-investor"
+      ],
+      "batch": "page-reader",
+      "http_status": null,
+      "curl_exit_code": 28
+    },
+    {
+      "url": "https://www.portaleimmigrazione.it/",
+      "pathway_ids": [
+        "main:it-attesa"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:44Z"
+    },
+    {
+      "url": "https://www.pra.gov.ph/SRRVisa",
+      "pathway_ids": [
+        "main:ph-srrv"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.quebec.ca/en/immigration/permanent/quebec-experience-program",
+      "pathway_ids": [
+        "main:ca-peq"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:02:47Z",
+      "confirmed_404_at": "2026-12-05T12:05:06Z"
+    },
+    {
+      "url": "https://www.quebec.ca/immigration/permanente/travailleurs-qualifies/programme-experience-quebecoise",
+      "pathway_ids": [
+        "main:ca-peq"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.sem.admin.ch/dam/en/sd-web/cmA1JoMin1JJ/weisungen-aig-kap4.pdf",
+      "pathway_ids": [
+        "main:ch-selfemployed"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.sem.admin.ch/sem/en/home/themen/arbeit/nicht-eu_efta-angehoerige/grundlagen_zur_arbeitsmarktzulassung.html",
+      "pathway_ids": [
+        "main:ch-selfemployed"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:02:59Z",
+      "confirmed_404_at": "2026-12-05T12:05:07Z"
+    },
+    {
+      "url": "https://www.service-public.fr/particuliers/vosdroits/F16922",
+      "pathway_ids": [
+        "main:fr-rece"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:44Z",
+      "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F16922"
+    },
+    {
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F16922",
+      "pathway_ids": [
+        "main:fr-talent-employee"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F16922?lang=en",
+      "pathway_ids": [
+        "main:fr-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F17319",
+      "pathway_ids": [
+        "main:fr-rece"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.ssw.go.jp/en/about/sswv/",
+      "pathway_ids": [
+        "main:jp-ssw"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.ssw.go.jp/en/faq/",
+      "pathway_ids": [
+        "main:jp-ssw"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.startuplithuania.com/entry-to-lithuania/",
+      "pathway_ids": [
+        "main:lt-startup"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.studiare-in-italia.it/studentistranieri/",
+      "pathway_ids": [
+        "main:it-study"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 502,
+      "observed_at": "2026-12-05T12:02:48Z"
+    },
+    {
+      "url": "https://www.study-in-germany.de/",
+      "pathway_ids": [
+        "main:de-study"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:49Z",
+      "final_url": "https://www.study-in-germany.com/de/"
+    },
+    {
+      "url": "https://www.studyaustralia.gov.au/",
+      "pathway_ids": [
+        "student:au-vet"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:04Z"
+    },
+    {
+      "url": "https://www.studyaustralia.gov.au/en/plan-your-move/your-guide-to-visas/student-visa-subclass-500",
+      "pathway_ids": [
+        "student:au-vet"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.studyaustralia.gov.au/en/plan-your-studies/vocational-education-and-training",
+      "pathway_ids": [
+        "student:au-vet"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.studyinjapan.go.jp/en/",
+      "pathway_ids": [
+        "main:jp-language-school",
+        "student:jp-language-school"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:49Z"
+    },
+    {
+      "url": "https://www.studyinjapan.go.jp/en/planning/learn-about-schools/japanese-language-schools/",
+      "pathway_ids": [
+        "main:jp-language-school",
+        "student:jp-language-school"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.studyinjapan.go.jp/en/work-in-japan/employment/",
+      "pathway_ids": [
+        "main:jp-tokutei-katsudo"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.studyinjapan.go.jp/en/work-in-japan/part-time-jobs/",
+      "pathway_ids": [
+        "student:jp-language-school"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.thaiembassy.at/en/coe.html",
+      "pathway_ids": [
+        "main:th-dtv",
+        "student:thailand-long-stay"
+      ],
+      "batch": "page-reader",
+      "http_status": 403
+    },
+    {
+      "url": "https://www.thaievisa.go.th/",
+      "pathway_ids": [
+        "main:th-dtv",
+        "student:thailand-long-stay"
+      ],
+      "batch": "page-reader",
+      "http_status": 200,
+      "final_url": "https://www.thaievisa.go.th/website_maintenance"
+    },
+    {
+      "url": "https://www.udi.no/en/want-to-apply/work-immigration/job-seekers",
+      "pathway_ids": [
+        "main:no-jobseeker"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.udi.no/en/want-to-apply/work-immigration/job-seekers/",
+      "pathway_ids": [
+        "main:no-jobseeker"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:45Z"
+    },
+    {
+      "url": "https://www.udi.no/en/want-to-apply/work-immigration/self-employed-person/",
+      "pathway_ids": [
+        "main:no-selfemployed"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 404,
+      "observed_at": "2026-12-05T12:02:50Z",
+      "confirmed_404_at": "2026-12-05T12:05:06Z"
+    },
+    {
+      "url": "https://www.udi.no/en/want-to-apply/work-immigration/skilled-workers",
+      "pathway_ids": [
+        "main:no-selfemployed"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.universitaly.it/en/first-steps",
+      "pathway_ids": [
+        "main:it-study"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.uradni-list.si/glasilo-uradni-list-rs/vsebina/2025-01-1286/zakon-o-spremembah-in-dopolnitvah-zakona-o-zaposlovanju-samozaposlovanju-in-delu-tujcev-zzsdt-e",
+      "pathway_ids": [
+        "main:si-bluecard"
+      ],
+      "batch": "page-reader",
+      "http_status": null,
+      "curl_exit_code": 60
+    },
+    {
+      "url": "https://www.uscis.gov/sites/default/files/document/policy-manual-updates/20240827-STEMOPT.pdf",
+      "pathway_ids": [
+        "main:us-opt"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.uscis.gov/sites/default/files/document/policy-manual-updates/20250115-Employment-BasedNationalInterestWaivers.pdf",
+      "pathway_ids": [
+        "main:us-niw"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations",
+      "pathway_ids": [
+        "main:us-h1b"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:46Z"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/permanent-workers/eb-5-immigrant-investor-program",
+      "pathway_ids": [
+        "main:us-eb5"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:52Z"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/permanent-workers/employment-based-immigration-first-preference-eb-1",
+      "pathway_ids": [
+        "main:us-eb1a"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:01Z"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/permanent-workers/employment-based-immigration-second-preference-eb-2",
+      "pathway_ids": [
+        "main:us-niw"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:47Z"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+      "pathway_ids": [
+        "main:us-opt"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:45Z"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/temporary-workers/o-1-visa-individuals-with-extraordinary-ability-or-achievement",
+      "pathway_ids": [
+        "main:us-o1"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:49Z"
+    },
+    {
+      "url": "https://www.visa.go.kr/",
+      "pathway_ids": [
+        "main:kr-d10"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:02:45Z"
+    },
+    {
+      "url": "https://www.vistos.mne.gov.pt/en/national-visas/general-information/types-of-visa",
+      "pathway_ids": [
+        "main:pt-d7"
+      ],
+      "batch": "baseline-extra",
+      "http_status": null,
+      "curl_exit_code": 35,
+      "observed_at": "2026-12-05T12:02:53Z"
+    },
+    {
+      "url": "https://www.vistos.mne.gov.pt/en/national-visas/necessary-documentation/remote-work-visa",
+      "pathway_ids": [
+        "main:pt-d8"
+      ],
+      "batch": "baseline-extra",
+      "http_status": null,
+      "curl_exit_code": 35,
+      "observed_at": "2026-12-05T12:02:53Z"
+    },
+    {
+      "url": "https://www.vm.ee/en/consular-visa-and-travel-information/visa-information/application-long-stay-d-visa",
+      "pathway_ids": [
+        "main:ee-nomad"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.workaway.info/",
+      "pathway_ids": [
+        "student:helpx-workaway"
+      ],
+      "batch": "baseline-extra",
+      "http_status": 200,
+      "observed_at": "2026-12-05T12:03:06Z"
+    },
+    {
+      "url": "https://www.workaway.info/en/info/how-it-works/workawayer",
+      "pathway_ids": [
+        "student:helpx-workaway"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://www.workinginbelgium.fgov.be/en/home.html",
+      "pathway_ids": [
+        "main:be-singlepermit"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://xxgk.mot.gov.cn/jigou/fgs/202607/t20260715_4209687.html",
+      "pathway_ids": [
+        "student:ship-crew"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    },
+    {
+      "url": "https://ypergasias.gov.gr/en/labour-relations/individual-employment-relations/work-for-third-country-nationals-in-greece/",
+      "pathway_ids": [
+        "main:gr-employment"
+      ],
+      "batch": "page-reader",
+      "http_status": 200
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+import { quarantinedDocuments } from "./shared/source-document.js";
+import quarantine from "./shared/source-quarantine.json";
 import { defineConfig } from "vite";
 import path from "node:path";
 import { readFileSync } from "node:fs";
@@ -8,6 +10,11 @@ const navigation = readFileSync(
 );
 
 export default defineConfig({
+  define: {
+    __QUARANTINED_SOURCE_URLS__: JSON.stringify(
+      quarantinedDocuments(quarantine),
+    ),
+  },
   appType: "mpa",
   root: "client",
   plugins: [

@@ -645,3 +645,81 @@ test("credits fit 390 pixels with the complete baseline hash and license links",
     (await page.request.get("/licenses/syncopate-apache.txt")).status(),
   ).toBe(200);
 });
+
+test("a reviewer can inspect source repairs and prepare a registration without publishing", async ({
+  page,
+}) => {
+  const url = "/api/v1/internal/policy/source-repairs";
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/policy#source-repairs");
+  expect((await page.request.get(url)).status()).toBe(401);
+  const panel = page.locator("#source-repairs");
+  await expect(panel).not.toBeVisible();
+  await page
+    .getByLabel("Reviewer passphrase")
+    .fill(readFileSync(passphraseFile!, "utf8").trim());
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(panel).toBeVisible();
+  const { tasks } = (await (await page.request.get(url)).json())
+    .data as import("../../shared/source-repair-queue.js").SourceRepairQueue;
+  expect(tasks.length).toBeGreaterThan(0);
+  const task = tasks.find((item) => item.pathways[0].candidate) ?? tasks[0];
+  const path = task.pathways[0];
+  const detail = panel.locator(`details[data-repair-id="${task.task_id}"]`);
+  const inspect = async () => {
+    const summary = panel.locator("#repair-list > details > summary");
+    await expect(summary).toContainText(`Pending repairs (${tasks.length})`);
+    await summary.click();
+    await expect(panel.locator("[data-repair-id]")).toHaveCount(tasks.length);
+    await detail.locator(":scope > summary").click();
+    await expect(detail.getByText("HTTP 404", { exact: true })).toBeVisible();
+    await expect(
+      detail.getByText(task.observed_at, { exact: true }),
+    ).toBeVisible();
+    const broken = detail.getByText(task.url, { exact: true });
+    await expect(broken).toBeVisible();
+    expect(await broken.evaluate((node) => node.closest("a"))).toBeNull();
+    for (const affected of task.pathways) {
+      await expect(
+        detail.getByText(affected.pathway_id, { exact: true }),
+      ).toBeVisible();
+      if (affected.candidate) {
+        const candidate = detail
+          .locator(`[data-pathway-id="${affected.pathway_id}"]`)
+          .getByRole("link", { name: /Candidate/ });
+        await expect(candidate).toHaveAttribute("href", affected.candidate.url);
+        await expect(candidate).toHaveAttribute("target", "_blank");
+      }
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  };
+  await inspect();
+  await page.reload();
+  await inspect();
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST") writes.push(r.url());
+  });
+  const prepare = detail
+    .getByRole("button", { name: "Prepare registration" })
+    .first();
+  await prepare.click();
+  const registration = page.locator("#additional-source");
+  await expect(registration.getByLabel("Mapped pathway")).toHaveValue(
+    path.pathway_id,
+  );
+  const address = registration.getByLabel("Exact HTTPS URL");
+  await expect(address).toHaveValue(path.candidate?.url ?? "");
+  await address.fill("https://example.test/draft");
+  await prepare.click();
+  await expect(address).toHaveValue("https://example.test/draft");
+  expect(writes).toHaveLength(0);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(panel).not.toBeVisible();
+  await expect(panel.locator("[data-repair-id]")).toHaveCount(0);
+  expect((await page.request.get(url)).status()).toBe(401);
+});

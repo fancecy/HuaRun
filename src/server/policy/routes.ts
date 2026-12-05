@@ -1,3 +1,4 @@
+import { sourceRepairQueue } from "./source-repairs.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ajv, requireObject } from "../../shared/schema.js";
 import { AppError } from "../../shared/types.js";
@@ -234,6 +235,10 @@ export function installPolicyRoutes(
     expires_at: new Date(actor.expires_at).toISOString(),
   }));
   internal("GET", "/state", async () => review.state());
+  internal("GET", "/source-repairs", async (r) => {
+    requireObject(r.query ?? {}, []);
+    return sourceRepairQueue();
+  });
   internal("GET", "/coverage", async (r) => {
     requireObject(r.query ?? {}, []);
     return review.coverageCatalogue();

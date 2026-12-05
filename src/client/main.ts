@@ -1,3 +1,4 @@
+import { linkFor } from "./source-links.js";
 import "./prototype.css";
 import "./style.css";
 import { fieldNames, valueSchemas } from "../shared/schema";
@@ -310,11 +311,7 @@ function renderCards(rows: any[], append = false) {
       (p) =>
         `<article class="path-card"><div class="path-heading"><span>${esc(p.destination_label)}</span><span class="foundation-status">${esc(p.native_status || p.evaluation_state)}</span></div><h3>${esc(p.title || p.pathway_id)}</h3><p class="pathid">${esc(p.pathway_id)} · ${esc(p.type)}</p>${p.native_score !== undefined ? `<p>Native score <strong>${p.native_score}</strong> · ${esc(p.scoring_model)}</p>` : ""}<p class="muted">${p.evaluation_state === "not_integrated" ? "Catalogue only. This module cannot be evaluated in this version." : "Unreviewed rule replay · not an eligibility decision"}</p><details><summary>Conditions and sources</summary>${p.condition_states ? `<ul>${p.condition_states.map((c: any) => `<li>${esc(c.field)} · <strong>${esc(c.status)}</strong>${c.text_original ? `<p lang="zh">Original engine explanation: ${esc(c.text_original)}</p>` : ""}</li>`).join("")}</ul>` : ""}<p lang="zh">Original reference title: ${esc(p.title_original)}</p>${p.source_references
           .map((s: any) => {
-            let safe = false;
-            try {
-              safe = new URL(s.url).protocol === "https:";
-            } catch {}
-            return safe
+            return linkFor(s.url)?.startsWith("https://")
               ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Original source link ↗</a><p class="sourceurl">${esc(s.url)}</p>`
               : "<p>No verified source URL available.</p>";
           })

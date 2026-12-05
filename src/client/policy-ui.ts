@@ -1,3 +1,4 @@
+import { linkFor } from "./source-links.js";
 import { RequestError } from "./assistant-api.js";
 
 export function byId<T extends HTMLElement = HTMLElement>(id: string) {
@@ -27,6 +28,7 @@ export function button(text: string, action: () => void, primary = false) {
 }
 
 export function link(text: string, href: string, external = false) {
+  if (external && !linkFor(href)) return node("span", "Source link unavailable.");
   const element = node("a", text);
   element.href = href;
   if (external) {

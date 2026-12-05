@@ -621,6 +621,40 @@ textarea {
   font-weight: 400;
   padding-block: 0.45rem;
 }
+.preparation-difficulty {
+  color: var(--quiet);
+  white-space: nowrap;
+}
+.preparation-difficulty[data-level="easy"] {
+  color: #10613a;
+}
+.preparation-difficulty[data-level="moderate"] {
+  color: #943f04;
+}
+.preparation-difficulty[data-level="hard"] {
+  color: #a1242d;
+}
+.preparation-difficulty::before {
+  display: inline-block;
+  content: "";
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.45em;
+  vertical-align: 0.1em;
+  background: currentColor;
+}
+.primary-source {
+  display: inline-block;
+  padding: 0.35rem 0;
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: var(--clay);
+  text-underline-offset: 0.18em;
+}
+.actions > .primary-source,
+.catalogue-card > .primary-source {
+  margin-inline-start: 0.5rem;
+}
 .triage-group > .empty,
 .triage-group > .button {
   margin-top: 0.65rem;

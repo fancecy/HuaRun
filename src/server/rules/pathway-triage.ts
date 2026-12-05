@@ -3,6 +3,7 @@ import type {
   UserAgentProfile,
 } from "../../shared/user-agent-profile.js";
 import type { PathwayScope } from "../adapters/module-adapters.js";
+import { primarySource } from "./primary-source.js";
 import type { PublishedRuleSet, ReviewedEvidence } from "./release-reader.js";
 import { sha256 } from "./release-reader.js";
 import { canonicalJson } from "./replay-fixtures.js";
@@ -12,7 +13,8 @@ import type {
   RuleProvenance,
 } from "./rule-types.js";
 
-export const triageVersion = "pathway-triage-1";
+export const triageVersion = "pathway-triage-2";
+export const legacyTriageVersion = "pathway-triage-1";
 export const triageCategories = [
   "ready_now",
   "preparation_needed",
@@ -28,7 +30,18 @@ export type DecisiveSource = {
   rule_id: string | null;
   evidence_id?: string;
 };
+export const preparationLevels = [
+  "easy",
+  "moderate",
+  "hard",
+  "not_rated",
+] as const;
+export type PreparationDifficulty = {
+  level: (typeof preparationLevels)[number];
+  reason: Text;
+};
 export type PathwayTriage = {
+  preparation_difficulty?: PreparationDifficulty;
   category: TriageCategory;
   subreason:
     | "modeled_factors_met"
@@ -334,7 +347,13 @@ function triageBase(branch_id: string | null = null) {
   };
 }
 
-export function classifyPathway(
+function readinessEn(row: BoundPathway, condition: Text) {
+  return row.reference
+    ? `Your confirmed details meet the baseline factors, including ${condition.en}.`
+    : `Your confirmed details meet the assessed factors, including ${condition.en}.`;
+}
+
+function classify(
   row: BoundPathway,
   profile: UserAgentProfile,
   provenance: Pick<RuleProvenance, "as_of">,
@@ -546,11 +565,11 @@ export function classifyPathway(
       subreason: "modeled_factors_met",
       why: row.reference
         ? text(
-            `Your confirmed details meet the baseline factors, including ${confirmed.en}. Current official eligibility remains unverified.`,
+            readinessEn(row, confirmed),
             `你确认的信息（含${confirmed.zh}）满足基线因素，当前官方申请资格仍未核实。`,
           )
         : text(
-            `Your confirmed details meet the assessed factors, including ${confirmed.en}. Additional requirements may apply.`,
+            readinessEn(row, confirmed),
             `你确认的信息（含${confirmed.zh}）满足已评估的条件，仍可能有其他要求。`,
           ),
       next_action: nextFor(row),
@@ -676,6 +695,274 @@ export function classifyPathway(
   };
 }
 
+const preparationLabels: Partial<Record<UserAgentFieldId, Text>> = {
+  ...fieldLabels,
+  uniRank: text("institution ranking", "院校排名"),
+  ugRank: text("undergraduate institution ranking", "本科院校排名"),
+  yearsSinceGrad: text("time since graduation", "毕业时间"),
+  skills: text("professional skills", "职业技能"),
+  incomeType: text("qualifying income type", "合资格收入类型"),
+  activeIncome: text("earned income", "劳动收入"),
+  passiveIncome: text("passive income", "被动收入"),
+  primaryIncomeCountry: text("income source location", "收入来源地"),
+  remoteAbroad: text("permission to work remotely abroad", "海外远程工作许可"),
+  hkFullTime: text("full-time undergraduate study", "全日制本科学习"),
+};
+const skillsAndLanguage = new Set<UserAgentFieldId>([
+  "skills",
+  "english",
+  "french",
+  "langs",
+  "studentEnglish",
+  "studentGerman",
+  "studentJapanese",
+  "languageQualifications",
+]);
+function preparationEstimate(
+  row: BoundPathway,
+  triage: PathwayTriage,
+  profile: UserAgentProfile,
+  asOf: string,
+): PreparationDifficulty {
+  const notRated = (reason = triage.why): PreparationDifficulty => ({
+    level: "not_rated",
+    reason,
+  });
+  if (
+    triage.subreason === "temporary_intake_wait" ||
+    triage.subreason === "exploratory_research" ||
+    (row.reference &&
+      blockingReferenceConflict.has(row.pathway_id) &&
+      asOf >= researchDate) ||
+    (row.pathway_id === "hk:asmtp" && !row.reference) ||
+    (row.reference?.closures.length &&
+      (profile.nationality?.state !== "known" ||
+        profile.nationality.value.includes("CN")))
+  )
+    return notRated();
+  const conditions = row.condition_states.filter(
+    (c) =>
+      (!c.branch_id || c.branch_id === triage.branch_id) &&
+      materiallyAssessed(c),
+  );
+  const unmet = conditions.filter((c) => c.status === "unmet");
+  const age = ageIn(profile);
+  if (
+    age !== null &&
+    unmet.some(
+      (c) =>
+        c.fields.includes("age") &&
+        Array.isArray(c.native_value) &&
+        age > c.native_value[1],
+    )
+  )
+    return notRated();
+  const uncertain = conditions.find(
+    (c) =>
+      c.uncertainty_reason ||
+      c.status === "not_evaluated" ||
+      row.mapping_gaps?.some(
+        (gap) =>
+          (gap.reason === "unsupported_precision" ||
+            gap.reason === "unsupported_value") &&
+          c.fields.includes(gap.field),
+      ),
+  );
+  if (uncertain) {
+    const label = conditionLabel(uncertain);
+    return notRated(
+      text(
+        `The available checks cannot assess ${label.en}.`,
+        `现有条件无法评估${label.zh}。`,
+      ),
+    );
+  }
+
+  const gaps = new Set<UserAgentFieldId>();
+  const unknown = new Set<UserAgentFieldId>();
+  for (const c of conditions) {
+    if (c.status !== "unknown" && c.status !== "unmet") continue;
+    if (!c.fields.length) return notRated();
+    // Separate verified shortfalls from unconfirmed facts in this branch.
+    const fields = c.missing_fields.length ? c.missing_fields : c.fields;
+    for (const field of fields) {
+      if (preferences.has(field)) continue;
+      if (c.status === "unmet" && profile[field]?.state === "known")
+        gaps.add(field);
+      else unknown.add(field);
+    }
+  }
+  for (const field of triage.unresolved_fields)
+    if (!preferences.has(field)) unknown.add(field);
+  for (const field of gaps) unknown.delete(field);
+
+  const label = (field: UserAgentFieldId) =>
+    preparationLabels[field] ??
+    text("the remaining requirement", "尚未满足的条件");
+  const pair = ([a, b, ...rest]: UserAgentFieldId[]) =>
+    rest.length
+      ? text(
+          `${label(a).en}, ${label(b).en} and ${rest.length} other ${rest.length === 1 ? "factor" : "factors"}`,
+          `${label(a).zh}、${label(b).zh}和另外 ${rest.length} 项条件`,
+        )
+      : text(
+          `${label(a).en} and ${label(b).en}`,
+          `${label(a).zh}和${label(b).zh}`,
+        );
+  if (gaps.size > 1) {
+    const factors = pair([...gaps]);
+    return {
+      level: "hard",
+      reason: text(
+        `Your profile falls short on ${factors.en}.`,
+        `已确认的资料尚未满足${factors.zh}的要求。`,
+      ),
+    };
+  }
+  if (gaps.size === 1) {
+    const [field] = gaps;
+    if (field === "hasOffer" || field === "hkHasOffer")
+      return {
+        level: "hard",
+        reason: text(
+          "Secure a qualifying offer from an employer.",
+          "获得符合条件的雇主录用。",
+        ),
+      };
+    if (field === "swedenSignedEmploymentAgreement")
+      return {
+        level: "hard",
+        reason: text(
+          "You and the employer need to sign a qualifying agreement.",
+          "你与雇主需要签署符合条件的雇佣合同。",
+        ),
+      };
+    if (field === "age") {
+      const c = unmet.find((c) => c.fields.includes("age"));
+      if (
+        age !== null &&
+        Array.isArray(c?.native_value) &&
+        age < c.native_value[0]
+      )
+        return {
+          level: "hard",
+          reason: text(
+            "Wait until you meet the modeled minimum age.",
+            "等待达到建模的年龄下限。",
+          ),
+        };
+      return notRated();
+    }
+    return {
+      level: skillsAndLanguage.has(field) ? "moderate" : "hard",
+      reason: text(
+        `Your profile does not yet meet the requirement for ${label(field).en}.`,
+        `已确认的资料尚未满足${label(field).zh}要求。`,
+      ),
+    };
+  }
+  if (unknown.size > 1) {
+    const factors = pair([...unknown]);
+    return {
+      level: "moderate",
+      reason: text(`Confirm ${factors.en}.`, `确认${factors.zh}。`),
+    };
+  }
+  if (unknown.size === 1) {
+    const [field] = unknown;
+    if (field === "hasOffer" || field === "hkHasOffer")
+      return {
+        level: "easy",
+        reason: text(
+          "Confirm whether you already have a qualifying offer for this destination.",
+          "确认你是否已在该目的地获得符合条件的录用。",
+        ),
+      };
+    return {
+      level: "easy",
+      reason: text(`Confirm ${label(field).en}.`, `确认${label(field).zh}。`),
+    };
+  }
+  return notRated();
+}
+
+function withPreparation(
+  row: BoundPathway,
+  triage: PathwayTriage,
+  profile: UserAgentProfile,
+  asOf: string,
+): PathwayTriage {
+  if (triage.category !== "preparation_needed") return triage;
+  return {
+    ...triage,
+    preparation_difficulty: preparationEstimate(row, triage, profile, asOf),
+  };
+}
+
+export function classifyPathway(
+  row: BoundPathway,
+  profile: UserAgentProfile,
+  provenance: Pick<RuleProvenance, "as_of">,
+  release: PublishedRuleSet | null,
+  retainedFindings: readonly TerminalFinding[] = [],
+): PathwayTriage {
+  return withPreparation(
+    row,
+    classify(row, profile, provenance, release, retainedFindings),
+    profile,
+    provenance.as_of,
+  );
+}
+
+function effortOrder(rows: BoundPathway[]) {
+  const rank = (row: BoundPathway) =>
+    preparationLevels.indexOf(
+      row.triage!.preparation_difficulty?.level ?? "not_rated",
+    );
+  return rows.sort(
+    (a, b) =>
+      triageCategories.indexOf(a.triage!.category) -
+        triageCategories.indexOf(b.triage!.category) || rank(a) - rank(b),
+  );
+}
+
+// Re-project the completed v1 snapshot using its frozen branch, factors and
+// profile revision. Do not run screening, change a pin or write a new turn.
+export function projectStoredTriage(
+  rows: BoundPathway[],
+  profile: UserAgentProfile,
+  scope: PathwayScope,
+  provenance: RuleProvenance,
+) {
+  const results = effortOrder(
+    rows.map((row) => {
+      const triage = withPreparation(
+        row,
+        row.triage!,
+        profile,
+        provenance.as_of,
+      );
+      const confirmed =
+        triage.category === "ready_now" &&
+        row.condition_states.find((c) => c.rule_id === triage.rule_ids[0]);
+      return {
+        ...row,
+        primary_source: primarySource(row),
+        triage: confirmed
+          ? {
+              ...triage,
+              why: {
+                ...triage.why,
+                en: readinessEn(row, conditionLabel(confirmed)),
+              },
+            }
+          : triage,
+      };
+    }),
+  );
+  return { results, triage: summarizeTriage(scope, provenance, results) };
+}
+
 export function summarizeTriage(
   scope: PathwayScope,
   provenance: RuleProvenance,
@@ -688,7 +975,11 @@ export function summarizeTriage(
   };
   const membership = rows.map(({ pathway_id, triage }) => {
     if (triage) totals[triage.category]++;
-    return [pathway_id, triage?.category];
+    return [
+      pathway_id,
+      triage?.category,
+      triage?.preparation_difficulty?.level ?? null,
+    ];
   });
   return {
     schema_version: triageVersion,
@@ -729,7 +1020,11 @@ const relatedWorkTypes = new Set([
   "vocational",
 ]);
 
-export function orderTriage(rows: BoundPathway[], profile: UserAgentProfile) {
+export function orderTriage(
+  rows: BoundPathway[],
+  profile: UserAgentProfile,
+  forQuestions = false,
+) {
   const goal = profile.employmentGoal;
   const work =
     goal?.state === "known" &&
@@ -797,7 +1092,7 @@ export function orderTriage(rows: BoundPathway[], profile: UserAgentProfile) {
       gaps: Math.max(gaps, triage.unresolved_fields.length),
     };
   });
-  return ranked
+  const relevance = ranked
     .sort(
       (a, b) =>
         a.category - b.category ||
@@ -808,4 +1103,5 @@ export function orderTriage(rows: BoundPathway[], profile: UserAgentProfile) {
         b.preparation - a.preparation,
     )
     .map(({ row }) => row);
+  return forQuestions ? relevance : effortOrder(relevance);
 }

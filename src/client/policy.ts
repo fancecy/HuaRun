@@ -1,3 +1,5 @@
+import type { SourceRepairQueue } from "../shared/source-repair-queue.js";
+import { repairList } from "./policy-repairs.js";
 import "./assistant.css";
 import "./policy.css";
 import { RequestError } from "./assistant-api.js";
@@ -62,6 +64,7 @@ function signedOut() {
   byId("sign-in").hidden = false;
   for (const id of [
     "source-list",
+    "repair-list",
     "initial-review",
     "additional-source",
     "coverage-review",
@@ -701,9 +704,10 @@ function renderLists() {
   byId("release-list").replaceChildren(historyList(section));
 }
 async function refresh() {
-  const [state, coverage] = await Promise.all([
+  const [state, coverage, repairs] = await Promise.all([
     policy<PolicyState>("/state"),
     policy<CoverageCatalogue>("/coverage"),
+    policy<SourceRepairQueue>("/source-repairs"),
   ]);
   workspace = state;
   const sourceActions = {
@@ -715,8 +719,10 @@ async function refresh() {
     notify: notice,
   };
   byId("source-list").replaceChildren(sourceList(workspace, sourceActions));
-  byId("additional-source").replaceChildren(
-    newSourceForm(coverage, sourceActions),
+  const registration = newSourceForm(coverage, sourceActions);
+  byId("additional-source").replaceChildren(registration.panel);
+  byId("repair-list").replaceChildren(
+    repairList(repairs, registration.prepareRepair),
   );
   const incremental = coverageForm(coverage, workspace, sourceActions);
   byId("coverage-review").replaceChildren(

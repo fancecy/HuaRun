@@ -1,3 +1,5 @@
+import { sourceRepairQueue } from "../../server/policy/source-repairs.js";
+import quarantine from "../../shared/source-quarantine.json" with { type: "json" };
 import assert from "node:assert/strict";
 import { syntheticProfile } from "../../shared/fixture.js";
 import {
@@ -3469,4 +3471,102 @@ test("the Policy prompt supplies an exact response envelope and preserves strict
       }
     });
   }
+});
+
+test("source repairs group the same missing document and preserve distinct queries and redirect targets", () => {
+  const observation = {
+    url: "https://example.test/old?id=1",
+    final_url: "https://example.test/moved",
+    observed_at: "2026-12-05T04:10:09Z",
+    http_status: 404,
+    pathway_ids: ["main:nz-whv"],
+  };
+  const { tasks } = sourceRepairQueue([
+    observation,
+    {
+      ...observation,
+      url: observation.url + "#section",
+      pathway_ids: ["main:nz-whv", "student:nz-whv"],
+    },
+    { ...observation, url: "https://example.test/old?id=2" },
+    ...[0, 200, 403, 410, 429, 503].map((http_status) => ({
+      ...observation,
+      http_status,
+      url: "https://example.test/" + http_status,
+    })),
+  ]);
+  assert.equal(tasks.length, 2);
+  assert.notEqual(tasks[0].task_id, tasks[1].task_id);
+  assert.equal(tasks[0].status, "pending");
+  assert.equal(tasks[0].http_status, 404);
+  assert.equal(tasks[0].final_url, observation.final_url);
+  assert.deepEqual(
+    tasks[0].pathways.map((path) => path.pathway_id),
+    ["main:nz-whv", "student:nz-whv"],
+  );
+  assert(tasks[0].pathways.every(({ title }) => title));
+});
+
+test("source repairs require reviewer sign-in, correspond to the recorded audit and persist across instances", async (t) => {
+  const { app, provider, restart } = await setup(t);
+  const route = "/source-repairs";
+  const anonymous = await app.app.inject({ url: prefix + route });
+  assert.equal(anonymous.statusCode, 401);
+  assert.equal(anonymous.headers["cache-control"], "no-store");
+  const reviewer = await login(app);
+  const state = result(await reviewer.get("/state"));
+  const response = await reviewer.get(route);
+  assert.equal(response.headers["cache-control"], "no-store");
+  const queue = result(response) as ReturnType<typeof sourceRepairQueue>;
+  assert.equal(queue.namespace, "genuine");
+  const documents = new Map<string, Set<string>>();
+  const original = quarantine as Array<{
+    url: string;
+    final_url: string;
+    observed_at: string;
+    http_status: number;
+    pathway_ids: string[];
+  }>;
+  const key = (url: string) => new URL(url).href.split("#")[0];
+  for (const item of original) {
+    assert.equal(item.http_status, 404);
+    assert.ok(Number.isFinite(Date.parse(item.observed_at)));
+    assert.equal(new URL(item.url).protocol, "https:");
+    assert.equal(new URL(item.final_url).protocol, "https:");
+    const paths = documents.get(key(item.url)) ?? new Set();
+    for (const id of item.pathway_ids) paths.add(id);
+    documents.set(key(item.url), paths);
+  }
+  assert.equal(queue.tasks.length, documents.size);
+  assert.equal(new Set(queue.tasks.map((t) => t.task_id)).size, documents.size);
+  for (const item of queue.tasks) {
+    assert.equal(item.status, "pending");
+    assert.equal(item.http_status, 404);
+    assert(item.pathways.length);
+    assert.deepEqual(
+      new Set(item.pathways.map((p) => p.pathway_id)),
+      documents.get(key(item.url)),
+    );
+    assert.ok(
+      original.some(
+        (audit) =>
+          key(audit.url) === key(item.url) &&
+          audit.final_url === item.final_url &&
+          audit.observed_at === item.observed_at,
+      ),
+    );
+    for (const path of item.pathways) {
+      assert(path.title && path.destination);
+      if (path.candidate) {
+        assert.equal(new URL(path.candidate.url).protocol, "https:");
+        assert(!documents.has(key(path.candidate.url)));
+      }
+    }
+  }
+  const other = await restart();
+  assert.deepEqual(result(await reviewer.get(route, other)), queue);
+  assert.deepEqual(result(await reviewer.get("/state")), state);
+  assert.equal(provider.policyCalls, 0);
+  result(await reviewer.post("/logout"));
+  assert.equal((await reviewer.get(route, other)).statusCode, 401);
 });

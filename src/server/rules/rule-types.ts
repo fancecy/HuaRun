@@ -7,6 +7,7 @@ import type {
 } from "../adapters/module-adapters.js";
 import type { ReviewedEvidence, ruleCompatibility } from "./release-reader.js";
 import type { ReferenceRecommendation } from "./reference-policy.js";
+import type { PrimarySource } from "./primary-source.js";
 import type { PathwayTriage } from "./pathway-triage.js";
 
 export type RulePin = {
@@ -58,5 +59,6 @@ export type BoundPathway = Omit<
     "not_approved" | "reviewed_rule_scope" | "owner_authorized_reference";
   recommendation_authority?: "reviewed_policy" | "owner_authorized_reference";
   reference?: ReferenceRecommendation;
+  primary_source?: PrimarySource | null;
   triage?: PathwayTriage;
 };

@@ -1,3 +1,4 @@
+import { linkFor } from "./source-links.js";
 import {
   maxClientMonotonicMs,
   type ExperimentAcknowledgement,
@@ -157,7 +158,7 @@ const modeText = (p?: Provenance) =>
         state.config.replay
           ? "Synthetic inputs only · Unreviewed baseline · For evaluation only"
           : (p ? p.recommendation_policy : state.config.recommendation_policy)
-            ? "Full catalogue · Review status varies by pathway"
+            ? "Full catalogue"
             : p
               ? "Published rules only"
               : "Pathway planning"
@@ -575,51 +576,106 @@ function authorityLabel(row: Recommendation) {
   if (isReference(row)) {
     switch (row.reference?.state) {
       case "exploratory_reference":
-        return "Exploratory reference · No eligibility assessment";
+        return "Exploratory · Unreviewed";
       case "historical_reference":
-        return "Historical reference · Current eligibility unverified";
+        return "Historical · Unreviewed";
       default:
-        return "Baseline reference · Current eligibility unverified";
+        return "Unreviewed";
     }
   }
   return row.recommendation_authority === "reviewed_policy"
-    ? "Reviewed policy · Only the listed checks were assessed"
+    ? "Reviewed checks"
     : "";
 }
 function addAuthority(root: HTMLElement, row: Recommendation) {
   const text = authorityLabel(row);
   if (text) root.append(el("p", text, "status-label"));
 }
-function addTriage(root: HTMLElement, row: Recommendation, card = false) {
+function addPrimarySource(root: HTMLElement, row: Recommendation) {
+  const source = row.primary_source;
+  if (source === undefined) return;
+  const href = linkFor(source?.url ?? null);
+  if (!source || !href || !href.startsWith("https://")) {
+    root.append(el("span", "Source under review", "muted source-under-review"));
+    return;
+  }
+  const unreviewedLink =
+    row.recommendation_authority === "reviewed_policy" &&
+    source.review_state === "unreviewed";
+  const link = el(
+    "a",
+    unreviewedLink ? source.label + " · Unreviewed" : source.label,
+    "primary-source",
+  );
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.title = new URL(href).hostname + " (opens in a new tab)";
+  const external = el("span", " ↗");
+  external.setAttribute("aria-hidden", "true");
+  link.append(external);
+  root.append(link);
+}
+function addTriage(
+  root: HTMLElement,
+  row: Recommendation,
+  view: "card" | "detail" | "comparison" = "detail",
+) {
   const triage = row.triage;
   if (!triage) return;
+  const compact = view !== "detail";
   const block = el("div", undefined, "triage-reason");
-  const subtype = subreasons[triage.subreason];
-  const status = [!card && groupTitle(triage.category), subtype]
+  const subtype = compact ? null : subreasons[triage.subreason];
+  const status = [view !== "card" && groupTitle(triage.category), subtype]
     .filter(Boolean)
     .join(" · ");
   if (status) block.append(el("p", status, "status-label"));
-  block.append(el("p", triage.why.en));
+  const difficulty =
+    triage.category === "preparation_needed" && triage.preparation_difficulty;
+  if (difficulty) {
+    const label = {
+      easy: "Easy",
+      moderate: "Moderate",
+      hard: "Hard",
+      not_rated: "Not rated",
+    }[difficulty.level];
+    const line = el("p");
+    const rating = el("strong", label, "preparation-difficulty");
+    rating.dataset.level = difficulty.level;
+    line.append(rating, " · ", difficulty.reason.en);
+    block.append(line);
+  }
+  if (!difficulty || (!compact && difficulty.reason.en !== triage.why.en))
+    block.append(el("p", triage.why.en));
   const next = el("p");
   next.append(el("strong", "Next step · "), triage.next_action.en);
   block.append(next);
   for (const proof of triage.proof) {
+    if (
+      compact &&
+      row.reference?.closures.some((c) => c.source_url === proof.source_url)
+    )
+      continue;
     const line = el("p", undefined, "muted");
     const href = linkFor(proof.source_url);
-    if (href) {
-      const link = el("a", proof.section || new URL(href).hostname);
-      link.href = href;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      line.append(link);
-    } else line.append(proof.section);
-    line.append(" · " + "Observed " + (proof.observed_on ?? "date unknown"));
+    if (compact && href && href === linkFor(row.primary_source?.url ?? null)) {
+      line.append("Observed " + (proof.observed_on ?? "date unknown"));
+    } else {
+      if (href) {
+        const link = el("a", proof.section || new URL(href).hostname);
+        link.href = href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        line.append(link);
+      } else line.append(proof.section);
+      line.append(" · " + "Observed " + (proof.observed_on ?? "date unknown"));
+    }
     if (proof.effective_on)
       line.append(" · " + "Effective " + proof.effective_on);
     block.append(line);
   }
   if (
-    !card &&
+    !compact &&
     (triage.rule_ids.length ||
       triage.branch_id ||
       triage.confirmed_fact_fields.length ||
@@ -658,13 +714,6 @@ function addReferenceNotes(
   if (!isReference(row)) return;
   const ref = row.reference;
   if (ref?.availability === "scoped_closed") {
-    root.append(
-      el(
-        "p",
-        "Applications closed within the following scope.",
-        "status-label",
-      ),
-    );
     for (const closure of ref.closures) {
       const text = [
         titleFor(closure.status),
@@ -675,9 +724,12 @@ function addReferenceNotes(
       ]
         .filter(Boolean)
         .join(" · ");
-      root.append(el("p", text, "muted"));
+      root.append(el("p", text, "muted closure"));
       const href = linkFor(closure.source_url);
-      if (!brief && href) {
+      if (
+        href &&
+        (!brief || href !== linkFor(row.primary_source?.url ?? null))
+      ) {
         const link = el("a", "Source for this restriction");
         link.href = href;
         link.target = "_blank";
@@ -688,7 +740,7 @@ function addReferenceNotes(
   } else if (!brief) {
     root.append(el("p", "Current availability unknown.", "muted"));
   }
-  if (!ref) return;
+  if (!ref || (brief && row.triage)) return;
   const findings = [...new Set(ref.findings)];
   for (const text of brief ? findings.slice(0, 1) : findings)
     root.append(el("p", text, "muted"));
@@ -728,9 +780,7 @@ function pathwayContext(row: {
       ? "HK schemes"
       : row.module === "student"
         ? "Student opportunities"
-        : row.module === "main"
-          ? "Main catalogue"
-          : "";
+        : "";
   return [
     row.destination_label ?? row.destination,
     titleFor(row.opportunity_kind),
@@ -1058,7 +1108,7 @@ function addTriageScope(
     line,
     el(
       "p",
-      "Readiness describes the next step on the listed factors. Eligibility and work permission need separate confirmation.",
+      "Readiness reflects modeled factors. Confirm eligibility and work permission with the issuing authority.",
       "muted",
     ),
   );
@@ -1160,6 +1210,14 @@ function groupTargets(
     const total = summary.totals[group];
     header.append(heading, el("strong", String(total), "triage-count"));
     region.append(header);
+    if (
+      group === "preparation_needed" &&
+      total &&
+      summary.schema_version === "pathway-triage-2"
+    )
+      region.append(
+        el("p", "Difficulty estimates the effort of your next step.", "muted"),
+      );
     const cards = el("div");
     region.append(cards);
     targets.set(group, cards);
@@ -1267,11 +1325,16 @@ function renderResults() {
     card.dataset.pathwayId = pathway.pathway_id;
     card.append(
       el(targets ? "h4" : "h3", pathway.title),
-      el("p", pathwayContext(pathway), "muted"),
+      el(
+        "p",
+        [pathwayContext(pathway), targets && authorityLabel(pathway)]
+          .filter(Boolean)
+          .join(" · "),
+        "muted",
+      ),
     );
     if (targets) {
-      addAuthority(card, pathway);
-      addTriage(card, pathway, true);
+      addTriage(card, pathway, "card");
       if (pathway.reference?.availability === "scoped_closed")
         addReferenceNotes(card, pathway, true);
       else if (!isReference(pathway)) {
@@ -1349,6 +1412,7 @@ function renderResults() {
       actions.append(compare);
     }
     actions.append(detail, evidence);
+    addPrimarySource(actions, pathway);
     card.append(actions);
     (targets && pathway.triage
       ? targets.get(pathway.triage.category)!
@@ -1976,19 +2040,6 @@ function provenanceBlock(p: Provenance) {
     box.append(el("p", "Unreviewed baseline · For evaluation only", "muted"));
   return box;
 }
-function linkFor(raw: string | null) {
-  if (!raw) return null;
-  try {
-    const uri = new URL(raw);
-    return (uri.protocol === "https:" || uri.protocol === "http:") &&
-      !uri.username &&
-      !uri.password
-      ? uri.href
-      : null;
-  } catch {
-    return null;
-  }
-}
 function sourceCard(source: Source) {
   const entry = el("section", undefined, "source-row");
   const address = linkFor(source.url);
@@ -2054,6 +2105,7 @@ function sourceCard(source: Source) {
   return entry;
 }
 function renderEvidence(evidence: Evidence, root: HTMLElement) {
+  addPrimarySource(root, evidence);
   addTriage(root, evidence);
   addAuthority(root, evidence);
   addReferenceNotes(root, evidence);
@@ -2141,7 +2193,7 @@ async function showPathway(
         original.lang = "zh";
         root.append(original);
       }
-      addAuthority(root, catalogue);
+      addPrimarySource(root, catalogue);
       addReferenceNotes(root, catalogue);
       root.append(el("p", sourceState(catalogue.source_review_state), "muted"));
       if (catalogue.source_references?.length)
@@ -2169,6 +2221,7 @@ async function showPathway(
       el("p", resultLabel(details.result), "status-label"),
     );
     const reference = isReference(details.result);
+    addPrimarySource(root, details.result);
     addTriage(root, details.result);
     if (!reference) addAuthority(root, details.result);
     addReferenceNotes(root, details.result);
@@ -2255,10 +2308,18 @@ function renderComparison(data: Comparison) {
   for (const column of data.columns) {
     const heading = el("th", column.title);
     heading.scope = "col";
-    heading.append(el("p", pathwayContext(column), "muted"));
-    addAuthority(heading, column);
-    addTriage(heading, column);
-    if (!isReference(column))
+    heading.append(
+      el(
+        "p",
+        [pathwayContext(column), authorityLabel(column)]
+          .filter(Boolean)
+          .join(" · "),
+        "muted",
+      ),
+    );
+    addPrimarySource(heading, column);
+    addTriage(heading, column, "comparison");
+    if (!column.recommendation_authority)
       heading.append(el("p", sourceState(column.source_review_state), "muted"));
     else if (column.reference?.availability === "scoped_closed")
       addReferenceNotes(heading, column, true);
@@ -2489,6 +2550,7 @@ function openCatalogue() {
             () => void showPathway(item, false, true),
           ),
         );
+        addPrimarySource(card, item);
         display.append(card);
       }
       if (data.next_cursor) {

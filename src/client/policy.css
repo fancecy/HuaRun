@@ -179,3 +179,19 @@
 #credits code {
   white-space: normal;
 }
+.repair-list {
+  padding-inline-start: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.repair-path {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.repair-path p {
+  margin: 0;
+}
+.repair-path a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

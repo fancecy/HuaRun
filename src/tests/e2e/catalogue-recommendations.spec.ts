@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test as base, type Page } from "@playwright/test";
@@ -30,7 +30,9 @@ const test = base.extend<{ publicUrl: string }>({
     }
   },
 });
-const baseline = "Baseline reference · Current eligibility unverified";
+const baseline = "Unreviewed";
+const nzSource =
+  "https://www.immigration.govt.nz/visas/china-working-holiday-visa/";
 const headings = [
   "Ready now",
   "Preparation needed",
@@ -213,18 +215,31 @@ test("an English visitor compares New Zealand pathways and sees closure scope an
   await expect(page.locator('[data-group="preparation_needed"]')).toContainText(
     "China Working Holiday Visa",
   );
-  await expect(historical).toContainText(
-    "Applications closed within the following scope",
+  await expect(historical).toContainText(/closed when checked/i);
+  await expect(historical.locator(".preparation-difficulty")).toHaveText(
+    "Not rated",
   );
-  const candidate = cards.filter({ hasText: baseline }).first();
+  await expect(historical.locator(".primary-source")).toHaveAttribute(
+    "href",
+    nzSource,
+  );
+  const candidate = page.locator('.result-card[data-pathway-id="main:nz-smc"]');
   await expect(candidate).toContainText("New Zealand");
+  const url = (await candidate
+    .locator(".primary-source")
+    .getAttribute("href"))!;
+  const level = await candidate.locator(".preparation-difficulty").innerText();
   await candidate.getByRole("button", { name: /Pathway details/ }).click();
   const dialog = page.locator("#resource-dialog");
   await expect(dialog).toContainText(baseline);
+  await expect(dialog.locator(".primary-source")).toHaveAttribute("href", url);
+  await expect(dialog.locator(".preparation-difficulty")).toHaveText(level);
   await expect(dialog.locator(".triage-reason")).toContainText("Next step");
   await expect(dialog).toContainText("Baseline factors");
   await dialog.getByRole("button", { name: "View policy evidence" }).click();
   await expect(dialog).toContainText(baseline);
+  await expect(dialog.locator(".primary-source")).toHaveAttribute("href", url);
+  await expect(dialog.locator(".preparation-difficulty")).toHaveText(level);
   await expect(
     dialog.getByRole("heading", { name: "Reviewed evidence" }),
   ).toHaveCount(0);
@@ -243,9 +258,13 @@ test("an English visitor compares New Zealand pathways and sees closure scope an
     .click();
   await expect(dialog.getByRole("table")).toContainText(baseline);
   await expect(dialog.getByRole("table")).toContainText("Preparation needed");
-  await expect(dialog.getByRole("table")).toContainText(
-    "Applications closed within the following scope",
-  );
+  await expect(dialog.getByRole("table")).toContainText(/closed when checked/i);
+  await expect(dialog.locator(".primary-source")).toHaveCount(2);
+  const column = dialog
+    .getByRole("columnheader")
+    .filter({ hasText: "Skilled Migrant Category" });
+  await expect(column.locator(".primary-source")).toHaveAttribute("href", url);
+  await expect(column.locator(".preparation-difficulty")).toHaveText(level);
   await dialog
     .getByRole("columnheader")
     .filter({ hasText: "China Working Holiday Visa" })
@@ -308,7 +327,7 @@ test("Chinese planning on mobile keeps a paginated, unverified public catalogue"
   const closed = page
     .locator('[data-group="not_feasible"] .result-card')
     .first();
-  await expect(closed.locator(".triage-reason a").first()).toHaveAttribute(
+  await expect(closed.locator(".primary-source")).toHaveAttribute(
     "href",
     /^https:\/\//,
   );
@@ -325,6 +344,155 @@ test("Chinese planning on mobile keeps a paginated, unverified public catalogue"
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("preparation effort stays ordered across pages and pathways exclude broken links", async ({
+  page,
+  publicUrl,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await plan(
+    page,
+    publicUrl,
+    "我今年28岁，本科学历。我住在加拿大。",
+    ["Age"],
+    "zh",
+  );
+  await expandSelection(page, 190);
+  await expect(page.locator("#results")).not.toContainText(
+    "Baseline reference · Current eligibility unverified",
+  );
+  const rows = await page.locator(".result-card").evaluateAll((cards) =>
+    cards.map((card) => {
+      const source = card.querySelector<HTMLAnchorElement>(".primary-source");
+      return {
+        id: card.getAttribute("data-pathway-id"),
+        prepared: !!card.closest('[data-group="preparation_needed"]'),
+        difficulty: card.querySelector(".preparation-difficulty")?.textContent,
+        url: source?.href,
+        sourceStatus: card.querySelector(".source-under-review")?.textContent,
+        target: source?.target,
+        rel: source?.rel,
+      };
+    }),
+  );
+  const levels = ["Easy", "Moderate", "Hard", "Not rated"];
+  const failures: { url: string; final_url: string; pathway_ids: string[] }[] =
+    JSON.parse(
+      await readFile(
+        new URL("../../shared/source-quarantine.json", import.meta.url),
+        "utf8",
+      ),
+    );
+  const address = (link: string) => {
+    const url = new URL(link);
+    url.hash = "";
+    return url.href;
+  };
+  const denied = new Set(
+    failures.flatMap((f) => [address(f.url), address(f.final_url)]),
+  );
+  const affected = new Set(failures.flatMap((f) => f.pathway_ids));
+  const checkLinks = async (selector: string) => {
+    const links = await page
+      .locator(selector + " a[href]")
+      .evaluateAll((anchors) =>
+        anchors.map((a) => (a as HTMLAnchorElement).href),
+      );
+    for (const link of links)
+      expect(denied.has(address(link)), link).toBe(false);
+  };
+  await checkLinks("#results");
+  let previous = 0;
+  for (const row of rows) {
+    if (!row.url) {
+      expect(affected.has(row.id!), row.id!).toBe(true);
+      expect(row.sourceStatus).toBe("Source under review");
+    } else {
+      expect(row.url, row.id!).toMatch(/^https:\/\//);
+      expect(row.target).toBe("_blank");
+      expect(row.rel).toBe("noopener noreferrer");
+    }
+    if (row.prepared) {
+      const tier = levels.indexOf(row.difficulty!);
+      expect(tier, row.id!).toBeGreaterThanOrEqual(previous);
+      previous = tier;
+    } else expect(row.difficulty).toBeUndefined();
+  }
+  const source = page.locator(
+    '[data-pathway-id="main:nz-whv"] .primary-source',
+  );
+  await expect(source).toHaveAttribute("href", nzSource);
+  // Intercept the destination to test the new tab without relying on the external site.
+  await page
+    .context()
+    .route(nzSource, (route) =>
+      route.fulfill({ status: 200, body: "Link opened" }),
+    );
+  const opened = page.context().waitForEvent("page");
+  await source.click();
+  const tab = await opened;
+  await expect(tab).toHaveURL(nzSource);
+  await tab.close();
+  await expect(page.locator(".result-card")).toHaveCount(190);
+  const impacted = rows.find((row) => affected.has(row.id!))!;
+  expect(impacted).toBeDefined();
+  const card = page.locator(`[data-pathway-id="${impacted.id}"]`);
+  await card.getByRole("button", { name: /Pathway details/ }).click();
+  await expect(page.locator("#resource-dialog .triage-reason")).toBeVisible();
+  await checkLinks("#resource-dialog");
+  await page.getByRole("button", { name: "View policy evidence" }).click();
+  await expect(page.locator("#resource-dialog .triage-reason")).toBeVisible();
+  await checkLinks("#resource-dialog");
+  await page.keyboard.press("Escape");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  let planningTurns = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/turns"))
+      planningTurns++;
+  });
+  await page.reload();
+  const first = rows.find((row) => row.prepared)!;
+  const saved = page
+    .locator('[data-group="preparation_needed"] .result-card')
+    .first();
+  await expect(saved).toHaveAttribute("data-pathway-id", first.id!);
+  await expect(saved.locator(".preparation-difficulty")).toHaveText(
+    first.difficulty!,
+  );
+  await expect(saved.locator(".primary-source")).toHaveAttribute(
+    "href",
+    first.url!,
+  );
+  expect(planningTurns).toBe(0);
+  // Simulate a missing alternative and a previously saved document with a fragment.
+  await page.route(/\/api\/v1\/pathways\?/, async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.data.items[1].primary_source = null;
+    json.data.items[2].primary_source = {
+      url: failures[0].url + "#details",
+      label: "Policy source",
+    };
+    await route.fulfill({ response, json });
+  });
+  await page.getByRole("button", { name: "Browse pathways" }).click();
+  for (const index of [1, 2]) {
+    const unresolved = page.locator(".catalogue-card").nth(index);
+    await expect(unresolved).toContainText("Source under review");
+    await expect(unresolved.locator("a")).toHaveCount(0);
+  }
+  await checkLinks("#resource-dialog");
+  const entry = page.locator(".catalogue-card").first();
+  const href = (await entry.locator(".primary-source").getAttribute("href"))!;
+  await entry.getByRole("button", { name: "Catalogue details" }).click();
+  await expect(
+    page.locator("#resource-dialog .primary-source"),
+  ).toHaveAttribute("href", href);
 });
 
 test("a visitor answers offer, skills and funds directly in Conversation", async ({

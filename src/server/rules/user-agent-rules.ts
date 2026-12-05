@@ -1,3 +1,4 @@
+import { catalogueSource, withPrimarySource } from "./primary-source.js";
 import { modeledNote } from "../policy/packages.js";
 import { followUpFieldAllowed } from "../../shared/user-agent-follow-up-scope.js";
 import {
@@ -498,7 +499,7 @@ export class UserAgentRules {
       : details;
   }
 
-  private evaluate(resolved: ResolvedContext, scope: unknown) {
+  private evaluate(resolved: ResolvedContext, scope: unknown, forQuestions = false) {
     const references = Boolean(resolved.provenance.recommendation_policy);
     const scoped = listBaselinePathways(scope);
     const allowed = scoped.filter(
@@ -566,6 +567,7 @@ export class UserAgentRules {
             ),
           })),
           profile,
+          forQuestions,
         )
       : rows;
     return {
@@ -577,7 +579,7 @@ export class UserAgentRules {
         : resolved.release
           ? []
           : baselineWarnings,
-      results,
+      results: results.map(withPrimarySource),
       ...(references
         ? {
             triage: summarizeTriage(
@@ -666,7 +668,7 @@ export class UserAgentRules {
     return await this.store.transaction(async () => {
       const resolved = await this.resolve(context);
       const references = Boolean(resolved.provenance.recommendation_policy);
-      const current = this.evaluate(resolved, scope);
+      const current = this.evaluate(resolved, scope, true);
       const profile = resolved.offerReplacementPending
         ? { ...resolved.session.profile }
         : resolved.session.profile;
@@ -857,6 +859,7 @@ export class UserAgentRules {
     return {
       pathway_id: id,
       provenance: resolved.provenance,
+      primary_source: catalogueSource(id, release),
       upstream_date_label: detail.upstream_date_label,
       source_review_state: release ? "reviewed" : detail.source_review_state,
       reviewed_at: null,
@@ -1052,7 +1055,7 @@ export class UserAgentRules {
         const data: ComparisonData = JSON.parse(existing.body);
         if (!same(data.provenance, resolved.provenance))
           throw versionConflict();
-        return { data, replayed: true };
+        return { data: { ...data, columns: data.columns.map(withPrimarySource) }, replayed: true };
       }
       const data: ComparisonData = {
         ...(await this.compareCurrent(resolved, input)),
@@ -1236,7 +1239,7 @@ export class UserAgentRules {
         })
       )
         throw versionConflict();
-      return data;
+      return { ...data, columns: data.columns.map(withPrimarySource) };
     }, "read");
   }
 }

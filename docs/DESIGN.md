@@ -24,9 +24,15 @@ Assistant replies and active questions follow the conversation language. Labels,
 
 Refine your paths appears below the latest reply in Conversation. Clicking a choice confirms it. Multiple selections and typed amounts require Apply answer. Available funds require an amount and currency. Prefer not to answer records a declined field. Each confirmed answer or decline updates the profile and recalculates the groups. Reloading restores the saved conversation and its applicable questions.
 
+Preparation needed orders paths by estimated effort for the next step. Easy uses green text, Moderate uses orange and Hard uses red. Not rated appears at the end in neutral text when the evidence cannot support a rating. Each label sits beside the reason. The other groups carry no difficulty labels. The order holds across pages and updates when a confirmed fact changes.
+
+A short review status follows the destination and opportunity type. A pathway can open its primary source in a new tab from the recommendation, catalogue, details, evidence and comparison. The link text describes the kind of source. The evidence drawer keeps the full attribution, dates, restrictions and version. A recorded HTTP 404 removes the link from visitor actions. The path displays a relevant alternative if one is available, or Source under review otherwise.
+
 Cards show modeled condition outcomes and rule/source identity. The comparison matrix scrolls inside its drawer at narrow widths. Details and evidence drawers return keyboard focus to the originating button. Review/audit dates, policy dates, and unavailable values retain separate labels. Results from older profiles or versions remain visible with a stale marker. Failed requests retain the preceding results and show their failure state separately. The owner can check for newer reviewed rules, explicitly update the pinned version and recalculate. An invalid or unknown age cannot convert into a satisfying condition, and unrelated policies remain independently evaluable.
 
 ## Policy review
+
+Source repairs lists each distinct document that returned HTTP 404, its observation time and the affected paths. Reviewers can select the original address as text and inspect suggested alternatives. Prepare registration starts a draft in the existing source registration workflow. Tasks remain pending until the audited inventory is updated. A working link alone carries no approval.
 
 The Policy page groups work by sources, changes and proposals, versions, and the authorized export. Reviewers choose Genuine policy or Synthetic course scenario in the change panel. Snapshot evidence, before/after passages, and exact citations are laid out beside the corresponding review context. Decisions require a reason. Approval, validation and publication remain separate visual and API actions. Publish and Restore show a confirmation dialog with its namespace and return focus. Initial genuine review requires at least two destinations, with all modeled bindings selected from traceable registered snapshots.
 

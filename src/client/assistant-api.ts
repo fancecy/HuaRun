@@ -15,6 +15,10 @@ export type TriageCategory =
 export type ConversationLanguage = "en" | "zh";
 export type Triage = {
   category: TriageCategory;
+  preparation_difficulty?: {
+    level: "easy" | "moderate" | "hard" | "not_rated";
+    reason: Record<ConversationLanguage, string>;
+  };
   subreason: string;
   why: Record<ConversationLanguage, string>;
   next_action: Record<ConversationLanguage, string>;
@@ -31,13 +35,18 @@ export type Triage = {
   branch_id: string | null;
 };
 export type TriageSummary = {
-  schema_version: "pathway-triage-1";
+  schema_version: "pathway-triage-1" | "pathway-triage-2";
   scope: Scope;
   totals: Record<TriageCategory, number>;
   total: number;
   pagination_identity: string;
 };
 export type Recommendation = {
+  primary_source?: {
+    url: string;
+    label: string;
+    review_state?: "reviewed" | "unreviewed";
+  } | null;
   triage?: Triage;
   recommendation_authority?: "reviewed_policy" | "owner_authorized_reference";
   reference?: {

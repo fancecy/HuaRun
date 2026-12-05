@@ -170,6 +170,7 @@ export function buildComparison(
       missing_fields: result.missing_fields,
       source_review_state: result.source_review_state,
       sources: result.source_references,
+      ...(result.primary_source ? { primary_source: result.primary_source } : {}),
       unmodeled_conditions: result.unmodeled_conditions,
       ...(result.recommendation_authority
         ? { recommendation_authority: result.recommendation_authority }

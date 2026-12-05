@@ -253,6 +253,16 @@ export class Store {
     };
   }
 
+  async profileAtRevision(
+    sessionId: string,
+    profileId: string,
+  ): Promise<Profile | undefined> {
+    const row = (await this.db
+      .prepare("SELECT body FROM profiles WHERE id=? AND session_id=?")
+      .get(profileId, sessionId)) as { body: string } | undefined;
+    return row ? JSON.parse(row.body) : undefined;
+  }
+
   async updateProfile(session: Session, profile: Profile) {
     return await this.transaction(
       async () => await this.persistProfileRevision(session, profile),

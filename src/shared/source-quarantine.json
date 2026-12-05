@@ -1,0 +1,128 @@
+[
+  {
+    "url": "https://geoconsul.gov.ge/en/visaInformation",
+    "final_url": "https://geoconsul.gov.ge/en/visaInformation",
+    "observed_at": "2026-12-05T12:05:06Z",
+    "http_status": 404,
+    "pathway_ids": ["main:ge-visafree", "student:georgia-long-stay"]
+  },
+  {
+    "url": "https://ind.nl/en/residence-permits/au-pair-and-exchange/au-pair",
+    "final_url": "https://ind.nl/en/residence-permits/au-pair-and-exchange/au-pair",
+    "observed_at": "2026-12-05T12:05:07Z",
+    "http_status": 404,
+    "pathway_ids": ["student:nl-aupair"]
+  },
+  {
+    "url": "https://ind.nl/en/residence-permits/work/orientation-year-highly-educated-persons",
+    "final_url": "https://ind.nl/en/residence-permits/work/orientation-year-highly-educated-persons",
+    "observed_at": "2026-12-05T12:05:06Z",
+    "http_status": 404,
+    "pathway_ids": ["main:nl-orientation"]
+  },
+  {
+    "url": "https://oif.gov.hu/factsheets/residence-permit-for-hungarian-card",
+    "final_url": "https://oif.gov.hu/factsheets/residence-permit-for-hungarian-card",
+    "observed_at": "2026-12-05T12:05:08Z",
+    "http_status": 404,
+    "pathway_ids": ["main:hu-card"]
+  },
+  {
+    "url": "https://oif.gov.hu/factsheets/white-card-residency-for-digital-nomads",
+    "final_url": "https://oif.gov.hu/factsheets/white-card-residency-for-digital-nomads",
+    "observed_at": "2026-12-05T12:05:06Z",
+    "http_status": 404,
+    "pathway_ids": ["main:hu-whitecard"]
+  },
+  {
+    "url": "https://overseas-pathways.pages.dev/pathways/australia-vet-tafe/",
+    "final_url": "https://overseas-pathways.pages.dev/pathways/australia-vet-tafe/",
+    "observed_at": "2026-12-05T12:05:07Z",
+    "http_status": 404,
+    "pathway_ids": ["student:au-vet"]
+  },
+  {
+    "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/while-you-study.html",
+    "final_url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/while-you-study.html",
+    "observed_at": "2026-12-05T12:05:08Z",
+    "http_status": 404,
+    "pathway_ids": ["student:ca-coop"]
+  },
+  {
+    "url": "https://www.gov.si/en/topics/digital-nomads/",
+    "final_url": "https://www.gov.si/en/topics/digital-nomads/",
+    "observed_at": "2026-12-05T12:05:08Z",
+    "http_status": 404,
+    "pathway_ids": ["main:si-nomad"]
+  },
+  {
+    "url": "https://www.ica.gov.sg/enter-transit-depart/for-foreigners/long-term-pass",
+    "final_url": "https://www.ica.gov.sg/information-and-e-services/for-foreigners/long-term-pass",
+    "observed_at": "2026-12-05T12:05:08Z",
+    "http_status": 404,
+    "pathway_ids": ["main:sg-ltvp"]
+  },
+  {
+    "url": "https://www.immd.gov.hk/eng/services/e-services.html",
+    "final_url": "https://www.immd.gov.hk/eng/services/e-services.html",
+    "observed_at": "2026-12-05T12:05:08Z",
+    "http_status": 404,
+    "pathway_ids": ["main:hk-ttps"]
+  },
+  {
+    "url": "https://www.migrationsverket.se/en/you-want-to-apply/work/find-a-job.html",
+    "final_url": "https://www.migrationsverket.se/en/you-want-to-apply/work/find-a-job.html",
+    "observed_at": "2026-12-05T12:05:06Z",
+    "http_status": 404,
+    "pathway_ids": ["main:se-jobsearch"]
+  },
+  {
+    "url": "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work/Establishment%20card",
+    "final_url": "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work/Establishment%20card",
+    "observed_at": "2026-12-05T12:05:06Z",
+    "http_status": 404,
+    "pathway_ids": ["main:dk-establishment"]
+  },
+  {
+    "url": "https://www.oif.gov.hu/factsheets/eu-blue-card",
+    "final_url": "https://oif.gov.hu/factsheets/eu-blue-card",
+    "observed_at": "2026-12-05T12:05:07Z",
+    "http_status": 404,
+    "pathway_ids": ["main:hu-bluecard"]
+  },
+  {
+    "url": "https://www.oif.gov.hu/factsheets/residence-permit-for-guest-investor",
+    "final_url": "https://oif.gov.hu/factsheets/residence-permit-for-guest-investor",
+    "observed_at": "2026-12-05T12:05:09Z",
+    "http_status": 404,
+    "pathway_ids": ["main:hu-guestinvestor"]
+  },
+  {
+    "url": "https://www.oph.fi/en/education-system/vocational-education-and-training-finland",
+    "final_url": "https://www.oph.fi/en/education-system/vocational-education-and-training-finland",
+    "observed_at": "2026-12-05T12:05:06Z",
+    "http_status": 404,
+    "pathway_ids": ["main:fi-vet"]
+  },
+  {
+    "url": "https://www.quebec.ca/en/immigration/permanent/quebec-experience-program",
+    "final_url": "https://www.quebec.ca/en/immigration/permanent/quebec-experience-program",
+    "observed_at": "2026-12-05T12:05:06Z",
+    "http_status": 404,
+    "pathway_ids": ["main:ca-peq"]
+  },
+  {
+    "url": "https://www.sem.admin.ch/sem/en/home/themen/arbeit/nicht-eu_efta-angehoerige/grundlagen_zur_arbeitsmarktzulassung.html",
+    "final_url": "https://www.sem.admin.ch/sem/en/home/themen/arbeit/nicht-eu_efta-angehoerige/grundlagen_zur_arbeitsmarktzulassung.html",
+    "observed_at": "2026-12-05T12:05:07Z",
+    "http_status": 404,
+    "pathway_ids": ["main:ch-selfemployed"]
+  },
+  {
+    "url": "https://www.udi.no/en/want-to-apply/work-immigration/self-employed-person/",
+    "final_url": "https://www.udi.no/en/want-to-apply/work-immigration/self-employed-person/",
+    "observed_at": "2026-12-05T12:05:06Z",
+    "http_status": 404,
+    "pathway_ids": ["main:no-selfemployed"]
+  }
+]

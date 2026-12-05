@@ -1,3 +1,4 @@
+import { catalogueSource, withPrimarySource } from "./rules/primary-source.js";
 import type { fetchPolicySource } from "./policy/acquisition.js";
 import { installPolicyRoutes } from "./policy/routes.js";
 import { versions } from "./provenance.js";
@@ -18,6 +19,8 @@ import {
 } from "./adapters/module-adapters.js";
 import { UserAgentRules } from "./rules/user-agent-rules.js";
 import {
+  legacyTriageVersion,
+  projectStoredTriage,
   triageCategories,
   triageVersion,
   type TriageCategory,
@@ -642,6 +645,23 @@ export async function createApp(
     if (!Number.isInteger(offset) || offset < 0)
       throw new AppError("VALIDATION_ERROR", 422);
     let result = t.result;
+    if (
+      result?.triage?.schema_version === legacyTriageVersion &&
+      result.provenance?.profile_revision_id === t.profileId &&
+      Array.isArray(result.results)
+    ) {
+      const pinned = await store.profileAtRevision(t.sessionId, t.profileId);
+      if (pinned)
+        result = {
+          ...result,
+          ...projectStoredTriage(
+            result.results,
+            pinned,
+            result.triage.scope,
+            result.provenance,
+          ),
+        };
+    }
     const group = query.group as TriageCategory | undefined;
     if (
       group !== undefined &&
@@ -665,9 +685,10 @@ export async function createApp(
         ? result.results.filter((row: any) => row.triage?.category === group)
         : result.results;
       const total = membership.length;
+      const rows = membership.slice(offset, offset + limit);
       result = {
         ...result,
-        results: membership.slice(offset, offset + limit),
+        results: result.schema_version === "user-agent-result-1" ? rows.map(withPrimarySource) : rows,
         pagination: {
           total,
           next_cursor: offset + limit < total ? String(offset + limit) : null,
@@ -860,6 +881,7 @@ export async function createApp(
     release: Awaited<ReturnType<UserAgentRules["catalogueReview"]>>,
     pathId: string,
   ) => ({
+    primary_source: catalogueSource(pathId, release),
     published_rule_scope: release?.recommendable.has(pathId as PathwayId)
       ? "reviewed_modeled_scope"
       : "catalogue_only",

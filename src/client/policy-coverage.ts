@@ -1,3 +1,4 @@
+import type { SourceRepairPathway } from "../shared/source-repair-queue.js";
 import {
   policy,
   type CoverageCatalogue,
@@ -127,7 +128,29 @@ export function newSourceForm(catalogue: CoverageCatalogue, actions: Actions) {
       );
     }, submit);
   };
-  return group("Register an additional source", form);
+  const panel = group("Register an additional source", form);
+  let edited = false;
+  for (const event of ["input", "change"])
+    form.addEventListener(event, () => {
+      edited = true;
+    });
+  return {
+    panel,
+    prepareRepair(path: SourceRepairPathway) {
+      panel.open = true;
+      if (edited) {
+        actions.notify("Your existing registration draft was kept.");
+      } else {
+        pathway.value = path.pathway_id;
+        updateRules();
+        url.value = path.candidate?.url ?? "";
+        actions.notify(
+          "Check the source and choose exact mappings. No evidence has been registered.",
+        );
+      }
+      id.focus();
+    },
+  };
 }
 
 function evidenceEditor(rule: Rule, state: PolicyState, actions: Actions) {

@@ -14,6 +14,10 @@ import { createApp } from "../../server/app.js";
 import { loadConfig } from "../../server/config.js";
 import {
   classifyPathway,
+  orderTriage,
+  preparationLevels,
+  legacyTriageVersion,
+  triageVersion,
   triageCategories,
 } from "../../server/rules/pathway-triage.js";
 import { asReference } from "../../server/rules/reference-policy.js";
@@ -45,10 +49,7 @@ function evaluate(path: PathwayId, profile: UserAgentProfile, day = as_of) {
 test("triage uses actual modeled factors, keeps known source conflicts and prevents cash-only investment readiness", () => {
   const ready = evaluate("main:jp-language-school", background).triage;
   assert.equal(ready.category, "ready_now");
-  assert.match(
-    ready.why.en,
-    /baseline factors.+eligibility remains unverified/,
-  );
+  assert.match(ready.why.en, /baseline factors, including/);
   assert.ok(ready.confirmed_fact_fields.includes("degree"));
   assert.equal(
     evaluate("main:jp-language-school", {
@@ -84,6 +85,97 @@ test("triage uses actual modeled factors, keeps known source conflicts and preve
       "exploratory_research",
       id,
     );
+});
+
+test("difficulty measures the selected branch’s next step and prefers an honest unknown to a confirmed shortfall", () => {
+  const route = "main:jp-gijinkoku";
+  const rating = (profile: UserAgentProfile) =>
+    evaluate(route, profile).triage.preparation_difficulty!;
+  const ask = rating(background);
+  assert.equal(ask.level, "easy");
+  assert.match(
+    ask.reason.en,
+    /Confirm whether you already have a qualifying offer/,
+  );
+  assert.deepEqual(
+    rating({ ...background, hasOffer: { state: "declined" } }),
+    ask,
+  );
+  assert.deepEqual(
+    rating({ ...background, hasOffer: known(true) }),
+    ask,
+    "An unscoped offer needs confirmation in the destination",
+  );
+  const many = rating({ age: known(28) });
+  assert.equal(many.level, "moderate");
+  assert.match(many.reason.en, /education/);
+  assert.match(many.reason.en, /offer/);
+  const noOffer = rating({ ...background, hasOffer: known(false) });
+  assert.equal(noOffer.level, "hard");
+  assert.match(noOffer.reason.en, /Secure a qualifying offer/);
+  assert.equal(
+    evaluate("main:jp-language-school", {
+      ...background,
+      funds: known({ currency: "USD", amount: 100, period: "available" }),
+    }).triage.preparation_difficulty?.level,
+    "hard",
+  );
+  assert.equal(
+    evaluate("main:it-study", { ...background, english: known(0) }).triage
+      .preparation_difficulty?.level,
+    "moderate",
+  );
+  for (const path of [
+    "main:ge-visafree",
+    "student:nz-whv",
+    "main:uk-hpi",
+    "student:wwoof-global",
+  ] as const)
+    assert.equal(
+      evaluate(path, background).triage.preparation_difficulty?.level,
+      "not_rated",
+      path,
+    );
+  for (const path of ["main:jp-language-school", "main:sg-whp"] as const)
+    assert.equal(
+      evaluate(path, background).triage.preparation_difficulty,
+      undefined,
+    );
+
+  const { row } = evaluate(route, background);
+  const offer = row.condition_states.find((c) =>
+    c.fields.includes("hasOffer"),
+  )!;
+  const first = { ...offer, branch_id: "missing-a" };
+  const second = { ...offer, branch_id: "unused-b", status: "unmet" as const };
+  const branches = [
+    [first, { ...first, rule_id: "repeat" }],
+    [second, second, second],
+  ].map((conditions) => ({
+    branch_id: conditions[0].branch_id,
+    native_branch_id: conditions[0].branch_id,
+    label_original: conditions[0].branch_id,
+    native_passed: null,
+    hard_gaps: [],
+    soft_gaps: [],
+    conditions,
+  }));
+  const result = classifyPathway(
+    {
+      ...row,
+      branches,
+      condition_states: branches.flatMap((b) => b.conditions),
+    },
+    background,
+    { as_of },
+    null,
+  );
+  assert.equal(result.branch_id, "missing-a");
+  assert.equal(
+    result.preparation_difficulty?.level,
+    "easy",
+    "A repeated question and gaps in a different branch add no effort",
+  );
 });
 
 test("only applicable exact official assertions can establish a decisive blocker or programme discontinuation", () => {
@@ -246,7 +338,7 @@ test("one plausible alternate branch remains usable and a soft preference does n
 test("normal owned status pages preserve all group memberships and maintain one triage identity across detail and comparison", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "huarun-pathway-triage-"));
   const origin = "http://127.0.0.1:3100";
-  const { app } = await createApp(
+  const { app, store } = await createApp(
     loadConfig({
       APP_ENV: "test",
       APP_ORIGIN: origin,
@@ -323,6 +415,7 @@ test("normal owned status pages preserve all group memberships and maintain one 
   );
   const ids = new Set<string>();
   const firstByGroup = [];
+  const levels: number[] = [];
   for (const group of triageCategories) {
     let cursor: string | null = "0",
       total = 0;
@@ -337,6 +430,13 @@ test("normal owned status pages preserve all group memberships and maintain one 
       assert.equal(result.pagination.total, triage.totals[group]);
       for (const pathway of result.results) {
         assert.equal(pathway.triage.category, group);
+        if (group === "preparation_needed") {
+          const difficulty = pathway.triage.preparation_difficulty;
+          assert.ok(difficulty.reason.en.length);
+          const level = preparationLevels.indexOf(difficulty.level);
+          assert.ok(level >= 0);
+          levels.push(level);
+        } else assert.equal(pathway.triage.preparation_difficulty, undefined);
         if (total++ === 0) firstByGroup.push(pathway);
         assert.equal(ids.has(pathway.pathway_id), false);
         ids.add(pathway.pathway_id);
@@ -351,6 +451,12 @@ test("normal owned status pages preserve all group memberships and maintain one 
       listBaselinePathways(wholeCatalogue).map(({ pathway_id }) => pathway_id),
     ),
   );
+  assert.deepEqual(
+    levels,
+    [...levels].sort(),
+    "Pagination keeps global difficulty order",
+  );
+  assert.equal(new Set(levels).size, 4);
   const pair = firstByGroup.slice(0, 2);
   assert.equal(pair.length, 2);
   for (const row of pair) {
@@ -395,4 +501,56 @@ test("normal owned status pages preserve all group memberships and maintain one 
       .statusCode,
     401,
   );
+
+  // Replay an authentic v1 envelope shape in this isolated store. Projecting
+  // it should neither trigger another plan nor rewrite the stored evidence.
+  const original = (await store.turn(turn.turn_id))!.result;
+  const legacy = structuredClone(original);
+  legacy.triage.schema_version = legacyTriageVersion;
+  legacy.triage.pagination_identity = "b".repeat(64);
+  for (const row of legacy.results) {
+    delete row.triage.preparation_difficulty;
+    delete row.primary_source;
+    if (row.triage.category === "ready_now" && row.reference)
+      row.triage.why.en += " Current official eligibility remains unverified.";
+  }
+  legacy.results = orderTriage(legacy.results, revision.profile, true);
+  await store.db
+    .prepare("UPDATE turns SET result=? WHERE id=?")
+    .run(JSON.stringify(legacy), turn.turn_id);
+  const check = async (isStale: boolean) => {
+    const page = await app.inject({
+      url: turn.status_url + "?limit=100",
+      headers,
+    });
+    assert.equal(page.statusCode, 200, page.body);
+    const data = page.json().data;
+    assert.equal(data.stale, isStale);
+    assert.equal(data.result.triage.schema_version, triageVersion);
+    assert.deepEqual(data.result.triage, original.triage);
+    assert.deepEqual(data.result.results, original.results.slice(0, 100));
+    assert.deepEqual(data.trace, completed.trace);
+    assert.deepEqual((await store.turn(turn.turn_id))!.result, legacy);
+  };
+  await check(false);
+  assert.equal(
+    (
+      await app.inject({
+        url:
+          turn.status_url +
+          "?pagination_identity=" +
+          legacy.triage.pagination_identity,
+        headers,
+      })
+    ).statusCode,
+    409,
+  );
+  const edited = await app.inject({
+    method: "PATCH",
+    url: base + "/profile",
+    headers: { ...headers, "if-match": String(revision.revision) },
+    payload: { profile: { hasOffer: known(false) } },
+  });
+  assert.equal(edited.statusCode, 200, edited.body);
+  await check(true);
 });

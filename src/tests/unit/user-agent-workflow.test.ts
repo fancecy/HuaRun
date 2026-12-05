@@ -624,7 +624,7 @@ test("bilingual free background confirms into all-catalogue triage with same-lan
     assert.deepEqual(screened.result.selection_scope, {
       modules: ["main", "student", "hk"],
     });
-    assert.equal(screened.result.triage.schema_version, "pathway-triage-1");
+    assert.equal(screened.result.triage.schema_version, "pathway-triage-2");
     assert.equal(
       Object.values(screened.result.triage.totals).reduce(
         (sum: any, n: any) => sum + n,
