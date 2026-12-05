@@ -1376,6 +1376,9 @@ test("Chinese turns retain exact evidence, switch real candidate questions, and 
   const agreement = "我与雇主已共同签署在瑞典工作的劳动合同";
   const finalText = `我考虑香港和瑞典。${income}。${agreement}。`;
   const realText = "我有三年软件开发经验，希望比较香港和瑞典的工作路径";
+  const unsignedReplies = ["。", ".", "！", "；"].map(
+    (ending) => "关于瑞典工作，我和雇主双方尚未签署雇佣合同" + ending,
+  );
   const proposals = new Map<
     string,
     [string, string, unknown, [number, number]?][]
@@ -1411,6 +1414,9 @@ test("Chinese turns retain exact evidence, switch real candidate questions, and 
       ],
     ],
   ]);
+  for (const text of unsignedReplies) {
+    proposals.set(text, [["swedenSignedEmploymentAgreement", text, false]]);
+  }
   const provider = new (class extends ControlledPolicyMock {
     override async generate(request: ProviderRequest) {
       const completion = await super.generate(request);
@@ -1641,6 +1647,23 @@ test("Chinese turns retain exact evidence, switch real candidate questions, and 
     "中国香港",
     "瑞典",
   ]);
+  assert.equal(owner.profile.swedenSignedEmploymentAgreement.value, true);
+  for (const text of unsignedReplies) {
+    const unsigned = await turn({ message: text });
+    assert.equal(unsigned.result.kind, "needs_confirmation");
+    const patch = unsigned.result.pending_patch;
+    assert.deepEqual(patch.candidates[0].span, {
+      start: 0,
+      end: text.length,
+      text,
+    });
+    assert.deepEqual(patch.candidates[0].proposed, {
+      state: "known",
+      value: false,
+    });
+    await confirm(patch);
+    assert.equal(owner.profile.swedenSignedEmploymentAgreement.value, false);
+  }
 });
 
 test("Chinese scoped evidence rejects ambiguous currency and unsupported HK or Sweden assertions", () => {
