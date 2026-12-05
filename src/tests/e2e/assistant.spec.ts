@@ -61,13 +61,10 @@ test("Safari assistant restores a confirmed profile and compares two actual reco
   await expect(
     page.getByRole("heading", { name: "Conversation", exact: true }),
   ).toBeVisible();
-  await expect(page.getByLabel("Model and data mode")).toContainText(
-    "Synthetic inputs only",
-  );
-  await expect(page.getByLabel("Model and data mode")).toHaveCSS(
-    "border-top-style",
-    "none",
-  );
+  await expect(page.getByLabel("Model and data mode")).toHaveCount(0);
+  await expect(
+    page.locator("#message-hint").getByText(/Use synthetic inputs only/),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Load synthetic example" }).click();
   await expect(
     page.getByRole("textbox", { name: "Message", exact: true }),

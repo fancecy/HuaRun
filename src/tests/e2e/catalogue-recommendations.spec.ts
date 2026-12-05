@@ -165,7 +165,12 @@ async function plan(
   ).toBeLessThanOrEqual(2);
   await expect(page.locator("#candidate-list .candidate")).toHaveCount(0);
   await expect(page.locator(".result-card").first()).toBeVisible();
-  await expect(page.locator("#mode")).toContainText("Full catalogue");
+  await expect(page.getByLabel("Model and data mode")).toHaveCount(0);
+  await expect(
+    page.getByText(/Mock model|DeepSeek ·|Full catalogue/i),
+  ).toHaveCount(0);
+  await expect(page.locator("#replay-hint")).toBeHidden();
+  await expect(page.locator(".triage-scope")).toContainText(/\d+ pathways/);
 }
 async function expandSelection(page: Page, total: number) {
   const regions = page.locator(".triage-group");

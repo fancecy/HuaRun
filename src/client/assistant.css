@@ -117,12 +117,6 @@ h3 {
   color: var(--quiet);
   margin-top: 0.55rem;
 }
-.mode {
-  margin-bottom: 0.65rem;
-  color: var(--clay);
-  font-size: 0.82rem;
-  font-weight: 650;
-}
 .section-links {
   display: none;
 }
@@ -597,11 +591,6 @@ textarea {
   }
 }
 
-.mode {
-  padding: 0 0 1rem;
-  border: 0;
-  background: transparent;
-}
 .rule-update {
   display: flex;
   flex-wrap: wrap;

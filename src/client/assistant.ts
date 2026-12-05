@@ -161,18 +161,6 @@ function button(
 }
 const isBusy = () => state.busy || Boolean(state.turnId);
 const path = () => "/sessions/" + state.session!.session_id;
-const modeText = (p?: Provenance) =>
-  state.config
-    ? `${state.config.provider === "mock" ? "Mock model" : "DeepSeek"} · ${
-        state.config.replay
-          ? "Synthetic inputs only · For evaluation only (unreviewed baseline)"
-          : (p ? p.recommendation_policy : state.config.recommendation_policy)
-            ? "Full catalogue"
-            : p
-              ? "Published rules only"
-              : "Pathway planning"
-      }`
-    : "Model and rules mode unavailable";
 const storage = {
   get() {
     try {
@@ -248,13 +236,6 @@ function renderButtons() {
   );
 }
 
-function updateMode(provenance?: Provenance) {
-  const label = modeText(provenance);
-  get("mode").textContent =
-    provenance && !provenance.recommendation_policy
-      ? `${label} · ${provenance.release_id ?? "Baseline " + provenance.baseline_commit.slice(0, 7)} · As of ${provenance.as_of}`
-      : label;
-}
 function currentQuestions(turn?: Turn) {
   const result = turn?.result;
   const questions = result?.questions ?? [];
@@ -1584,7 +1565,7 @@ async function connect() {
   try {
     state.config = await fetchApi<Config>("/config");
     setDestinationLabels(state.config.destinations);
-    updateMode();
+    get("replay-hint").hidden = !state.config.replay;
     const saved = state.session?.session_id ?? storage.get();
     if (opaqueId(saved)) {
       try {
@@ -1638,9 +1619,6 @@ async function connect() {
         if (!alreadyPolling) void poll(loaded.turn_id);
       } else {
         state.turnId = undefined;
-        updateMode(
-          loaded.result?.provenance ?? state.result?.result?.provenance,
-        );
         if (loaded.error)
           notify(
             messageFor(
@@ -1731,7 +1709,6 @@ async function applyRuleUpdate() {
       state.selected.clear();
     }
     await refreshSession();
-    updateMode(update.provenance);
   } catch (error) {
     notify(messageFor(error));
     return;
@@ -1785,7 +1762,6 @@ async function poll(turnId: string) {
       const operation = state.accepted;
       state.accepted = undefined;
       useTurn(turn);
-      updateMode(turn.result?.provenance ?? state.result?.result?.provenance);
       if (turn.state === "succeeded") {
         const input = get<HTMLTextAreaElement>("message");
         if (operation?.draft !== undefined && input.value === operation.draft)

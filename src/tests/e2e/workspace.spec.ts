@@ -110,8 +110,10 @@ test("Safari homepage, keyboard/Escape, real HTTP mock pipeline and full catalog
   await expect(
     frame.getByRole("heading", { name: "Foundation workbench" }),
   ).toBeVisible();
-  await expect(frame.locator("#mode")).toContainText("MOCK");
-  await expect(frame.locator("#mode")).toHaveCSS("border-top-style", "none");
+  await expect(frame.locator("#mode")).toHaveCount(0);
+  await expect(
+    frame.getByText("Baseline replay · Synthetic inputs only"),
+  ).toBeVisible();
   await expect(frame.locator(".catalogue-total")).toHaveText("(190)");
   await expect(frame.locator(".catalogue-total")).toHaveCSS(
     "border-radius",
@@ -242,7 +244,7 @@ test("mobile workspace and media/CDN failure remain operable without horizontal 
     .getByRole("button", { name: "Foundation workbench", exact: true })
     .click();
   const frame = page.frameLocator("#app-frame");
-  await expect(frame.locator("#mode")).toContainText("MOCK");
+  await expect(frame.locator("#fixture")).toBeEnabled();
   await frame
     .getByRole("button", { name: "Edit your profile", exact: true })
     .click();
@@ -317,7 +319,7 @@ test("lost accepted 202 retries the exact operation, while completed/new input/n
   page,
 }) => {
   await page.goto("/workspace.html");
-  await expect(page.locator("#mode")).toContainText("MOCK");
+  await expect(page.locator("#fixture")).toBeEnabled();
   await page.locator("#fixture").click();
   await page.getByRole("button", { name: "Save profile", exact: true }).click();
   await expect(page.locator("#saved")).toContainText("Saved");
@@ -388,7 +390,7 @@ test("failed later run retains and labels previous successful cards and their or
   page,
 }) => {
   await page.goto("/workspace.html");
-  await expect(page.locator("#mode")).toContainText("MOCK");
+  await expect(page.locator("#fixture")).toBeEnabled();
   await page.locator("#fixture").click();
   await page.getByRole("button", { name: "Save profile", exact: true }).click();
   await page.locator("#synthetic-declaration").check();

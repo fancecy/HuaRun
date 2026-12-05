@@ -22,6 +22,8 @@ Above 600px, Conversation occupies the left column and Your profile occupies the
 
 Assistant replies and active questions follow the conversation language. Labels, profile controls, the three recommendation groups, reasons, actions and comparisons use English. User quotations and policy excerpts keep their original language.
 
+The workspace heading leads directly to the planning panels. The recommendation list shows its actual destination scope and count, and evidence carries review and version details. Replay instructions appear beside the input. Synthetic examples and simulated policy changes remain identified where they are used. Provider information stays out of the workspace heading.
+
 Refine your paths appears below the latest reply in Conversation. Clicking a choice confirms it. Multiple selections and typed amounts require Apply answer. Available funds require an amount and currency. Prefer not to answer records a declined field. Each confirmed answer or decline updates the profile and recalculates the groups. Reloading restores the saved conversation and its applicable questions.
 
 Preparation needed orders paths by estimated effort for the next step. Easy uses green text, Moderate uses orange and Hard uses red. Not rated appears at the end in neutral text when the evidence cannot support a rating. Each label sits beside the reason. The other groups carry no difficulty labels. The order holds across pages and updates when a confirmed fact changes.

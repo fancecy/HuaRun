@@ -15,7 +15,6 @@
     <!-- workspace-navigation assistant -->
     <main class="wrap">
       <div class="page-heading"><h1>User Agent</h1></div>
-      <p class="mode" id="mode" aria-label="Model and data mode">Connecting</p>
       <nav class="section-links" aria-label="Workspace sections">
         <a href="#conversation">Conversation</a><a href="#profile">Profile</a
         ><a href="#recommendations">Recommendations</a>
@@ -69,6 +68,9 @@
               aria-describedby="message-hint"
             ></textarea>
             <p id="message-hint" class="hint">
+              <span id="replay-hint" hidden
+                >Use synthetic inputs only. Results are for evaluation.</span
+              >
               Share planning details only. Leave out names, contact details,
               identification numbers and credentials.
             </p>
