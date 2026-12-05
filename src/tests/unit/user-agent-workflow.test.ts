@@ -25,6 +25,8 @@ import {
   recommendationPolicy,
   referenceSummary,
 } from "../../server/rules/reference-policy.js";
+import { groundProfileEvidence } from "../../server/agents/user-agent-chinese-profile.js";
+import { destinationIntent } from "../../server/agents/user-agent-destination-intent.js";
 
 const origin = "http://127.0.0.1:3100";
 const seed = example.profiles[0];
@@ -112,9 +114,11 @@ async function setup(
           }),
         );
       },
-      async review(patch: any, field: string) {
+      async review(patch: any, field?: string) {
         assert.ok(
-          patch.candidates.some((candidate: any) => candidate.field === field),
+          patch.candidates.some(
+            (candidate: any) => !field || candidate.field === field,
+          ),
         );
         update(
           await f.app.inject({
@@ -124,7 +128,7 @@ async function setup(
             payload: {
               decisions: patch.candidates.map((entry: any) => ({
                 candidate_id: entry.candidate_id,
-                action: entry.field === field ? "accept" : "discard",
+                action: !field || entry.field === field ? "accept" : "discard",
               })),
             },
           }),
@@ -355,23 +359,28 @@ test("ordinary public Mock planning reaches all 190 ranked reference candidates 
     await owner.submit({ message: "Could you help me plan?" }),
   );
   assert.equal(first.result.kind, "follow_up");
-  assert.ok(
-    first.result.questions.some(
-      ({ field }: any) => field === "destinationPreferences",
-    ),
+  assert.equal(first.result.background_required, true);
+  assert.match(
+    first.result.display_message,
+    /briefly describe your background/i,
   );
-  assert.ok(
-    first.result.questions.some(({ field }: any) => field === "employmentGoal"),
-  );
+  assert.deepEqual(first.result.questions, []);
   assert.deepEqual(first.result.results, []);
   await owner.save({
     age: { state: "known", value: 28 },
     hasOffer: { state: "known", value: true },
   });
-  const admitted = await owner.submit({ action: "show_conditional_results" });
+  const admitted = await owner.submit({ action: "continue" });
   const completed = await owner.poll(admitted);
   assert.equal(completed.state, "succeeded", JSON.stringify(completed.error));
   assert.equal(completed.result.provenance.release_id, null);
+  assert.equal(completed.result.triage.total, 190);
+  assert.ok(completed.result.questions.length <= 2);
+  assert.ok(
+    !completed.result.questions.some(
+      ({ field }: any) => field === "destinationPreferences",
+    ),
+  );
   assert.deepEqual(
     completed.result.provenance.recommendation_policy,
     recommendationPolicy,
@@ -522,12 +531,12 @@ test("bilingual destination intent produces real scope while residence and a for
       values,
     );
     await owner.review(patch, "destinationPreferences");
+    await owner.save({ age: { state: "known", value: 28 } });
     const query = await owner.poll(await owner.submit({ action: "continue" }));
-    assert.equal(query.result.kind, "follow_up");
-    assert.match(query.result.questions[0].question, question);
-    const screened = await owner.poll(
-      await owner.submit({ action: "show_conditional_results" }),
-    );
+    assert.ok(query.result.triage);
+    if (query.result.questions.length)
+      assert.match(query.result.questions[0].question, question);
+    const screened = query;
     assert.equal(screened.state, "succeeded", JSON.stringify(screened.error));
     assert.ok(
       screened.result.results.some((row: any) => row.destination === "日本"),
@@ -551,6 +560,224 @@ test("bilingual destination intent produces real scope while residence and a for
       ({ field }: any) => field === "destinationPreferences",
     ),
   );
+});
+
+test("bilingual free background confirms into all-catalogue triage with same-language questions and no detour", async (t) => {
+  for (const [language, message] of [
+    [
+      "zh",
+      "我今年28岁，本科毕业，有5年软件开发经验，存款3万美元。我住在加拿大，想出国工作，目的地不限。",
+    ],
+    [
+      "en",
+      "I am 28 years old. I have a bachelor degree and 5 years of software development experience. I have saved USD 30,000 as available funds. I live in Canada. I want to work abroad.",
+    ],
+  ] as const) {
+    const f = await setup(t, new RecordingProvider(), {
+      DATA_MODE: "published_only",
+      PUBLIC_CATALOGUE_RECOMMENDATIONS: "true",
+    });
+    const owner = await f.open();
+    const extracted = await owner.poll(await owner.submit({ message }));
+    assert.equal(extracted.state, "succeeded", JSON.stringify(extracted.error));
+    assert.equal(extracted.result.kind, "needs_confirmation");
+    assert.equal(extracted.result.conversation_language, language);
+    assert.ok(!extracted.result.triage);
+    const patch = extracted.result.pending_patch;
+    const facts = Object.fromEntries(
+      patch.candidates.map((candidate: any) => [
+        candidate.field,
+        candidate.proposed.value,
+      ]),
+    );
+    assert.equal(facts.age, 28);
+    assert.equal(facts.degree, 3);
+    assert.equal(facts.workExp, 5);
+    assert.equal(facts.currentResidence, "CA");
+    assert.match(String(facts.employmentGoal), /work|工作/);
+    assert.deepEqual(facts.funds, {
+      currency: "USD",
+      amount: 30_000,
+      period: "available",
+    });
+    assert.ok(
+      facts.destinationPreferences === undefined ||
+        (Array.isArray(facts.destinationPreferences) &&
+          facts.destinationPreferences.length === 0),
+    );
+    for (const { span } of patch.candidates)
+      assert.equal(message.slice(span.start, span.end), span.text);
+    const before = (
+      await f.app.inject({ url: owner.base, headers: owner.headers })
+    ).json().data;
+    assert.equal(
+      before.profile.age,
+      undefined,
+      "Pending suggestions cannot affect screening profile",
+    );
+    await owner.review(patch);
+    const screened = await owner.poll(
+      await owner.submit({ action: "continue" }),
+    );
+    assert.equal(screened.state, "succeeded", JSON.stringify(screened.error));
+    assert.equal(screened.result.triage.total, 190);
+    assert.deepEqual(screened.result.selection_scope, {
+      modules: ["main", "student", "hk"],
+    });
+    assert.equal(screened.result.triage.schema_version, "pathway-triage-1");
+    assert.equal(
+      Object.values(screened.result.triage.totals).reduce(
+        (sum: any, n: any) => sum + n,
+        0,
+      ),
+      190,
+    );
+    assert.equal(screened.result.show_conditional_option, false);
+    assert.ok(screened.result.questions.length <= 2);
+    for (const { question, field } of screened.result.questions) {
+      assert.notEqual(field, "destinationPreferences");
+      assert.match(question, language === "zh" ? /[\p{Script=Han}]/u : /\?/);
+    }
+    assert.match(
+      screened.result.display_message,
+      language === "zh"
+        ? /立即可行：\d+；需要准备：\d+；已经不可能：\d+/
+        : /Ready now: \d+; Preparation needed: \d+; Not feasible under current rules: \d+/,
+    );
+    assert.ok(
+      screened.trace.invocations.length <= 3,
+      "Groups and deterministic follow-up add no provider invocation",
+    );
+    assert.ok(
+      f.provider.calls <= 5,
+      "Extraction plus confirmation/plan stays within five Mock calls",
+    );
+  }
+});
+
+test("explicit restriction and return-to-all preserve the full triage universe", async (t) => {
+  const f = await setup(t, new RecordingProvider(), {
+    DATA_MODE: "published_only",
+    PUBLIC_CATALOGUE_RECOMMENDATIONS: "true",
+  });
+  const owner = await f.open();
+  await owner.save({
+    age: { state: "known", value: 28 },
+    destinationPreferences: { state: "known", value: ["德国"] },
+  });
+  await owner.append("Plan from my saved background.");
+  const narrow = await owner.poll(
+    await owner.submit({
+      action: "continue",
+      scope: {
+        modules: ["main", "student", "hk"],
+        filters: { destinations: ["德国"] },
+      },
+    }),
+  );
+  assert.equal(narrow.state, "succeeded", JSON.stringify(narrow.error));
+  assert.ok(narrow.result.triage.total < 190);
+  const all = await owner.poll(
+    await owner.submit({
+      action: "continue",
+      scope: { modules: ["main", "student", "hk"] },
+    }),
+  );
+  assert.equal(all.state, "succeeded", JSON.stringify(all.error));
+  assert.equal(all.result.triage.total, 190);
+  assert.deepEqual(all.result.selection_scope, {
+    modules: ["main", "student", "hk"],
+  });
+  await owner.poll(
+    await owner.submit({
+      action: "continue",
+      scope: {
+        modules: ["main", "student", "hk"],
+        filters: { destinations: ["德国"] },
+      },
+    }),
+  );
+  const reset = await owner.poll(
+    await owner.submit({ message: "返回所有目的地" }),
+  );
+  assert.equal(reset.result.kind, "needs_confirmation");
+  assert.deepEqual(
+    reset.result.pending_patch.candidates.find(
+      ({ field }: any) => field === "destinationPreferences",
+    ).proposed.value,
+    [],
+  );
+  await owner.review(reset.result.pending_patch);
+  const continued = await owner.poll(
+    await owner.submit({ action: "continue" }),
+  );
+  assert.equal(continued.result.triage.total, 190);
+});
+
+test("location history never implies destination intent, while explicit preferences and reset remain confirmable", () => {
+  for (const message of [
+    "I live in Canada and studied in Germany. My employer is in Sweden.",
+    "我是中国公民，住在加拿大，曾在日本工作，收入来自瑞典。",
+    "I do not want to work in Sweden.",
+    "我不想去瑞典工作。",
+  ])
+    assert.equal(destinationIntent(message), undefined, message);
+  assert.deepEqual(
+    destinationIntent("我住在加拿大，希望比较日本和德国。")?.destinations,
+    ["日本", "德国"],
+  );
+  assert.deepEqual(
+    destinationIntent("I live in Canada. Please compare Japan and Germany.")
+      ?.destinations,
+    ["日本", "德国"],
+  );
+  assert.deepEqual(
+    destinationIntent("No destination preference")?.destinations,
+    [],
+  );
+  const residence = "I live in Canada.";
+  assert.throws(
+    () =>
+      groundProfileEvidence(residence, [
+        {
+          field: "destinationPreferences",
+          proposed: { state: "known", value: ["加拿大"] },
+          span: { start: 0, end: residence.length, text: residence },
+        },
+      ]),
+    { code: "VALIDATION_ERROR" },
+  );
+});
+
+test("Mock does not turn a child's age, historical age or a planned degree into background facts", async () => {
+  const provider = new MockProvider();
+  for (const message of [
+    "孩子8岁，我希望读硕士。",
+    "我18岁时去加拿大，现在希望读硕士。",
+    "我有5年软件工程师工作经验，想读硕士。",
+  ]) {
+    const completion = await provider.generate({
+      phase: "user_agent_extract",
+      namedTool: "update_user_profile",
+      signal: new AbortController().signal,
+      messages: [
+        { role: "user", content: message },
+        { role: "system", content: JSON.stringify({}) },
+      ],
+    });
+    const changes = JSON.parse(
+      completion.message.tool_calls[0].function.arguments,
+    ).changes;
+    assert.ok(
+      !changes.some(({ field }: any) => field === "age" || field === "degree"),
+      message,
+    );
+    if (message.includes("5年"))
+      assert.equal(
+        changes.find(({ field }: any) => field === "workExp").proposed.value,
+        5,
+      );
+  }
 });
 
 test("reference notices stay scoped to the source, identified application branch and observation date", () => {

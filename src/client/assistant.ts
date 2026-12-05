@@ -5,6 +5,14 @@ import {
   type ExperimentTarget,
 } from "../shared/experiment-events.js";
 import "./assistant.css";
+import {
+  groups,
+  headings,
+  emptyGroups,
+  fieldName,
+  fieldText,
+  subreasons,
+} from "./assistant-triage.js";
 import { isCurrentOfferField, maltaOfferRule } from "../shared/malta-offer.js";
 import { userAgentLiveCase as example } from "../shared/user-agent-live-fixtures.js";
 import type {
@@ -20,6 +28,7 @@ import {
   type Candidate,
   type Catalogue,
   type Comparison,
+  type ConversationLanguage,
   type Condition,
   type Config,
   type Details,
@@ -32,10 +41,11 @@ import {
   type Session,
   type Source,
   type Turn,
+  type TriageCategory,
+  type TriageSummary,
 } from "./assistant-api.js";
 import {
   createFieldControl,
-  displayField,
   nameFor,
   setDestinationLabels,
   sortedProfileFields,
@@ -62,6 +72,7 @@ const state = {
   latest: undefined as Turn | undefined,
   result: undefined as Turn | undefined,
   resultRows: [] as Pathway[],
+  pages: null as Record<TriageCategory, GroupPage> | null,
   nextCursor: null as string | null,
   toolScope: undefined as Scope | undefined,
   busy: false,
@@ -74,6 +85,26 @@ const state = {
   offeredRelease: null as RuleVersion | null,
   updatedRules: false,
 };
+type GroupPage = {
+  rows: Pathway[];
+  nextCursor: string | null;
+  loading: boolean;
+  error: string | null;
+};
+const triageEnabled = () => {
+  if (!state.config?.pathway_triage) return false;
+  const provenance =
+    state.latest?.result?.provenance ?? state.result?.result?.provenance;
+  return !provenance || Boolean(provenance.recommendation_policy);
+};
+const language = (): ConversationLanguage =>
+  triageEnabled()
+    ? (state.latest?.result?.conversation_language ??
+      state.result?.result?.conversation_language ??
+      "en")
+    : "en";
+const say = (en: string, zh: string) => (language() === "zh" ? zh : en);
+const groupTitle = (group: TriageCategory) => headings[group][language()];
 type Action = "message" | "continue" | "show_conditional_results";
 type Operation = {
   key: string;
@@ -90,6 +121,7 @@ type Button = HTMLButtonElement;
 const work = get<HTMLDialogElement>("profile-dialog");
 const resource = get<HTMLDialogElement>("resource-dialog");
 let editableCandidate: Candidate | undefined;
+let questionField: UserAgentFieldId | undefined;
 let editingField: UserAgentFieldId;
 let readValue: () => unknown = () => undefined;
 let connecting = false;
@@ -226,7 +258,9 @@ function renderConversation() {
     list.replaceChildren(
       el(
         "li",
-        "Start by telling me about your background, goals and preferred destinations.",
+        triageEnabled()
+          ? "Describe your background in English or Chinese. A destination is optional."
+          : "Start by telling me about your background, goals and preferred destinations.",
         "empty",
       ),
     );
@@ -262,13 +296,19 @@ function renderConversation() {
       last?.kind === "needs_confirmation" ||
       (!last && !state.failed))
   ) {
-    actions.append(button("Continue planning", () => void submit("continue")));
+    actions.append(
+      button(
+        say("Continue planning", "继续规划"),
+        () => void submit("continue"),
+      ),
+    );
   }
   if (
-    state.session.pending_patch ||
-    last?.kind === "follow_up" ||
-    last?.kind === "insufficient_information" ||
-    state.session.conversation.show_conditional_option
+    !triageEnabled() &&
+    (state.session.pending_patch ||
+      last?.kind === "follow_up" ||
+      last?.kind === "insufficient_information" ||
+      state.session.conversation.show_conditional_option)
   ) {
     actions.append(
       button(
@@ -314,6 +354,8 @@ function renderConversation() {
 function renderProfile() {
   const region = get("profile-summary");
   const candidates = get("candidate-list");
+  region.lang = candidates.lang = language();
+  candidates.classList.toggle("background-review", triageEnabled());
   region.replaceChildren();
   candidates.replaceChildren();
   if (!state.session) {
@@ -324,25 +366,41 @@ function renderProfile() {
     (field) => state.session?.profile[field],
   );
   if (!fields.length)
-    region.append(el("p", "No confirmed information yet.", "empty"));
+    region.append(
+      el(
+        "p",
+        say("No confirmed information yet.", "暂无已确认的信息。"),
+        "empty",
+      ),
+    );
   else {
     const list = el("dl", undefined, "profile-list");
     for (const field of fields) {
       list.append(
-        el("dt", nameFor(field)),
-        el("dd", displayField(field, state.session.profile[field]!)),
+        el("dt", fieldName(field, language())),
+        el("dd", fieldText(field, state.session.profile[field]!, language())),
       );
     }
     region.append(list);
   }
   const patch = state.session.pending_patch;
   if (!patch) return;
-  candidates.append(el("h3", "Review profile suggestions"));
+  const heading = el(
+    "h3",
+    triageEnabled()
+      ? say("Review your background", "核对你的背景")
+      : "Review profile suggestions",
+  );
+  heading.tabIndex = -1;
+  candidates.append(heading);
   if (patch.offer_context_reset === "pending") {
     candidates.append(
       el(
         "p",
-        "Confirm a detail for the new offer to clear the previous employer details.",
+        say(
+          "Confirm a detail for the new offer to clear the previous employer details.",
+          "确认新录用的信息后，会清除上一份录用的雇主信息。",
+        ),
         "muted",
       ),
     );
@@ -350,35 +408,59 @@ function renderProfile() {
   for (const candidate of patch.candidates) {
     const card = el("div", undefined, "candidate");
     card.append(
-      el("strong", nameFor(candidate.field)),
-      el("p", displayField(candidate.field, candidate.proposed)),
+      el("strong", fieldName(candidate.field, language())),
+      el("p", fieldText(candidate.field, candidate.proposed, language())),
     );
     if (candidate.span?.text)
       card.append(el("p", `“${candidate.span.text}”`, "muted"));
     if (candidate.conflict)
       card.append(
-        el("p", "This differs from your saved value.", "status-label"),
+        el(
+          "p",
+          say("This differs from your saved value.", "与已保存的信息不同。"),
+          "status-label",
+        ),
       );
     const action = el("div", undefined, "actions");
     action.setAttribute("role", "group");
     action.setAttribute(
       "aria-label",
-      `Suggestion for ${nameFor(candidate.field)}`,
+      say(
+        `Suggestion for ${nameFor(candidate.field)}`,
+        `${fieldName(candidate.field, "zh")}建议`,
+      ),
     );
     const accept = button(
-      "Accept suggestion",
+      say("Accept suggestion", "确认"),
       () => void resolveCandidate(candidate, "accept"),
     );
-    const edit = button("Edit suggestion", () => openProfile(candidate));
+    const edit = button(say("Edit suggestion", "修改"), () =>
+      openProfile(candidate),
+    );
     const discard = button(
-      "Discard suggestion",
+      say("Discard suggestion", "忽略"),
       () => void resolveCandidate(candidate, "discard"),
     );
-    for (const btn of [accept, edit, discard])
+    for (const btn of [accept, edit, discard]) {
       btn.disabled = isBusy() || Boolean(state.uncertain);
+      if (triageEnabled()) {
+        btn.setAttribute("aria-label", btn.textContent!);
+        btn.textContent = btn.textContent!.replace(" suggestion", "");
+        btn.className = "text-button";
+      }
+    }
     action.append(accept, edit, discard);
     card.append(action);
     candidates.append(card);
+  }
+  if (triageEnabled() && patch.candidates.length) {
+    const confirm = button(
+      say("Confirm background and view paths", "确认背景并查看路径"),
+      () => void resolveCandidate(patch.candidates, "accept"),
+      "primary",
+    );
+    confirm.disabled = isBusy() || Boolean(state.uncertain);
+    candidates.append(confirm);
   }
 }
 
@@ -390,6 +472,7 @@ function render() {
   renderRuleUpdate();
 }
 function resetResults() {
+  state.pages = null;
   state.result = undefined;
   state.resultRows = [];
   state.nextCursor = null;
@@ -411,6 +494,29 @@ function useTurn(turn: Turn) {
   if (!turn.stale) state.updatedRules = false;
   state.resultRows = rows;
   state.nextCursor = turn.result.pagination?.next_cursor ?? null;
+  const summary = turn.result.triage;
+  state.pages = null;
+  if (summary) {
+    state.pages = Object.fromEntries(
+      groups.map((group) => [
+        group,
+        {
+          rows: rows
+            .filter((row) => row.triage?.category === group)
+            .slice(0, 2),
+          loading: false,
+          error: null,
+          nextCursor: null,
+        },
+      ]),
+    ) as Record<TriageCategory, GroupPage>;
+    state.resultRows = groups.flatMap((group) => state.pages![group].rows);
+    state.nextCursor = null;
+    if (!turn.stale)
+      for (const group of groups)
+        if (summary.totals[group] > state.pages[group].rows.length)
+          void loadGroup(group);
+  }
 }
 function resultLabel(pathway: Pathway) {
   if (isReference(pathway)) return authorityLabel(pathway);
@@ -436,20 +542,110 @@ function authorityLabel(row: Recommendation) {
   if (isReference(row)) {
     switch (row.reference?.state) {
       case "exploratory_reference":
-        return "Exploratory reference · No eligibility assessment";
+        return say(
+          "Exploratory reference · No eligibility assessment",
+          "探索线索 · 尚无资格评估",
+        );
       case "historical_reference":
-        return "Historical reference · Current eligibility unverified";
+        return say(
+          "Historical reference · Current eligibility unverified",
+          "历史参考 · 当前资格未经核实",
+        );
       default:
-        return "Baseline reference · Current eligibility unverified";
+        return say(
+          "Baseline reference · Current eligibility unverified",
+          "基线参考 · 当前资格未经核实",
+        );
     }
   }
   return row.recommendation_authority === "reviewed_policy"
-    ? "Reviewed policy · Only the listed checks were assessed"
+    ? say(
+        "Reviewed policy · Only the listed checks were assessed",
+        "已审核规则 · 仅评估所列条件",
+      )
     : "";
 }
 function addAuthority(root: HTMLElement, row: Recommendation) {
   const text = authorityLabel(row);
   if (text) root.append(el("p", text, "status-label"));
+}
+function addTriage(root: HTMLElement, row: Recommendation, card = false) {
+  const triage = row.triage;
+  if (!triage) return;
+  const block = el("div", undefined, "triage-reason");
+  const lang = language();
+  block.lang = lang;
+  const subtype = subreasons[triage.subreason]?.[lang];
+  const status = [!card && groupTitle(triage.category), subtype]
+    .filter(Boolean)
+    .join(" · ");
+  if (status) block.append(el("p", status, "status-label"));
+  block.append(el("p", triage.why[lang]));
+  const next = el("p");
+  next.append(
+    el("strong", say("Next step · ", "下一步 · ")),
+    triage.next_action[lang],
+  );
+  block.append(next);
+  for (const proof of triage.proof) {
+    const line = el("p", undefined, "muted");
+    const href = linkFor(proof.source_url);
+    if (href) {
+      const link = el("a", proof.section || new URL(href).hostname);
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      line.append(link);
+    } else line.append(proof.section);
+    line.append(
+      " · " +
+        say("Observed ", "查阅于 ") +
+        (proof.observed_on ?? say("date unknown", "日期未知")),
+    );
+    if (proof.effective_on)
+      line.append(" · " + say("Effective ", "生效于 ") + proof.effective_on);
+    block.append(line);
+  }
+  if (
+    !card &&
+    (triage.rule_ids.length ||
+      triage.branch_id ||
+      triage.confirmed_fact_fields.length ||
+      triage.unresolved_fields.length)
+  ) {
+    const trace = el("details");
+    trace.append(el("summary", say("Basis for this group", "分组依据")));
+    const facts = el("dl", undefined, "facts");
+    for (const field of triage.confirmed_fact_fields) {
+      const value = state.session?.profile[field];
+      if (value?.state === "known")
+        facts.append(
+          el("dt", fieldName(field, lang)),
+          el("dd", fieldText(field, value, lang)),
+        );
+    }
+    if (triage.unresolved_fields.length)
+      facts.append(
+        el("dt", say("Unresolved", "待确认")),
+        el(
+          "dd",
+          triage.unresolved_fields.map((f) => fieldName(f, lang)).join(" · "),
+        ),
+      );
+    if (triage.branch_id)
+      facts.append(
+        el("dt", say("Branch", "适用分支")),
+        el("dd", triage.branch_id),
+      );
+    if (triage.rule_ids.length)
+      facts.append(
+        el("dt", say("Checks", "对应条件")),
+        el("dd", triage.rule_ids.join(" · ")),
+      );
+    trace.append(facts);
+    block.append(trace);
+  }
+  root.append(block);
 }
 function addReferenceNotes(
   root: HTMLElement,
@@ -462,7 +658,10 @@ function addReferenceNotes(
     root.append(
       el(
         "p",
-        "Applications closed within the following scope.",
+        say(
+          "Applications closed within the following scope.",
+          "以下范围已停止受理。",
+        ),
         "status-label",
       ),
     );
@@ -518,6 +717,16 @@ function addReferenceNotes(
     root.append(sources);
   }
 }
+function pathName(
+  row: Pick<Pathway, "title" | "title_original" | "pathway_id">,
+) {
+  return language() === "zh"
+    ? row.title_original ||
+        state.resultRows.find((item) => item.pathway_id === row.pathway_id)
+          ?.title_original ||
+        row.title
+    : row.title;
+}
 function pathwayContext(row: {
   destination_label?: string;
   destination?: string;
@@ -526,15 +735,38 @@ function pathwayContext(row: {
 }) {
   const module =
     row.module === "hk"
-      ? "HK schemes"
+      ? say("HK schemes", "香港计划")
       : row.module === "student"
-        ? "Student opportunities"
+        ? say("Student opportunities", "学生机会")
         : row.module === "main"
-          ? "Main catalogue"
+          ? say("Main catalogue", "主目录")
           : "";
   return [
-    row.destination_label ?? row.destination,
-    titleFor(row.opportunity_kind),
+    language() === "zh"
+      ? (row.destination ?? row.destination_label)
+      : (row.destination_label ?? row.destination),
+    language() === "zh"
+      ? ((
+          {
+            visa_or_residence: "签证或居留",
+            visa: "签证",
+            education: "教育",
+            training: "培训",
+            internship: "实习",
+            aupair: "互惠生",
+            work: "工作",
+            employment: "就业",
+            platform: "平台",
+            program: "项目",
+            programme: "项目",
+            exchange: "交流",
+            longStay: "长期停留",
+            landing_option: "入境或停留",
+            investment: "投资",
+            remote: "远程工作",
+          } as Record<string, string>
+        )[row.opportunity_kind] ?? titleFor(row.opportunity_kind))
+      : titleFor(row.opportunity_kind),
     module,
   ]
     .filter(Boolean)
@@ -727,6 +959,236 @@ function addTaskCompletion(root: HTMLElement, view?: ExperimentView) {
   });
 }
 
+async function loadGroup(group: TriageCategory) {
+  const turn = state.result;
+  const page = state.pages?.[group];
+  const summary = turn?.result?.triage;
+  if (
+    !turn ||
+    !summary ||
+    !page ||
+    page.loading ||
+    !state.session ||
+    turn.stale ||
+    turn.profile_revision_id !== state.session.profile_revision_id
+  )
+    return;
+  const cursor = page.nextCursor;
+  const start = page.rows.length;
+  page.loading = true;
+  page.error = null;
+  if (cursor) renderResults();
+  const limit = cursor ? 8 : 2;
+  try {
+    const result = await readTurn(turn.turn_id, cursor ?? undefined, {
+      category: group,
+      identity: summary.pagination_identity,
+      limit,
+    });
+    if (state.pages?.[group] !== page) return;
+    if (result.stale) turn.stale = true;
+    const rows = result.result?.results;
+    const pagination = result.result?.pagination;
+    const total = summary.totals[group];
+    const next = cursor ? [...page.rows, ...(rows ?? [])] : (rows ?? []);
+    const ids = new Set(next.map((r) => r.pathway_id));
+    if (
+      turn.stale ||
+      result.turn_id !== turn.turn_id ||
+      !rows?.length ||
+      rows.length > limit ||
+      result.profile_revision_id !== turn.profile_revision_id ||
+      result.result?.triage?.pagination_identity !==
+        summary.pagination_identity ||
+      pagination?.total !== total ||
+      next.length > total ||
+      total > next.length !== !!pagination.next_cursor ||
+      (cursor && pagination.next_cursor === cursor) ||
+      ids.size !== next.length ||
+      rows.some((row) => row.triage?.category !== group) ||
+      groups.some(
+        (g) =>
+          g !== group &&
+          state.pages![g].rows.some((r) => ids.has(r.pathway_id)),
+      )
+    )
+      throw new RequestError(
+        "VERSION_CONFLICT",
+        "The result page changed.",
+        409,
+      );
+    page.rows = next;
+    page.nextCursor = pagination.next_cursor;
+    state.resultRows = groups.flatMap((g) => state.pages![g].rows);
+  } catch (error) {
+    page.error = say(messageFor(error), "未能加载本组路径，请重试。");
+  } finally {
+    page.loading = false;
+    if (state.pages?.[group] === page) {
+      renderResults();
+      if (cursor) {
+        const target = get("results").querySelector<HTMLElement>(
+          `[data-group=${group}]`,
+        );
+        const fresh =
+          target?.querySelectorAll<HTMLElement>(".result-card")[start];
+        if (fresh) {
+          fresh.tabIndex = -1;
+          fresh.focus();
+        } else target?.querySelector<HTMLElement>(":scope > button")?.focus();
+      }
+    }
+  }
+}
+async function searchEverywhere() {
+  if (
+    !state.session ||
+    isBusy() ||
+    state.uncertain ||
+    state.session.pending_patch
+  )
+    return;
+  if (
+    state.session.profile.destinationPreferences?.state === "known" &&
+    !(await saveProfileField("destinationPreferences", { state: "unknown" }))
+  )
+    return;
+  state.toolScope = undefined;
+  await submit("continue", { modules: ["main", "student", "hk"] });
+}
+function addTriageScope(
+  root: HTMLElement,
+  summary: TriageSummary,
+  stale: boolean,
+) {
+  const scope = summary.scope;
+  const parts = [
+    ...(scope.filters?.destinations?.map((key) =>
+      language() === "zh"
+        ? key
+        : (state.config?.destinations.find((v) => v.value === key)?.label ??
+          key),
+    ) ?? []),
+    ...(scope.filters?.types?.map(titleFor) ?? []),
+    ...(scope.modules.length < 3 ? scope.modules.map(titleFor) : []),
+    ...(scope.pathway_ids ?? []),
+  ];
+  const otherFilters = Object.entries(scope.filters ?? {}).some(
+    ([k, v]) => !["destinations", "types"].includes(k) && v != null,
+  );
+  if (otherFilters) parts.push(say("Selected filters", "当前筛选条件"));
+  const prefix = parts.length
+    ? parts.join(" · ")
+    : say("All destinations", "所有目的地");
+  const line = el("div", undefined, "triage-scope");
+  line.append(
+    el("strong", `${prefix} · ${summary.total} ${say("pathways", "条路径")}`),
+  );
+  if (parts.length && !stale) {
+    const all = button(
+      say("Search all destinations", "查看所有目的地"),
+      () => void searchEverywhere(),
+    );
+    all.disabled =
+      isBusy() || !!state.uncertain || !!state.session?.pending_patch;
+    line.append(all);
+  }
+  root.append(
+    line,
+    el(
+      "p",
+      say(
+        "Readiness describes the next step on the listed factors. Eligibility and work permission need separate confirmation.",
+        "分组说明你目前可采取的下一步。申请资格和工作许可仍需单独核实。",
+      ),
+      "muted",
+    ),
+  );
+}
+function addQuestions(root: HTMLElement, turn: Turn) {
+  const questions = turn.result?.questions
+    ?.filter(({ field }) => state.session?.profile[field]?.state !== "declined")
+    .slice(0, 2);
+  if (
+    !questions?.length ||
+    state.session?.pending_patch ||
+    state.latest?.turn_id !== turn.turn_id
+  )
+    return;
+  const panel = el("section", undefined, "triage-questions");
+  panel.append(el("h3", say("Refine your paths", "补充信息细化路径")));
+  for (const { field, question } of questions) {
+    const row = el("div");
+    row.append(el("p", question));
+    const answer = button(say("Answer", "回答"), () =>
+      openProfile(undefined, field),
+    );
+    const decline = button(
+      say("Prefer not to answer", "暂不回答"),
+      async () => {
+        if (await saveProfileField(field, { state: "declined" }))
+          await submit("continue");
+      },
+    );
+    answer.disabled = decline.disabled = isBusy() || !!state.uncertain;
+    const actions = el("div", undefined, "actions");
+    actions.append(answer, decline);
+    row.append(actions);
+    panel.append(row);
+  }
+  root.append(panel);
+}
+function groupTargets(
+  root: HTMLElement,
+  summary: TriageSummary,
+  stale: boolean,
+) {
+  const layout = el("div", undefined, "triage-layout");
+  layout.lang = language();
+  const targets = new Map<TriageCategory, HTMLElement>();
+  for (const group of groups) {
+    const region = el("section", undefined, "triage-group");
+    region.dataset.group = group;
+    region.setAttribute("aria-busy", String(!!state.pages?.[group].loading));
+    const header = el("header");
+    const heading = el("h3", groupTitle(group));
+    heading.id = "triage-" + group;
+    region.setAttribute("aria-labelledby", heading.id);
+    const total = summary.totals[group];
+    header.append(heading, el("strong", String(total), "triage-count"));
+    region.append(header);
+    const cards = el("div");
+    region.append(cards);
+    targets.set(group, cards);
+    if (!total) region.append(el("p", emptyGroups[group][language()], "empty"));
+    else {
+      const page = state.pages![group];
+      if (page.error) region.append(el("p", page.error, "form-error"));
+      if (page.loading)
+        region.append(
+          el("p", say("Loading pathways…", "正在加载路径…"), "muted"),
+        );
+      if (!stale && !page.loading && (page.error || page.nextCursor)) {
+        const shown = page.rows.length;
+        const label = page.error
+          ? say("Retry this group", "重新加载此组")
+          : say(
+              `Load more (${shown} of ${total})`,
+              `加载更多（${shown} / ${total}）`,
+            );
+        region.append(button(label, () => void loadGroup(group)));
+      }
+    }
+    layout.append(region);
+  }
+  root.append(layout);
+  return targets;
+}
+const compareLabel = () =>
+  say(
+    `Compare selected pathways (${state.selected.size})`,
+    `比较已选路径（${state.selected.size}）`,
+  );
 function renderResults() {
   const root = get("results");
   root.replaceChildren();
@@ -737,11 +1199,19 @@ function renderResults() {
     root.append(
       el(
         "p",
-        kind === "follow_up"
-          ? "Answer the follow-up to narrow the pathways."
-          : kind === "needs_confirmation" || state.session?.pending_patch
-            ? "Review the suggested profile before screening."
-            : "Recommendations appear after you run a pathway screening.",
+        state.latest?.result?.background_required
+          ? say(
+              "Share a little about your background in the conversation to see your paths.",
+              "请在对话中介绍一些个人背景，以便初筛路径。",
+            )
+          : kind === "follow_up"
+            ? "Answer the follow-up to narrow the pathways."
+            : kind === "needs_confirmation" || state.session?.pending_patch
+              ? say(
+                  "Review the suggested profile before screening.",
+                  "核对建议背景后，即可查看路径。",
+                )
+              : "Recommendations appear after you run a pathway screening.",
         "empty",
       ),
     );
@@ -756,8 +1226,14 @@ function renderResults() {
         "p",
         state.updatedRules ||
           turn.profile_revision_id === state.session?.profile_revision_id
-          ? "Showing results from the previous rule version. Continue planning to recalculate."
-          : "Previous results are based on an older profile. Continue planning to recalculate.",
+          ? say(
+              "Showing results from the previous rule version. Continue planning to recalculate.",
+              "以下结果使用旧规则，请重新筛选。",
+            )
+          : say(
+              "Previous results are based on an older profile. Continue planning to recalculate.",
+              "以下结果基于旧背景，请重新筛选。",
+            ),
         "stale",
       ),
     );
@@ -775,7 +1251,18 @@ function renderResults() {
     conditional_results: "Potential pathways have unresolved conditions.",
     results: "Review the conditions and sources for these pathways.",
   };
-  root.append(el("p", caption[data.kind] ?? "Screening complete."));
+  if (data.triage) {
+    addTriageScope(root, data.triage, stale);
+    if (!stale) addQuestions(root, turn);
+    else if (!state.session?.pending_patch) {
+      const recalculate = button(
+        say("Recalculate paths", "重新筛选路径"),
+        () => void submit("continue"),
+      );
+      recalculate.disabled = isBusy() || !!state.uncertain;
+      root.append(recalculate);
+    }
+  } else root.append(el("p", caption[data.kind] ?? "Screening complete."));
   if (data.provenance && !data.provenance.recommendation_policy) {
     const p = data.provenance;
     root.append(
@@ -788,61 +1275,84 @@ function renderResults() {
   }
   if (!turn.stale && state.resultRows.length) {
     const set = el("div", undefined, "actions");
-    const compare = button(
-      `Compare selected pathways (${state.selected.size})`,
-      () => void compareSelected(),
-    );
+    const compare = button(compareLabel(), () => void compareSelected());
     compare.disabled = state.selected.size < 2 || isBusy() || stale;
+    compare.dataset.compare = "";
     set.append(compare);
     root.append(set);
   }
+  const targets = data.triage ? groupTargets(root, data.triage, stale) : null;
   for (const pathway of state.resultRows) {
     const card = el("article", undefined, "result-card");
+    card.dataset.pathwayId = pathway.pathway_id;
     card.append(
-      el("h3", pathway.title),
+      el(targets ? "h4" : "h3", pathName(pathway)),
       el("p", pathwayContext(pathway), "muted"),
     );
-    card.append(el("p", resultLabel(pathway), "status-label"));
-    if (!isReference(pathway)) addAuthority(card, pathway);
-    if (!isReference(pathway) || pathway.source_review_state === "missing")
-      card.append(
-        el(
-          "p",
-          reviewStatus(pathway.source_review_state, pathway.reviewed_at),
-          "muted",
-        ),
-      );
-    referenceFit(card, pathway);
-    if (
-      pathway.missing_fields?.length &&
-      !["historical_reference", "exploratory_reference"].includes(
-        pathway.reference?.state ?? "",
+    if (targets) {
+      addAuthority(card, pathway);
+      addTriage(card, pathway, true);
+      if (pathway.reference?.availability === "scoped_closed")
+        addReferenceNotes(card, pathway, true);
+      else if (!isReference(pathway)) {
+        const limits = scopeLimitations(pathway.unmodeled_conditions);
+        if (limits) card.append(limits);
+      }
+    } else {
+      card.append(el("p", resultLabel(pathway), "status-label"));
+      if (!isReference(pathway)) addAuthority(card, pathway);
+      if (!isReference(pathway) || pathway.source_review_state === "missing")
+        card.append(
+          el(
+            "p",
+            reviewStatus(pathway.source_review_state, pathway.reviewed_at),
+            "muted",
+          ),
+        );
+      referenceFit(card, pathway);
+      if (
+        pathway.missing_fields?.length &&
+        !["historical_reference", "exploratory_reference"].includes(
+          pathway.reference?.state ?? "",
+        )
       )
-    )
-      card.append(
-        el(
-          "p",
-          (isReference(pathway)
-            ? "Unknown in baseline check · "
-            : "Still needed: ") +
-            pathway.missing_fields.map(nameFor).join(", "),
-          "muted",
-        ),
-      );
-    const limitations = scopeLimitations(pathway.unmodeled_conditions);
-    if (isReference(pathway)) addReferenceNotes(card, pathway, true);
-    else if (limitations) card.append(limitations);
+        card.append(
+          el(
+            "p",
+            (isReference(pathway)
+              ? "Unknown in baseline check · "
+              : "Still needed: ") +
+              pathway.missing_fields.map(nameFor).join(", "),
+            "muted",
+          ),
+        );
+      const limitations = scopeLimitations(pathway.unmodeled_conditions);
+      if (isReference(pathway)) addReferenceNotes(card, pathway, true);
+      else if (limitations) card.append(limitations);
+    }
     const actions = el("div", undefined, "actions");
     const detail = button(
-      "Pathway details",
+      say("Pathway details", "路径详情"),
       () => void showPathway(pathway, false),
     );
-    detail.setAttribute("aria-label", `Pathway details for ${pathway.title}`);
+    detail.setAttribute(
+      "aria-label",
+      say(
+        `Pathway details for ${pathway.title}`,
+        `路径详情 · ${pathway.title_original ?? pathway.title}`,
+      ),
+    );
     const evidence = button(
-      "View evidence",
+      say("View evidence", "查看依据"),
       () => void showPathway(pathway, true),
     );
-    evidence.setAttribute("aria-label", `View evidence for ${pathway.title}`);
+    evidence.setAttribute(
+      "aria-label",
+      say(
+        `View evidence for ${pathway.title}`,
+        `查看依据 · ${pathway.title_original ?? pathway.title}`,
+      ),
+    );
     detail.disabled = evidence.disabled = stale;
     if (!stale) {
       const compare = el("label", undefined, "selected");
@@ -851,7 +1361,10 @@ function renderResults() {
       selection.checked = state.selected.has(pathway.pathway_id);
       selection.setAttribute(
         "aria-label",
-        `Select ${pathway.title} for comparison`,
+        say(
+          `Select ${pathway.title} for comparison`,
+          `选择 ${pathway.title_original ?? pathway.title} 进行比较`,
+        ),
       );
       selection.onchange = () => {
         if (selection.checked && state.selected.size >= 6) {
@@ -861,21 +1374,27 @@ function renderResults() {
         }
         if (selection.checked) state.selected.add(pathway.pathway_id);
         else state.selected.delete(pathway.pathway_id);
-        const row = root.querySelector(".actions > button") as Button | null;
+        const row = root.querySelector("[data-compare]") as Button | null;
         if (row) {
-          row.textContent = `Compare selected pathways (${state.selected.size})`;
+          row.textContent = compareLabel();
           row.disabled = state.selected.size < 2 || isBusy();
         }
       };
-      compare.append(selection, document.createTextNode("Compare"));
+      compare.append(
+        selection,
+        document.createTextNode(say("Compare", "比较")),
+      );
       actions.append(compare);
     }
     actions.append(detail, evidence);
     card.append(actions);
-    root.append(card);
+    (targets && pathway.triage
+      ? targets.get(pathway.triage.category)!
+      : root
+    ).append(card);
   }
   const total = data.pagination?.total;
-  if (total !== undefined && total > 0)
+  if (!targets && total !== undefined && total > 0)
     root.append(
       el(
         "p",
@@ -885,7 +1404,10 @@ function renderResults() {
     );
   if (state.nextCursor)
     root.append(button("Load more recommendations", () => void moreResults()));
-  const current = !stale && state.latest?.turn_id === turn.turn_id;
+  const current =
+    !stale &&
+    state.latest?.turn_id === turn.turn_id &&
+    (!state.pages || !groups.some((group) => state.pages![group].loading));
   addTaskCompletion(
     root,
     current && (state.resultRows.length || data.kind === "no_match")
@@ -1069,8 +1591,16 @@ async function applyRuleUpdate() {
   await submit("continue");
 }
 
-function readTurn(turnId: string, cursor?: string) {
-  const params = new URLSearchParams({ limit: "8" });
+function readTurn(
+  turnId: string,
+  cursor?: string,
+  group?: { category: TriageCategory; identity: string; limit: number },
+) {
+  const params = new URLSearchParams({ limit: String(group?.limit ?? 8) });
+  if (group) {
+    params.set("group", group.category);
+    params.set("pagination_identity", group.identity);
+  }
   if (cursor) params.set("cursor", cursor);
   return fetchApi<Turn>(
     path() + "/turns/" + encodeURIComponent(turnId) + "?" + params,
@@ -1139,7 +1669,11 @@ async function poll(turnId: string) {
       }
       render();
       if (turn.result?.kind === "needs_confirmation")
-        get("candidate-list").querySelector("button")?.focus();
+        get("candidate-list")
+          .querySelector<HTMLElement>(triageEnabled() ? "h3" : "button")
+          ?.focus();
+      else if (turn.result?.triage || turn.result?.background_required)
+        get(turn.result.triage ? "results-title" : "message").focus();
       return;
     } catch (error) {
       if (state.turnId !== turnId) return;
@@ -1154,7 +1688,7 @@ async function poll(turnId: string) {
   }
 }
 
-async function submit(action: Action) {
+async function submit(action: Action, scope = state.toolScope) {
   if (!state.session || isBusy()) return;
   const editor = get<HTMLTextAreaElement>("message");
   if (state.uncertain) {
@@ -1163,7 +1697,7 @@ async function submit(action: Action) {
   const input: Operation["input"] = {
     expected_profile_revision_id: state.session.profile_revision_id,
     action,
-    ...(state.toolScope ? { scope: state.toolScope } : {}),
+    ...(scope ? { scope } : {}),
   };
   if (action === "message") {
     if (!editor.value.trim()) {
@@ -1299,12 +1833,19 @@ async function handleEditError(error: unknown, fromDialog: boolean) {
   else notify(messageFor(error));
 }
 async function resolveCandidate(
-  candidate: Candidate,
+  candidate: Candidate | Candidate[],
   action: "accept" | "edit" | "discard",
   value?: ProfileField,
 ) {
   const patch = state.session?.pending_patch;
   if (!state.session || !patch || isBusy() || state.uncertain) return;
+  const visible = Array.isArray(candidate) ? candidate : [candidate];
+  if (
+    !visible.length ||
+    !visible.every((item) => patch.candidates.includes(item))
+  )
+    return;
+  let plan = false;
   state.busy = true;
   get<Button>("profile-save").disabled = true;
   renderButtons();
@@ -1317,25 +1858,27 @@ async function resolveCandidate(
       body(
         "POST",
         {
-          decisions: [
-            {
-              candidate_id: candidate.candidate_id,
-              action,
-              ...(action === "edit" ? { field_value: value } : {}),
-            },
-          ],
+          decisions: visible.map((item) => ({
+            candidate_id: item.candidate_id,
+            action,
+            ...(action === "edit" ? { field_value: value } : {}),
+          })),
         },
         state.session,
         true,
       ),
     );
     state.selected.clear();
+    plan = Array.isArray(candidate) && !state.session.pending_patch;
     const dialogWasOpen = action === "edit" && work.open;
     if (dialogWasOpen) work.close();
     notify(
       state.session.pending_patch
-        ? "Suggestion updated."
-        : "Profile review complete. Continue planning when ready.",
+        ? say("Suggestion updated.", "建议已更新。")
+        : say(
+            "Profile review complete. Continue planning when ready.",
+            "背景已核对，可以继续规划。",
+          ),
     );
   } catch (error) {
     await handleEditError(error, action === "edit");
@@ -1347,22 +1890,29 @@ async function resolveCandidate(
       get("candidate-list").querySelector("button")?.focus();
     else get("dialogue-actions").querySelector("button")?.focus();
   }
+  if (plan) await submit("continue");
 }
 
-function openProfile(candidate?: Candidate) {
+function openProfile(candidate?: Candidate, field?: UserAgentFieldId) {
   if (!state.session || isBusy() || state.uncertain) return;
   editableCandidate = candidate;
+  questionField = field;
   get<HTMLInputElement>("replace-employment-offer").checked = false;
   const choice = get<HTMLSelectElement>("profile-field");
-  get("profile-field-choice").hidden = Boolean(candidate);
-  get("profile-dialog-title").textContent = candidate
-    ? "Edit suggestion"
-    : "Edit profile";
-  get<Button>("profile-save").textContent = candidate
-    ? "Save edited suggestion"
-    : "Save profile";
+  get("profile-field-choice").hidden = Boolean(candidate || field);
+  get("profile-dialog-title").textContent = field
+    ? fieldName(field, language())
+    : candidate
+      ? say("Edit suggestion", "修改建议")
+      : say("Edit profile", "修改背景");
+  get<Button>("profile-save").textContent = field
+    ? say("Save answer and update paths", "保存回答并更新路径")
+    : candidate
+      ? say("Save edited suggestion", "确认修改")
+      : say("Save profile", "保存背景");
   const applicable = state.latest?.result?.questions?.[0]?.field;
-  const initial = candidate?.field ?? applicable ?? sortedProfileFields[0];
+  const initial =
+    candidate?.field ?? field ?? applicable ?? sortedProfileFields[0];
   choice.value = initial;
   chooseField(initial, candidate?.proposed ?? state.session.profile[initial]);
   openDialog(work);
@@ -1550,6 +2100,7 @@ function sourceCard(source: Source) {
   return entry;
 }
 function renderEvidence(evidence: Evidence, root: HTMLElement) {
+  addTriage(root, evidence);
   addAuthority(root, evidence);
   addReferenceNotes(root, evidence);
   if (evidence.upstream_date_label?.value)
@@ -1612,8 +2163,8 @@ async function showPathway(
   const id = encodeURIComponent(pathway.pathway_id);
   const root = get("resource-body");
   get("resource-title").textContent = evidenceOnly
-    ? "Policy evidence"
-    : "Pathway details";
+    ? say("Policy evidence", "政策依据")
+    : say("Pathway details", "路径详情");
   root.replaceChildren(el("p", "Loading pathway information…", "empty"));
   openDialog(resource);
   try {
@@ -1648,7 +2199,7 @@ async function showPathway(
       const evidence = await fetchApi<Evidence>(route + "/evidence");
       if (epoch !== state.detailEpoch) return;
       root.replaceChildren(
-        el("h3", pathway.title),
+        el("h3", pathName(pathway)),
         el("p", pathwayContext(pathway), "muted"),
       );
       const limitations = scopeLimitations(pathway.unmodeled_conditions);
@@ -1659,11 +2210,12 @@ async function showPathway(
     const details = await fetchApi<Details>(route);
     if (epoch !== state.detailEpoch) return;
     root.replaceChildren(
-      el("h3", pathway.title),
+      el("h3", pathName(pathway)),
       el("p", pathwayContext(pathway), "muted"),
       el("p", resultLabel(details.result), "status-label"),
     );
     const reference = isReference(details.result);
+    addTriage(root, details.result);
     if (!reference) addAuthority(root, details.result);
     addReferenceNotes(root, details.result);
     if (details.result.condition_states?.length)
@@ -1705,7 +2257,10 @@ async function showPathway(
       );
     }
     root.append(
-      button("View policy evidence", () => void showPathway(pathway, true)),
+      button(
+        say("View policy evidence", "查看政策依据"),
+        () => void showPathway(pathway, true),
+      ),
       provenanceBlock(details.provenance),
     );
   } catch (error) {
@@ -1747,10 +2302,11 @@ function renderComparison(data: Comparison) {
   label.scope = "col";
   headerRow.append(label);
   for (const column of data.columns) {
-    const heading = el("th", column.title);
+    const heading = el("th", pathName(column));
     heading.scope = "col";
     heading.append(el("p", pathwayContext(column), "muted"));
     addAuthority(heading, column);
+    addTriage(heading, column);
     if (!isReference(column))
       heading.append(el("p", sourceState(column.source_review_state), "muted"));
     else if (column.reference?.availability === "scoped_closed")
@@ -1758,7 +2314,7 @@ function renderComparison(data: Comparison) {
     if (data.provenance.recommendation_policy)
       heading.append(
         button(
-          "View evidence",
+          say("View evidence", "查看依据"),
           () =>
             void showPathway(
               {
@@ -1853,7 +2409,7 @@ function renderComparison(data: Comparison) {
   for (const column of data.columns) {
     const limitations = scopeLimitations(column.unmodeled_conditions);
     if (limitations || isReference(column)) {
-      scopes.append(el("h4", column.title));
+      scopes.append(el("h4", pathName(column)));
       if (limitations) scopes.append(limitations);
       addReferenceNotes(scopes, column);
     }
@@ -1887,7 +2443,7 @@ async function compareSelected() {
   const send = async () => {
     const epoch = ++state.detailEpoch;
     const root = get("resource-body");
-    get("resource-title").textContent = "Compare pathways";
+    get("resource-title").textContent = say("Compare pathways", "路径比较");
     root.replaceChildren(el("p", "Comparing pathways…", "empty"));
     openDialog(resource);
     try {
@@ -2049,6 +2605,8 @@ get<HTMLFormElement>("profile-form").onsubmit = (event) => {
           get<HTMLInputElement>("replace-employment-offer").checked,
       ).then((saved) => {
         if (saved && work.open) work.close();
+        if (saved && questionField && !state.session?.pending_patch)
+          void submit("continue");
       });
   } catch {
     setProfileError(

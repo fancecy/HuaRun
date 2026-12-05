@@ -31,12 +31,21 @@ const test = base.extend<{ publicUrl: string }>({
   },
 });
 const baseline = "Baseline reference · Current eligibility unverified";
+const zhBaseline = "基线参考 · 当前资格未经核实";
+const headings = {
+  en: ["Ready now", "Preparation needed", "Not feasible under current rules"],
+  zh: ["立即可行", "需要准备", "已经不可能"],
+};
+const confirmText = {
+  en: "Confirm background and view paths",
+  zh: "确认背景并查看路径",
+};
 async function plan(
   page: Page,
   url: string,
   message: string,
   fields: string[],
-  question: RegExp,
+  lang: "en" | "zh",
 ) {
   await page.route("**/*", (route) =>
     new URL(route.request().url()).origin === url
@@ -50,20 +59,45 @@ async function plan(
     .fill(message);
   await page.getByRole("button", { name: "Send message" }).click();
   for (const field of fields) {
-    const group = page.getByRole("group", {
-      name: `Suggestion for ${field}`,
-      exact: true,
-    });
-    await group.getByRole("button", { name: "Accept suggestion" }).click();
-    await expect(group).toHaveCount(0);
+    await expect(page.locator("#candidate-list")).toContainText(field);
   }
-  await page.getByRole("button", { name: "Continue planning" }).click();
-  await expect(page.locator("#messages .assistant").last()).toContainText(
-    question,
+  await page.getByRole("button", { name: confirmText[lang] }).click();
+  await expect(page.locator(".triage-group h3")).toHaveText(headings[lang]);
+  await expect(
+    page.getByRole("button", { name: "Show conditional results" }),
+  ).toHaveCount(0);
+  await expect(page.locator(".triage-questions")).toContainText(
+    lang === "en" ? /\?/ : /？/,
   );
-  await page.getByRole("button", { name: "Show conditional results" }).click();
+  expect(
+    await page.locator(".triage-questions > div").count(),
+  ).toBeLessThanOrEqual(2);
+  await expect(page.locator("#candidate-list .candidate")).toHaveCount(0);
   await expect(page.locator(".result-card").first()).toBeVisible();
   await expect(page.locator("#mode")).toContainText("Full catalogue");
+}
+async function expandSelection(page: Page, total: number) {
+  const regions = page.locator(".triage-group");
+  let count = 0;
+  for (let i = 0; i < 3; i++) {
+    const group = regions.nth(i);
+    const expected = Number(await group.locator(".triage-count").innerText());
+    count += expected;
+    const rows = group.locator(".result-card");
+    await expect(rows).toHaveCount(Math.min(2, expected));
+    for (let n = 2; n < expected; n += 8) {
+      await group.getByRole("button", { name: /Load more|加载更多/ }).click();
+      await expect(rows).toHaveCount(Math.min(n + 8, expected));
+    }
+    if (!expected) await expect(group.locator(".empty")).toBeVisible();
+  }
+  expect(count).toBe(total);
+  const ids = await page
+    .locator(".result-card")
+    .evaluateAll((items) =>
+      items.map((item) => item.getAttribute("data-pathway-id")),
+    );
+  expect(new Set(ids).size).toBe(total);
 }
 
 test("an English visitor compares New Zealand pathways and sees closure scope and sources", async ({
@@ -76,8 +110,9 @@ test("an English visitor compares New Zealand pathways and sees closure scope an
     publicUrl,
     "I am 28 years old. I have a bachelor's degree. I want to work in New Zealand.",
     ["Age", "Highest education", "Destinations of interest"],
-    /\?/,
+    "en",
   );
+  await expandSelection(page, 6);
   const cards = page.locator(".result-card");
   const historical = cards.filter({
     has: page.getByRole("heading", {
@@ -86,6 +121,9 @@ test("an English visitor compares New Zealand pathways and sees closure scope an
     }),
   });
   await expect(historical).toContainText("Student opportunities");
+  await expect(page.locator('[data-group="preparation_needed"]')).toContainText(
+    "China Working Holiday Visa",
+  );
   await expect(historical).toContainText(
     "Applications closed within the following scope",
   );
@@ -94,6 +132,7 @@ test("an English visitor compares New Zealand pathways and sees closure scope an
   await candidate.getByRole("button", { name: /Pathway details/ }).click();
   const dialog = page.locator("#resource-dialog");
   await expect(dialog).toContainText(baseline);
+  await expect(dialog.locator(".triage-reason")).toContainText("Next step");
   await expect(dialog).toContainText("Baseline factors");
   await dialog.getByRole("button", { name: "View policy evidence" }).click();
   await expect(dialog).toContainText(baseline);
@@ -114,6 +153,7 @@ test("an English visitor compares New Zealand pathways and sees closure scope an
     .getByRole("button", { name: "Compare selected pathways (2)" })
     .click();
   await expect(dialog.getByRole("table")).toContainText(baseline);
+  await expect(dialog.getByRole("table")).toContainText("Preparation needed");
   await expect(dialog.getByRole("table")).toContainText(
     "Applications closed within the following scope",
   );
@@ -135,26 +175,107 @@ test("Chinese planning on mobile keeps a paginated, unverified public catalogue"
   await plan(
     page,
     publicUrl,
-    "我住在加拿大，希望比较日本和德国。",
-    ["Destinations of interest"],
-    /[？]/,
+    "我今年28岁，本科学历。我住在加拿大，希望比较日本和德国。",
+    ["年龄", "意向目的地"],
+    "zh",
   );
   const cards = page.locator(".result-card");
-  await expect(cards).toHaveCount(8);
-  await expect(page.locator("#results")).toContainText(baseline);
-  await page.getByRole("button", { name: "Load more recommendations" }).click();
-  await expect(cards).toHaveCount(16);
-  await expect(page.locator("#results")).toContainText("Japan");
-  await expect(page.locator("#results")).toContainText("Germany");
+  await expandSelection(page, 18);
+  await expect(page.locator(".triage-layout")).toContainText(zhBaseline);
+  await expect(page.locator(".triage-layout")).toContainText("日本");
+  await expect(page.locator(".triage-layout")).toContainText("德国");
   await expect(page.locator("#results")).not.toContainText(
     "Meets modeled conditions",
   );
-  const candidate = cards.filter({ hasText: baseline }).first();
-  await candidate.getByRole("button", { name: /Pathway details/ }).click();
-  await expect(page.locator("#resource-dialog")).toContainText(baseline);
+  const candidate = cards.filter({ hasText: zhBaseline }).first();
+  await candidate.getByRole("button", { name: /路径详情/ }).click();
+  await expect(page.locator("#resource-dialog")).toContainText(zhBaseline);
+  await expect(page.locator("#resource-dialog .triage-reason")).toContainText(
+    "下一步",
+  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "查看所有目的地" }).click();
+  await expect(page.locator(".triage-scope")).toContainText(
+    "所有目的地 · 190 条路径",
+  );
+  await page.reload();
+  await expect(page.locator(".triage-group h3")).toHaveText(headings.zh);
+  expect(
+    (await page.locator(".triage-count").allTextContents()).reduce(
+      (sum, n) => sum + Number(n),
+      0,
+    ),
+  ).toBe(190);
+  await expect(cards.first()).toBeVisible();
+  expect(await cards.count()).toBeLessThanOrEqual(6);
+  const prep = page
+    .locator('[data-group="preparation_needed"] .result-card')
+    .first();
+  const closed = page
+    .locator('[data-group="not_feasible"] .result-card')
+    .first();
+  await expect(closed.locator(".triage-reason a").first()).toHaveAttribute(
+    "href",
+    /^https:\/\//,
+  );
+  await prep.getByRole("checkbox").check();
+  await closed.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "比较已选路径（2）" }).click();
+  const compare = page.locator("#resource-dialog").getByRole("table");
+  await expect(compare).toContainText("需要准备");
+  await expect(compare).toContainText("已经不可能");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("only visible suggestions enter broad planning and one declined answer keeps paths available", async ({
+  page,
+  publicUrl,
+}) => {
+  await page.goto(publicUrl + "/assistant");
+  await page
+    .getByRole("textbox", { name: "Message", exact: true })
+    .fill("I am 28 years old. I have a bachelor's degree.");
+  await page.getByRole("button", { name: "Send message" }).click();
+  const age = page.getByRole("group", {
+    name: "Suggestion for Age",
+    exact: true,
+  });
+  await age.getByRole("button", { name: "Discard suggestion" }).click();
+  await expect(age).toHaveCount(0);
+  await expect(page.locator(".triage-group")).toHaveCount(0);
+  await page.getByRole("button", { name: confirmText.en }).click();
+  await expect(page.locator("#profile-summary")).toContainText("Bachelor");
+  await expect(page.locator("#profile-summary")).not.toContainText("28");
+  const scope = page.locator(".triage-scope");
+  await expect(scope).toContainText("All destinations · 190 pathways");
+  const question = page.locator(".triage-questions > div").first();
+  await expect(question).toBeVisible();
+  const previous = await question.locator("p").innerText();
+  await question.getByRole("button", { name: "Answer", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Save answer and update paths" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await question.getByRole("button", { name: "Prefer not to answer" }).click();
+  await expect(page.locator("#profile-summary")).toContainText(
+    "Prefer not to answer",
+  );
+  await expect(
+    page.getByRole("button", { name: "Send message" }),
+  ).toBeEnabled();
+  await expect(page.locator("#results .stale")).toHaveCount(0);
+  await expect(
+    page.locator(".triage-questions").getByText(previous, { exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator(".triage-group h3")).toHaveText(headings.en);
+  await expect(scope).toContainText("190 pathways");
 });

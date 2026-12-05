@@ -18,6 +18,11 @@ import {
 } from "./adapters/module-adapters.js";
 import { UserAgentRules } from "./rules/user-agent-rules.js";
 import {
+  triageCategories,
+  triageVersion,
+  type TriageCategory,
+} from "./rules/pathway-triage.js";
+import {
   recommendationPolicy,
   referenceSummary,
 } from "./rules/reference-policy.js";
@@ -229,7 +234,10 @@ export async function createApp(
       })),
       catalogue_counts: { main: 171, student: 14, hk: 5 },
       ...(config.catalogueRecommendations
-        ? { recommendation_policy: recommendationPolicy }
+        ? {
+            recommendation_policy: recommendationPolicy,
+            pathway_triage: { schema_version: triageVersion },
+          }
         : {}),
       warning:
         "Unreviewed baseline. Native engine states are not immigration eligibility.",
@@ -634,11 +642,32 @@ export async function createApp(
     if (!Number.isInteger(offset) || offset < 0)
       throw new AppError("VALIDATION_ERROR", 422);
     let result = t.result;
+    const group = query.group as TriageCategory | undefined;
+    if (
+      group !== undefined &&
+      (!triageCategories.includes(group) || !Number.isInteger(limit))
+    )
+      throw new AppError("VALIDATION_ERROR", 422);
+    if (
+      query.pagination_identity !== undefined &&
+      (typeof query.pagination_identity !== "string" ||
+        !/^[a-f0-9]{64}$/.test(query.pagination_identity))
+    )
+      throw new AppError("VALIDATION_ERROR", 422);
+    if (
+      (group !== undefined && !result?.triage) ||
+      (query.pagination_identity !== undefined &&
+        query.pagination_identity !== result?.triage?.pagination_identity)
+    )
+      throw new AppError("VERSION_CONFLICT", 409);
     if (result?.results) {
-      const total = result.results.length;
+      const membership = group
+        ? result.results.filter((row: any) => row.triage?.category === group)
+        : result.results;
+      const total = membership.length;
       result = {
         ...result,
-        results: result.results.slice(offset, offset + limit),
+        results: membership.slice(offset, offset + limit),
         pagination: {
           total,
           next_cursor: offset + limit < total ? String(offset + limit) : null,

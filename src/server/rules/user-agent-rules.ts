@@ -1,5 +1,10 @@
 import { modeledNote } from "../policy/packages.js";
 import {
+  classifyPathway,
+  orderTriage,
+  summarizeTriage,
+} from "./pathway-triage.js";
+import {
   asReference,
   rankRecommendations,
   recommendationPolicy,
@@ -30,6 +35,7 @@ import {
   getBaselinePathwayDetails,
   listBaselinePathways,
   type PathwayId,
+  type PathwayScope,
   type RuleRequirement,
 } from "../adapters/module-adapters.js";
 import type { Config } from "../config.js";
@@ -522,7 +528,21 @@ export class UserAgentRules {
       : resolved.session.profile;
     if (resolved.offerReplacementPending)
       for (const field of currentOfferFields) delete profile[field];
-    const rows = raw.results.map((result): BoundPathway => {
+    // Keep preference-based exclusions inspectable without treating them as legal blockers.
+    const selectedIds = new Set(allowed.map(({ pathway_id }) => pathway_id));
+    const excludedIds = references
+      ? raw.excluded
+          .filter(({ pathway_id }) => selectedIds.has(pathway_id))
+          .map(({ pathway_id }) => pathway_id)
+      : [];
+    const recovered = excludedIds.length
+      ? evaluateBaselinePathways(
+          { modules: request.modules, pathway_ids: excludedIds },
+          profile,
+          resolved.release?.overlays,
+        ).results
+      : [];
+    const rows = [...raw.results, ...recovered].map((result): BoundPathway => {
       if (resolved.release?.recommendable.has(result.pathway_id)) {
         const reviewed = bindPathway(result, resolved.release, profile);
         return references
@@ -533,6 +553,20 @@ export class UserAgentRules {
         ? asReference(result, resolved.provenance.as_of)
         : result;
     });
+    const results = references
+      ? orderTriage(
+          rankRecommendations(rows, profile).map((row): BoundPathway => ({
+            ...row,
+            triage: classifyPathway(
+              row,
+              profile,
+              resolved.provenance,
+              resolved.release,
+            ),
+          })),
+          profile,
+        )
+      : rows;
     return {
       provenance: resolved.provenance,
       warnings: references
@@ -542,7 +576,16 @@ export class UserAgentRules {
         : resolved.release
           ? []
           : baselineWarnings,
-      results: references ? rankRecommendations(rows, profile) : rows,
+      results,
+      ...(references
+        ? {
+            triage: summarizeTriage(
+              scope as PathwayScope,
+              resolved.provenance,
+              results,
+            ),
+          }
+        : {}),
       excluded: raw.excluded,
       unresolved_exclusions: raw.unresolved_exclusions,
     };
@@ -621,78 +664,115 @@ export class UserAgentRules {
   async profileRequirements(context: BoundContext, scope: unknown) {
     return await this.store.transaction(async () => {
       const resolved = await this.resolve(context);
-      const selection = requireObject(scope, [
-        "modules",
-        "filters",
-        "pathway_ids",
-      ]);
-      const profile = resolved.session.profile;
       const references = Boolean(resolved.provenance.recommendation_policy);
-      const focused =
-        Array.isArray(selection.pathway_ids) ||
-        Boolean(selection.filters) ||
-        (Array.isArray(selection.modules) && selection.modules.length < 3) ||
-        profile.employmentGoal?.state === "known" ||
-        profile.goals?.state === "known" ||
-        profile.studentGoals?.state === "known";
-      if (references && !focused) {
-        const planning_fields = (
-          ["destinationPreferences", "employmentGoal"] as const
-        ).filter(
-          (field) => !profile[field] || profile[field]?.state === "unknown",
-        );
-        if (planning_fields.length)
-          return {
-            provenance: resolved.provenance,
-            warnings: ["CURRENT_ELIGIBILITY_UNVERIFIED"],
-            candidates: [],
-            planning_fields,
-          };
-      }
       const current = this.evaluate(resolved, scope);
+      const { employmentGoal, languageQualifications: qualifications } =
+        resolved.session.profile as UserAgentProfile;
+      const recordedLanguages = new Set(
+        qualifications?.state === "known"
+          ? qualifications.value.map(({ language }) => language)
+          : [],
+      );
+      const alreadyReportedLanguage = (field: UserAgentFieldId) => {
+        if (field === "english" || field === "studentEnglish")
+          return recordedLanguages.has("en") || recordedLanguages.has("eng");
+        if (field === "french")
+          return recordedLanguages.has("fr") || recordedLanguages.has("fra");
+        if (field === "studentGerman")
+          return recordedLanguages.has("de") || recordedLanguages.has("deu");
+        if (field === "studentJapanese")
+          return recordedLanguages.has("ja") || recordedLanguages.has("jpn");
+        return false;
+      };
+      const asksForWork =
+        employmentGoal?.state === "known" &&
+        /\b(?:work|employment|job)\b|工作|就[业業]/iu.test(
+          employmentGoal.value,
+        );
+      const plausible = current.results.filter(
+        ({ triage, reference }) =>
+          triage?.category === "preparation_needed" &&
+          triage.unresolved_fields.some(
+            (field) => !alreadyReportedLanguage(field),
+          ) &&
+          reference?.baseline_alignment !== "baseline_conflict",
+      );
+      const offer = asksForWork
+        ? plausible.find(({ triage }) =>
+            triage?.unresolved_fields.some(
+              (field) =>
+                field === "hasOffer" ||
+                field === "hkHasOffer" ||
+                field === "swedenSignedEmploymentAgreement" ||
+                field === "employmentOfferJurisdiction",
+            ),
+          )
+        : undefined;
+      const priorities = [
+        ...new Set([...(offer ? [offer] : []), ...plausible]),
+      ].slice(0, 6);
       // A branch-aware preflight supplies dependencies only. No ranking,
       // recommendations, result rows or tool trace are produced at this stage.
       return {
         provenance: current.provenance,
         warnings: current.warnings,
+        planning_fields: undefined as UserAgentFieldId[] | undefined,
         candidates: (references
-          ? current.results
-              .filter(
-                ({ reference }) =>
-                  !reference ||
-                  (reference.state === "baseline_reference" &&
-                    reference.baseline_alignment !== "baseline_conflict"),
+          ? priorities
+          : current.results.filter(
+              (row) =>
+                row.match_status !== "unmet" &&
+                row.match_status !== "not_applicable",
+            )
+        ).map(({ condition_states, triage }) => ({
+          conditions: (triage?.branch_id
+            ? condition_states.filter(
+                (condition) =>
+                  !condition.branch_id ||
+                  triage.branch_id === condition.branch_id,
               )
-              .slice(0, 6)
-          : current.results
-        )
-          .filter(
-            (row) =>
-              row.match_status !== "unmet" &&
-              row.match_status !== "not_applicable",
+            : condition_states
           )
-          .map(({ condition_states }) => ({
-            conditions: condition_states
-              .filter(
-                ({ status, kind }) =>
-                  status === "unknown" && kind !== "informational",
-              )
-              .map(
-                ({
-                  rule_id,
-                  kind,
-                  branch_id,
-                  uncertainty_reason,
-                  missing_fields,
-                }) => ({
-                  rule_id,
-                  kind,
-                  branch_id,
-                  uncertainty_reason,
-                  missing_fields,
-                }),
-              ),
-          })),
+            .map((condition) =>
+              triage?.unresolved_fields.includes("hkHadTtps") &&
+              condition.fields.includes("hkHadTtps")
+                ? {
+                    ...condition,
+                    status: "unknown" as const,
+                    kind: "hard" as const,
+                    missing_fields: ["hkHadTtps" as const],
+                  }
+                : condition,
+            )
+            .filter(
+              ({ status, kind, missing_fields }) =>
+                status === "unknown" &&
+                kind !== "informational" &&
+                (!triage ||
+                  missing_fields.some((field) =>
+                    triage.unresolved_fields.includes(field),
+                  )),
+            )
+            .map(
+              ({
+                rule_id,
+                kind,
+                branch_id,
+                uncertainty_reason,
+                missing_fields,
+              }) => ({
+                rule_id,
+                kind,
+                branch_id,
+                uncertainty_reason,
+                missing_fields: references
+                  ? missing_fields.filter(
+                      (field) => !alreadyReportedLanguage(field),
+                    )
+                  : missing_fields,
+              }),
+            ),
+        })),
       };
     }, "read");
   }
@@ -726,13 +806,13 @@ export class UserAgentRules {
     const publicReference = Boolean(
       resolved.provenance.recommendation_policy && !release,
     );
-    const referenceResult = publicReference
+    const evaluatedResult = resolved.provenance.recommendation_policy
       ? (evaluated ??
         this.evaluate(resolved, { modules: [detail.module], pathway_ids: [id] })
           .results[0])
       : undefined;
     const reference = publicReference
-      ? (referenceResult?.reference ??
+      ? (evaluatedResult?.reference ??
         referenceSummary(detail, resolved.provenance.as_of))
       : undefined;
     const rules = release
@@ -775,8 +855,11 @@ export class UserAgentRules {
               ? ("reviewed_policy" as const)
               : ("owner_authorized_reference" as const),
             ...(reference ? { reference } : {}),
-            ...(referenceResult
-              ? { unmodeled_conditions: referenceResult.unmodeled_conditions }
+            ...(evaluatedResult
+              ? {
+                  unmodeled_conditions: evaluatedResult.unmodeled_conditions,
+                  triage: evaluatedResult.triage,
+                }
               : {}),
           }
         : {}),

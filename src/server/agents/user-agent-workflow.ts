@@ -138,10 +138,12 @@ const questionLabels: Partial<Record<UserAgentFieldId, string>> = {
 function scopeFor(
   input: Input,
   profile: UserAgentProfile,
-  prior: { scope: PathwayScope; explicit: boolean } | undefined,
+  prior:
+    | { scope: PathwayScope; explicit: boolean; preferenceChanged?: boolean }
+    | undefined,
 ): PathwayScope {
   if (input.scope) return input.scope;
-  if (prior?.explicit) return prior.scope;
+  if (prior?.explicit && !prior.preferenceChanged) return prior.scope;
   const destinations = profile.destinationPreferences;
   if (destinations?.state === "known" && destinations.value.length)
     return {
@@ -149,6 +151,24 @@ function scopeFor(
       filters: { destinations: destinations.value },
     };
   return { modules: ["main", "student", "hk"] };
+}
+
+// Preferences and goals are intent, not background. A single supported known
+// fact is enough to show provisional groups; absent/declined facts never count.
+function hasUsableBackground(profile: UserAgentProfile) {
+  const intentOnly = new Set([
+    "destinationPreferences",
+    "employmentGoal",
+    "goals",
+    "studentGoals",
+    "studentLimits",
+  ]);
+  return Object.entries(profile).some(
+    ([field, value]) =>
+      !intentOnly.has(field) &&
+      value?.state === "known" &&
+      (!Array.isArray(value.value) || value.value.length > 0),
+  );
 }
 
 function candidatesFor(
@@ -194,6 +214,17 @@ function candidatesFor(
         best.set(field, row);
       }
     }
+  }
+  const goal = snapshot.profile.employmentGoal;
+  if (
+    screening.provenance.recommendation_policy &&
+    goal?.state === "known" &&
+    /\bwork\b|工作|就业|就業/iu.test(goal.value)
+  ) {
+    // When an actual candidate depends on an offer, prefer that actionable
+    // question over a second language preference. Never invent a dependency.
+    const offer = best.get("hasOffer");
+    if (offer) offer.priority = -0.5;
   }
   return [...best]
     .map(([field, { priority, ruleIds }]): CandidateQuestion => {
@@ -317,10 +348,18 @@ export class UserAgentWorkflow {
         break;
       }
     }
+    const preferenceKey = canonicalJson(
+      profile.destinationPreferences ?? { state: "unknown" },
+    );
     const prior = previous
       ? {
           scope: previous.selection_scope as PathwayScope,
           explicit: Boolean(previous.selection_scope_explicit),
+          preferenceChanged: Boolean(
+            (previous.triage || previous.triage_scope_policy) &&
+            previous.destination_preferences_key !== undefined &&
+            previous.destination_preferences_key !== preferenceKey,
+          ),
         }
       : undefined;
     const scope = scopeFor(input, profile, prior);
@@ -337,8 +376,15 @@ export class UserAgentWorkflow {
       ...versions,
       run_id: turn.id,
       profile_revision_id: turn.profileId,
+      conversation_language: language,
+      destination_preferences_key: preferenceKey,
+      triage_scope_policy: Boolean(
+        previous?.triage || previous?.triage_scope_policy,
+      ),
       selection_scope: scope,
-      selection_scope_explicit: Boolean(input.scope || prior?.explicit),
+      selection_scope_explicit: Boolean(
+        input.scope || (prior?.explicit && !prior.preferenceChanged),
+      ),
       data_mode: this.config.dataMode,
     };
     const questionsPreviouslyAsked =
@@ -469,7 +515,7 @@ export class UserAgentWorkflow {
         });
       } catch (error) {
         if (
-          questions.length ||
+          (questions.length && !base.triage_scope_policy) ||
           !(error instanceof AppError) ||
           error.code !== "MESSAGE_ALREADY_PROCESSED"
         )
@@ -549,8 +595,32 @@ export class UserAgentWorkflow {
     );
     rulesContext = binding;
     const preflight = await this.rules.profileRequirements(binding, scope);
+    const triageEnabled = Boolean(preflight.provenance.recommendation_policy);
+    base.triage_scope_policy = triageEnabled;
+    if (triageEnabled && !hasUsableBackground(profile)) {
+      const reply =
+        language === "zh"
+          ? "请简要介绍您的背景，例如已完成的学历、工作经验、语言能力或可用资金。无需先选择目的地；确认资料后即可查看三类路径。"
+          : "Please briefly describe your background, such as completed education, work experience, languages or available funds. No destination choice is required; confirm the facts to view the three pathway groups.";
+      await record(reply, true);
+      return {
+        ...base,
+        kind: "follow_up",
+        background_required: true,
+        provenance: preflight.provenance,
+        warnings: preflight.warnings,
+        display_message: reply,
+        questions: [],
+        show_conditional_option: false,
+        results: [],
+      };
+    }
     const candidates = candidatesFor(preflight, snapshot, language);
-    if (input.action !== "show_conditional_results" && candidates.length) {
+    if (
+      !triageEnabled &&
+      input.action !== "show_conditional_results" &&
+      candidates.length
+    ) {
       const proposed = candidates.slice(0, 2);
       await askTool(
         "user_agent_requirements",
@@ -654,6 +724,7 @@ export class UserAgentWorkflow {
           })),
           warnings: evaluated.warnings,
           provenance: evaluated.provenance,
+          ...(evaluated.triage ? { triage: evaluated.triage } : {}),
           evaluated_scope: scope,
         };
       },
@@ -725,20 +796,41 @@ export class UserAgentWorkflow {
             results: "Review the paths and their modeled conditions.",
           }
     )[kind];
-    const publicReferenceMessage = rows.some((row) => row.reference)
+    const questions = triageEnabled
+      ? candidates.slice(0, 2).map(({ field, options, rule_ids }) => ({
+          field,
+          question: options[0],
+          rule_ids,
+        }))
+      : [];
+    const triageSummary = result.triage
       ? language === "zh"
-        ? "您可以查看与画像相关的参考路径。基线筛选仅供规划，当前申请资格和开放情况仍需向主管机构核实。"
-        : "Explore the pathways relevant to your profile. Reference screening supports planning. Verify current eligibility and availability with the issuing authority."
-      : display;
+        ? `立即可行：${result.triage.totals.ready_now}；需要准备：${result.triage.totals.preparation_needed}；已经不可能：${result.triage.totals.not_feasible}。分类依据已确认资料及当前显示的规则与证据；参考路径满足基线因素不代表当前官方资格已核实。`
+        : `Ready now: ${result.triage.totals.ready_now}; Preparation needed: ${result.triage.totals.preparation_needed}; Not feasible under current rules: ${result.triage.totals.not_feasible}. Groups use confirmed facts and the displayed rules and evidence; baseline readiness is not verified current official eligibility.`
+      : undefined;
+    const publicReferenceMessage =
+      triageSummary ??
+      (rows.some((row) => row.reference)
+        ? language === "zh"
+          ? "您可以查看与画像相关的参考路径。基线筛选仅供规划，当前申请资格和开放情况仍需向主管机构核实。"
+          : "Explore the pathways relevant to your profile. Reference screening supports planning. Verify current eligibility and availability with the issuing authority."
+        : display);
     await record(
-      publicReferenceMessage,
+      [
+        publicReferenceMessage,
+        ...questions.map(({ question }) => question),
+      ].join(language === "zh" ? "" : " "),
       kind === "insufficient_information" || kind === "conditional_results",
+      questions.map(({ field, question }) => ({ field, question })),
     );
     return {
       ...base,
       kind,
       provenance: result.provenance,
       warnings: result.warnings,
+      ...(result.triage
+        ? { triage: result.triage, questions, show_conditional_option: false }
+        : {}),
       display_message: publicReferenceMessage,
       answer,
       pending_patch: snapshot.pending_patch,

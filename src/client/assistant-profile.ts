@@ -60,7 +60,7 @@ export const fieldLabels: Partial<Record<UserAgentFieldId, string>> = {
   hkIncome:
     "HK TTPS-A taxable employment or business income before applying (HKD)",
   hkHasOffer: "Hong Kong employer offer",
-  hkHadTtps: "Previous Hong Kong TTPS approval",
+  hkHadTtps: "Previously granted an initial stay under Hong Kong TTPS",
 };
 const states = {
   known: "Confirmed",

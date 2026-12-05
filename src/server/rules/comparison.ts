@@ -175,6 +175,7 @@ export function buildComparison(
         ? { recommendation_authority: result.recommendation_authority }
         : {}),
       ...(result.reference ? { reference: result.reference } : {}),
+      ...(result.triage ? { triage: result.triage } : {}),
     })),
     rows: dimensions.map((dimension) => {
       const values = results.map((result) =>

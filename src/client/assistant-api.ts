@@ -10,7 +10,35 @@ export type Scope = {
   filters?: { destinations?: string[]; types?: string[] };
 };
 export type RecommendationPolicy = { version: string; sha256: string };
+export type TriageCategory =
+  "ready_now" | "preparation_needed" | "not_feasible";
+export type ConversationLanguage = "en" | "zh";
+export type Triage = {
+  category: TriageCategory;
+  subreason: string;
+  why: Record<ConversationLanguage, string>;
+  next_action: Record<ConversationLanguage, string>;
+  rule_ids: string[];
+  confirmed_fact_fields: UserAgentFieldId[];
+  unresolved_fields: UserAgentFieldId[];
+  proof: {
+    source_url: string;
+    section: string;
+    observed_on: string | null;
+    effective_on: string | null;
+    rule_id: string | null;
+  }[];
+  branch_id: string | null;
+};
+export type TriageSummary = {
+  schema_version: "pathway-triage-1";
+  scope: Scope;
+  totals: Record<TriageCategory, number>;
+  total: number;
+  pagination_identity: string;
+};
 export type Recommendation = {
+  triage?: Triage;
   recommendation_authority?: "reviewed_policy" | "owner_authorized_reference";
   reference?: {
     state:
@@ -91,6 +119,7 @@ export type Session = {
   recalculation_required: boolean;
 };
 export type Config = {
+  pathway_triage?: Pick<TriageSummary, "schema_version">;
   provider: "mock" | "deepseek";
   replay: boolean;
   recommendation_policy?: RecommendationPolicy;
@@ -127,6 +156,7 @@ export type Source = {
   source?: { source_file: string; source_blob: string; selector: string };
 };
 export type Pathway = Recommendation & {
+  destination?: string;
   pathway_id: string;
   module: string;
   title: string;
@@ -144,6 +174,9 @@ export type Pathway = Recommendation & {
   source_references?: Source[];
 };
 export type Result = {
+  conversation_language?: ConversationLanguage;
+  background_required?: boolean;
+  triage?: TriageSummary;
   kind:
     | "needs_confirmation"
     | "follow_up"

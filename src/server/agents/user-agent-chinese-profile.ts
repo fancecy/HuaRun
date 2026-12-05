@@ -1,4 +1,5 @@
 import { AppError } from "../../shared/types.js";
+import { destinationIntent } from "./user-agent-destination-intent.js";
 
 type Suggestion = {
   field: string;
@@ -171,6 +172,17 @@ export function groundProfileEvidence<T extends Suggestion>(
   return changes.map((change) => {
     const { field, proposed } = change;
     let span = locateQuote(message, change.span);
+    if (field === "destinationPreferences" && proposed.state === "known") {
+      const intent = destinationIntent(message);
+      const values = proposed.value;
+      if (
+        !intent ||
+        !Array.isArray(values) ||
+        values.length !== intent.destinations.length ||
+        values.some((value) => !intent.destinations.includes(String(value)))
+      )
+        throw new AppError("VALIDATION_ERROR", 422);
+    }
     if (
       field === "hkHasOffer" &&
       proposed.state === "known" &&

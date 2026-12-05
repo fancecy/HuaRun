@@ -307,6 +307,14 @@ export function rankRecommendations(
       row.type === "invest"
     )
       return 10;
+    if (
+      (studentGoals.includes("work") ||
+        /\b(?:work|employment|job)\b|就业|就業|工作/u.test(personalGoal)) &&
+      [row.type, row.opportunity_kind].some((kind) =>
+        ["work", "skilled", "talent", "employment"].includes(kind),
+      )
+    )
+      return 10;
     return 0;
   };
   const score = (row: BoundPathway) => {
