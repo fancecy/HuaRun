@@ -433,6 +433,8 @@ test("normal owned status pages preserve all group memberships and maintain one 
         if (group === "preparation_needed") {
           const difficulty = pathway.triage.preparation_difficulty;
           assert.ok(difficulty.reason.en.length);
+          if (difficulty.level !== "not_rated")
+            assert.deepEqual(pathway.triage.next_action, difficulty.reason);
           const level = preparationLevels.indexOf(difficulty.level);
           assert.ok(level >= 0);
           levels.push(level);

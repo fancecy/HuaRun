@@ -128,12 +128,12 @@ const fieldLabels: Partial<Record<UserAgentFieldId, Text>> = {
     "qualifying income in the preceding year",
     "前一年的合资格收入",
   ),
-  studentEnglish: text("English evidence", "英语证明"),
-  studentJapanese: text("Japanese evidence", "日语证明"),
-  studentGerman: text("German evidence", "德语证明"),
-  english: text("English evidence", "英语证明"),
-  french: text("French evidence", "法语证明"),
-  langs: text("language evidence", "语言证明"),
+  studentEnglish: text("your English proficiency", "英语证明"),
+  studentJapanese: text("your Japanese proficiency", "日语证明"),
+  studentGerman: text("your German proficiency", "德语证明"),
+  english: text("your English proficiency", "英语证明"),
+  french: text("your French proficiency", "法语证明"),
+  langs: text("your language skills", "语言证明"),
 };
 
 const preferences = new Set<UserAgentFieldId>([
@@ -814,8 +814,8 @@ function preparationEstimate(
     return {
       level: "hard",
       reason: text(
-        `Your profile falls short on ${factors.en}.`,
-        `已确认的资料尚未满足${factors.zh}的要求。`,
+        `Address the gaps in ${factors.en} before applying.`,
+        `申请前先补足${factors.zh}。`,
       ),
     };
   }
@@ -856,8 +856,10 @@ function preparationEstimate(
     return {
       level: skillsAndLanguage.has(field) ? "moderate" : "hard",
       reason: text(
-        `Your profile does not yet meet the requirement for ${label(field).en}.`,
-        `已确认的资料尚未满足${label(field).zh}要求。`,
+        skillsAndLanguage.has(field)
+          ? `Improve ${label(field).en} to meet the listed requirement.`
+          : `Check how to meet the requirement for ${label(field).en}.`,
+        `核实如何满足${label(field).zh}的要求。`,
       ),
     };
   }
@@ -893,9 +895,12 @@ function withPreparation(
   asOf: string,
 ): PathwayTriage {
   if (triage.category !== "preparation_needed") return triage;
+  const difficulty = preparationEstimate(row, triage, profile, asOf);
   return {
     ...triage,
-    preparation_difficulty: preparationEstimate(row, triage, profile, asOf),
+    preparation_difficulty: difficulty,
+    next_action:
+      difficulty.level === "not_rated" ? triage.next_action : difficulty.reason,
   };
 }
 

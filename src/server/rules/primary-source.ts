@@ -29,7 +29,6 @@ type Path = {
 };
 
 const labelById: Partial<Record<PathwayId, SourceLabel>> = {
-  "main:hu-card": "Official checklist",
   "main:hu-whitecard": "Official checklist",
   "main:us-opt": "Official guidance",
   "main:gr-fip": "Official guidance",

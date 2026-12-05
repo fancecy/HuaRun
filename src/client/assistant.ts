@@ -632,6 +632,7 @@ function addTriage(
   if (status) block.append(el("p", status, "status-label"));
   const difficulty =
     triage.category === "preparation_needed" && triage.preparation_difficulty;
+  const rated = difficulty && difficulty.level !== "not_rated";
   if (difficulty) {
     const label = {
       easy: "Easy",
@@ -640,16 +641,22 @@ function addTriage(
       not_rated: "Not rated",
     }[difficulty.level];
     const line = el("p");
+    if (rated && !compact) line.append(el("strong", "Next step · "));
     const rating = el("strong", label, "preparation-difficulty");
     rating.dataset.level = difficulty.level;
     line.append(rating, " · ", difficulty.reason.en);
     block.append(line);
   }
-  if (!difficulty || (!compact && difficulty.reason.en !== triage.why.en))
+  if (
+    !difficulty ||
+    (!compact && !rated && difficulty.reason.en !== triage.why.en)
+  )
     block.append(el("p", triage.why.en));
-  const next = el("p");
-  next.append(el("strong", "Next step · "), triage.next_action.en);
-  block.append(next);
+  if (!rated) {
+    const next = el("p");
+    next.append(el("strong", "Next step · "), triage.next_action.en);
+    block.append(next);
+  }
   for (const proof of triage.proof) {
     if (
       compact &&
@@ -683,6 +690,7 @@ function addTriage(
   ) {
     const trace = el("details");
     trace.append(el("summary", "Basis for this group"));
+    if (rated) trace.append(el("p", triage.why.en));
     const facts = el("dl", undefined, "facts");
     for (const field of triage.confirmed_fact_fields) {
       const value = state.session?.profile[field];

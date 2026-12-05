@@ -369,6 +369,7 @@ test("preparation effort stays ordered across pages and pathways exclude broken 
         id: card.getAttribute("data-pathway-id"),
         prepared: !!card.closest('[data-group="preparation_needed"]'),
         difficulty: card.querySelector(".preparation-difficulty")?.textContent,
+        actionCount: card.querySelectorAll(".triage-reason > p").length,
         url: source?.href,
         sourceStatus: card.querySelector(".source-under-review")?.textContent,
         target: source?.target,
@@ -414,6 +415,8 @@ test("preparation effort stays ordered across pages and pathways exclude broken 
       expect(row.rel).toBe("noopener noreferrer");
     }
     if (row.prepared) {
+      if (row.difficulty !== "Not rated")
+        expect(row.actionCount, row.id!).toBe(1);
       const tier = levels.indexOf(row.difficulty!);
       expect(tier, row.id!).toBeGreaterThanOrEqual(previous);
       previous = tier;
@@ -577,7 +580,7 @@ test("short language switches affect only assistant replies and prompts", async 
     await expect(dialogue).toContainText(caption);
     await expect(page.locator(".triage-group h3")).toHaveText(headings);
     await expect(page.locator(".triage-reason").first()).toContainText(
-      "Next step",
+      /Next step|Easy|Moderate|Hard/,
     );
     await expect(page.locator("#profile-summary")).toContainText("Age");
     if (input === "What next?")

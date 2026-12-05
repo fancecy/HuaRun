@@ -46,6 +46,15 @@ test("each current catalogue record links to a research or registered source sco
   );
   assert.equal(catalogueSource("main:eu-erasmus")!.label, "Programme source");
   assert.equal(catalogueSource("main:fi-vet")!.label, "Official guidance");
+  assert.deepEqual(catalogueSource("main:hu-card"), {
+    url: "https://oif.gov.hu/en/residence-permit-for-hungarian-card",
+    label: "Policy source",
+    review_state: "unreviewed",
+  });
+  assert.equal(
+    catalogueSource("main:hu-whitecard")!.label,
+    "Official checklist",
+  );
   assert.equal(catalogueSource("main:missing"), null);
 });
 
