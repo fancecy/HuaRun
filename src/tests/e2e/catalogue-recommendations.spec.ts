@@ -482,6 +482,96 @@ test("preparation tiers select Compare across pages and retain checks after coll
   await expect(control("Hard")).toHaveAttribute("aria-pressed", "false");
 });
 
+test("one-click clear retains the plan on failure and reconnects empty after deletion", async ({
+  page,
+  publicUrl,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const background = "I am 28 years old. I have a bachelor's degree.";
+  await plan(page, publicUrl, background, ["Age"], "en");
+  await page.getByRole("button", { name: "Hard", exact: true }).click();
+  const compare = page.locator("[data-compare]");
+  await expect(compare).toBeEnabled();
+  const total = await compare.innerText();
+  const editor = page.locator("#message");
+  await editor.fill("My draft");
+  const pointer = () =>
+    page.evaluate(() => sessionStorage.getItem("huarun.assistant.session"));
+  const old = await pointer();
+  const clear = page
+    .locator("#conversation")
+    .getByRole("button", { name: "Clear session", exact: true });
+  const fail = {
+    status: 503,
+    json: {
+      error: { code: "SERVICE_UNAVAILABLE", message: "Please try again." },
+    },
+  };
+  let deletes = 0,
+    posts = 0,
+    model = 0;
+  await page.route(/\/api\/v1\/sessions(?:\/|$)/, async (route) => {
+    const request = route.request();
+    if (request.method() === "DELETE" && ++deletes === 1)
+      return route.fulfill(fail);
+    if (
+      request.method() === "POST" &&
+      request.url().endsWith("/sessions") &&
+      ++posts === 1
+    )
+      return route.fulfill(fail);
+    if (request.method() === "POST" && request.url().endsWith("/turns"))
+      model++;
+    return route.fallback();
+  });
+  await clear.click();
+  await expect(page.locator("#notice-text")).toHaveText("Please try again.");
+  expect(await pointer()).toBe(old);
+  await expect(editor).toHaveValue("My draft");
+  await expect(compare).toHaveText(total);
+  await expect(page.locator("#messages")).toContainText(background);
+  await clear.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
+  const reconnect = page.getByRole("button", { name: "Reconnect" });
+  await expect(reconnect).toBeVisible();
+  await expect(clear).toBeDisabled();
+  const empty = async () => {
+    await expect(editor).toHaveValue("");
+    await expect(
+      page.locator(
+        "#messages .user, #messages .assistant, .triage-questions, #profile-summary dt, .result-card, [data-compare]",
+      ),
+    ).toHaveCount(0);
+    expect(
+      await page.evaluate(() =>
+        sessionStorage.getItem("huarun.assistant.pathwayCandidates"),
+      ),
+    ).toBeNull();
+  };
+  await empty();
+  expect(await pointer()).toBeNull();
+  await reconnect.click();
+  await expect(clear).toBeEnabled();
+  await expect(editor).toBeFocused();
+  await expect(page.locator("#notice-text")).toHaveText("Session cleared.");
+  const replacement = await pointer();
+  expect(replacement).toBeTruthy();
+  expect(replacement).not.toBe(old);
+  expect(
+    (await page.request.get(publicUrl + "/api/v1/sessions/" + old)).status(),
+  ).toBe(404);
+  await page.reload();
+  await expect(clear).toBeEnabled();
+  await empty();
+  expect(await pointer()).toBe(replacement);
+  expect([deletes, posts, model]).toEqual([2, 2, 0]);
+  await editor.fill("I am 31 years old");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.locator("#candidate-list")).toContainText("31");
+});
+
 test("seven checked paths compare in pages of five and two even after their group collapses", async ({
   page,
   publicUrl,

@@ -129,6 +129,7 @@ let editableCandidate: Candidate | undefined;
 let editingField: UserAgentFieldId;
 let readValue: () => unknown = () => undefined;
 let connecting = false;
+let awaitingReplacement = false;
 const shownViews = new Map<string, Promise<ExperimentAcknowledgement>>();
 type ExperimentView = Extract<
   ExperimentActivity,
@@ -228,7 +229,7 @@ function renderButtons() {
   get<Button>("cancel").hidden = !state.turnId;
   get<Button>("cancel").disabled = state.busy;
   get<Button>("profile-open").disabled = locked || retrying;
-  get<Button>("clear").disabled = !connected || state.busy;
+  get<Button>("clear").disabled = locked || connecting;
   get<Button>("example").disabled =
     locked || retrying || Boolean(state.session?.conversation.messages.length);
   get<Button>("example").hidden = !(
@@ -1561,6 +1562,7 @@ async function refreshSession() {
 async function connect() {
   if (connecting) return;
   connecting = true;
+  renderButtons();
   get<Button>("retry-connection").hidden = true;
   try {
     state.config = await fetchApi<Config>("/config");
@@ -1633,8 +1635,18 @@ async function connect() {
       history.replaceState(null, "", route);
       openCatalogue();
     }
+    if (awaitingReplacement) {
+      awaitingReplacement = false;
+      notify("Session cleared.");
+      get<HTMLTextAreaElement>("message").focus();
+    }
   } catch (error) {
-    notify(messageFor(error), true);
+    notify(
+      awaitingReplacement
+        ? "Session cleared. Reconnect to start a new session."
+        : messageFor(error),
+      true,
+    );
   } finally {
     connecting = false;
     render();
@@ -2066,7 +2078,7 @@ function openDialog(dialog: HTMLDialogElement) {
     dialogOrigins.set(dialog, document.activeElement);
   dialog.showModal();
 }
-for (const dialog of [work, resource, get<HTMLDialogElement>("clear-dialog")]) {
+for (const dialog of [work, resource]) {
   dialog.addEventListener("close", () => {
     const origin = dialogOrigins.get(dialog);
     if (origin?.isConnected) origin.focus();
@@ -2952,15 +2964,32 @@ get<Button>("example").onclick = async () => {
     render();
   }
 };
-const clearDialog = get<HTMLDialogElement>("clear-dialog");
-get<Button>("clear").onclick = () => openDialog(clearDialog);
-get<Button>("confirm-clear").onclick = async () => {
-  if (!state.session || state.busy) return;
+get<Button>("clear").onclick = async (event) => {
+  if (
+    event.detail > 1 ||
+    !state.session ||
+    isBusy() ||
+    connecting ||
+    state.finishingTask
+  )
+    return;
+  const panels = get("conversation").parentElement!;
   state.busy = true;
-  get<Button>("confirm-clear").disabled = true;
+  renderButtons();
+  panels.inert = true;
+  notify("Clearing session…");
   try {
-    await fetchApi(path(), body("DELETE", undefined, state.session, true));
-    clearDialog.close();
+    try {
+      await fetchApi(path(), body("DELETE", undefined, state.session, true));
+    } catch (error) {
+      // The previous deletion may have completed before its response was lost.
+      if (
+        !(error instanceof RequestError) ||
+        error.status !== 404 ||
+        error.code !== "NOT_FOUND"
+      )
+        throw error;
+    }
     storage.set();
     shownViews.clear();
     Object.assign(state, {
@@ -2973,16 +3002,25 @@ get<Button>("confirm-clear").onclick = async () => {
       toolScope: undefined,
     });
     resetResults();
+    state.detailEpoch++;
+    get("resource-body").replaceChildren();
+    get("profile-value").replaceChildren();
+    editableCandidate = undefined;
+    readValue = () => undefined;
     get<HTMLTextAreaElement>("message").value = "";
-    await connect();
+    awaitingReplacement = true;
+    render();
   } catch (error) {
-    clearDialog.close();
+    const previous = state.session;
     await handleEditError(error, false);
+    if (state.session !== previous) render();
   } finally {
     state.busy = false;
-    get<Button>("confirm-clear").disabled = false;
-    render();
+    panels.inert = false;
+    renderButtons();
   }
+  if (awaitingReplacement) await connect();
+  else get<Button>("clear").focus();
 };
 
 render();

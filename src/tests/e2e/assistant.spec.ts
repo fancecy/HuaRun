@@ -286,9 +286,6 @@ test("clearing the conversation deletes the saved session and refresh restores o
     page.getByRole("group", { name: "Suggestion for Age" }),
   ).toBeVisible();
 
-  await page
-    .getByRole("button", { name: "Clear conversation", exact: true })
-    .click();
   const cleared = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === "/api/v1/sessions/" + original &&
@@ -296,8 +293,8 @@ test("clearing the conversation deletes the saved session and refresh restores o
   );
   const replacement = waitForSession();
   await page
-    .getByRole("dialog", { name: "Clear this conversation?" })
-    .getByRole("button", { name: "Clear conversation", exact: true })
+    .locator("#conversation")
+    .getByRole("button", { name: "Clear session", exact: true })
     .click();
   const deletion = await cleared;
   expect(deletion.status()).toBe(204);
@@ -305,6 +302,8 @@ test("clearing the conversation deletes the saved session and refresh restores o
   expect(headers["x-csrf-token"]).toBeTruthy();
   expect(headers["if-match"]).toBeTruthy();
   const next = (await (await replacement).json()).data.session_id;
+  await expect(page.locator("#message")).toBeFocused();
+  await expect(page.locator("#candidate-list .candidate")).toHaveCount(0);
   expect(next).not.toBe(original);
   expect(
     (await page.request.get("/api/v1/sessions/" + original)).status(),

@@ -24,6 +24,8 @@ Assistant replies and active questions follow the conversation language. Labels,
 
 The workspace heading leads directly to the planning panels. The recommendation list shows its actual destination scope and count, and evidence carries review and version details. Replay instructions appear beside the input. Synthetic examples and simulated policy changes remain identified where they are used. Provider information stays out of the workspace heading.
 
+Clear session beside Conversation starts a fresh planning session in one click. It deletes the current session's messages, profile, suggestions and saved results, clears the draft and comparison selection, and returns focus to Message. Reloading reopens the empty session. The control is disabled during planning. If deletion succeeds and starting a new session fails, Reconnect starts a fresh session. The visitor keeps the same anonymous owner and usage limits. Other sessions and shared policies remain untouched.
+
 Refine your paths appears below the latest reply in Conversation. Clicking a choice confirms it. Multiple selections and typed amounts require Apply answer. Available funds require an amount and currency. Prefer not to answer records a declined field. Each confirmed answer or decline updates the profile and recalculates the groups. Reloading restores the saved conversation and its applicable questions.
 
 Preparation needed orders paths by estimated effort for the next step. Easy uses green text, Moderate uses orange and Hard uses red. Not rated appears at the end in neutral text when the evidence cannot support a rating. Each label sits beside the reason. The other groups carry no difficulty labels. The order holds across pages and updates when a confirmed fact changes.

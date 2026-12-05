@@ -41,6 +41,15 @@
             <h2 id="conversation-title">Conversation</h2>
             <button
               type="button"
+              class="button secondary small"
+              id="clear"
+              title="Delete this conversation, profile and results and start a new session."
+              disabled
+            >
+              Clear session
+            </button>
+            <button
+              type="button"
               id="example"
               class="button secondary small"
               hidden
@@ -123,11 +132,6 @@
             <div id="rule-update" class="rule-update" hidden></div>
             <div id="results"></div>
           </section>
-          <div class="session-controls">
-            <button type="button" class="text-button" id="clear" disabled>
-              Clear conversation
-            </button>
-          </div>
         </aside>
       </div>
     </main>
@@ -178,25 +182,6 @@
         </form>
       </div>
       <div class="drawer-body" id="resource-body"></div>
-    </dialog>
-    <dialog
-      id="clear-dialog"
-      class="confirm-dialog"
-      aria-labelledby="clear-title"
-    >
-      <h2 id="clear-title">Clear this conversation?</h2>
-      <p>
-        Your saved messages, profile and comparison results for this session
-        will be removed.
-      </p>
-      <div class="composer-actions">
-        <form method="dialog">
-          <button class="button secondary">Keep conversation</button>
-        </form>
-        <button class="button primary" type="button" id="confirm-clear">
-          Clear conversation
-        </button>
-      </div>
     </dialog>
     <script type="module" src="/assistant.ts"></script>
   </body>
