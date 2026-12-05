@@ -968,16 +968,20 @@ export function projectStoredTriage(
   return { results, triage: summarizeTriage(scope, provenance, results) };
 }
 
-export function candidateMembersFor(rows: BoundPathway[]) {
-  const members: Record<PreparationDifficulty["level"], string[]> = {
+export function comparisonMembersFor(rows: BoundPathway[]) {
+  const members: Record<PreparationDifficulty["level"] | "other", string[]> = {
     easy: [],
     moderate: [],
     hard: [],
     not_rated: [],
+    other: [],
   };
   for (const { pathway_id, triage } of rows) {
-    if (triage?.category !== "preparation_needed") continue;
-    members[triage.preparation_difficulty?.level ?? "not_rated"].push(pathway_id);
+    const level =
+      triage?.category === "preparation_needed"
+        ? (triage.preparation_difficulty?.level ?? "not_rated")
+        : "other";
+    members[level].push(pathway_id);
   }
   return members;
 }

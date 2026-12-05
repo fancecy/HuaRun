@@ -8,9 +8,10 @@ import {
 import "./assistant.css";
 import "./assistant-questions.css";
 import {
-  CandidateSelection,
-  type CandidateTarget,
-} from "./assistant-candidates.js";
+  CompareSelection,
+  comparisonPages,
+  type CompareTarget,
+} from "./assistant-compare.js";
 import { followUpFieldAllowed } from "../shared/user-agent-follow-up-scope.js";
 import {
   groups,
@@ -86,8 +87,7 @@ const state = {
   uncertain: undefined as Operation | undefined,
   accepted: undefined as Operation | undefined,
   failed: undefined as Operation | undefined,
-  selected: new Set<string>(),
-  candidates: new CandidateSelection(),
+  selected: new CompareSelection(),
   detailEpoch: 0,
   finishingTask: false,
   offeredRelease: null as RuleVersion | null,
@@ -96,6 +96,7 @@ const state = {
 type GroupPage = {
   rows: Pathway[];
   nextCursor: string | null;
+  preview: { size: number; cursor: string | null };
   loading: boolean;
   error: string | null;
 };
@@ -161,7 +162,7 @@ const modeText = (p?: Provenance) =>
   state.config
     ? `${state.config.provider === "mock" ? "Mock model" : "DeepSeek"} · ${
         state.config.replay
-          ? "Synthetic inputs only · Unreviewed baseline · For evaluation only"
+          ? "Synthetic inputs only · For evaluation only (unreviewed baseline)"
           : (p ? p.recommendation_policy : state.config.recommendation_policy)
             ? "Full catalogue"
             : p
@@ -511,7 +512,6 @@ function render() {
   renderRuleUpdate();
 }
 function resetResults() {
-  state.candidates.clear();
   state.pages = null;
   state.result = undefined;
   state.resultRows = [];
@@ -529,23 +529,28 @@ function useTurn(turn: Turn) {
     !Array.isArray(rows)
   )
     return;
-  if (state.result?.turn_id !== turn.turn_id) state.selected.clear();
   state.result = turn;
   if (!turn.stale) state.updatedRules = false;
-  state.resultRows = rows;
+  state.resultRows = [...rows];
   state.nextCursor = turn.result.pagination?.next_cursor ?? null;
   const summary = turn.result.triage;
-  if (summary?.candidate_members && state.session && !turn.stale) {
-    state.candidates.bind(
+  if (state.session && !turn.stale) {
+    state.selected.bind(
       [
         state.session.session_id,
         turn.turn_id,
         turn.profile_revision_id,
-        summary.pagination_identity,
+        summary?.pagination_identity,
       ].join(":"),
-      summary.candidate_members,
+      turn.result.comparison_members ?? {
+        easy: [],
+        moderate: [],
+        hard: [],
+        not_rated: [],
+        other: rows.map(({ pathway_id }) => pathway_id),
+      },
     );
-  } else state.candidates.clear();
+  } else state.selected.clear();
   state.pages = null;
   if (summary) {
     state.pages = Object.fromEntries(
@@ -558,6 +563,7 @@ function useTurn(turn: Turn) {
           loading: false,
           error: null,
           nextCursor: null,
+          preview: { size: 2, cursor: null },
         },
       ]),
     ) as Record<TriageCategory, GroupPage>;
@@ -570,7 +576,7 @@ function useTurn(turn: Turn) {
   }
 }
 function resultLabel(pathway: Pathway) {
-  if (isReference(pathway)) return authorityLabel(pathway);
+  if (isReference(pathway)) return authorityLabel(pathway) || "Unreviewed";
   const labels: Record<string, string> = {
     meets_modeled_conditions: "Meets modeled conditions",
     conditional_match: "Conditional match",
@@ -593,11 +599,11 @@ function authorityLabel(row: Recommendation) {
   if (isReference(row)) {
     switch (row.reference?.state) {
       case "exploratory_reference":
-        return "Exploratory · Unreviewed";
+        return "Exploratory";
       case "historical_reference":
-        return "Historical · Unreviewed";
+        return "Historical";
       default:
-        return "Unreviewed";
+        return "";
     }
   }
   return row.recommendation_authority === "reviewed_policy"
@@ -627,14 +633,7 @@ function addPrimarySource(
       return;
     }
   }
-  const unreviewedLink =
-    row.recommendation_authority === "reviewed_policy" &&
-    source.review_state === "unreviewed";
-  const link = el(
-    "a",
-    unreviewedLink ? source.label + " · Unreviewed" : source.label,
-    "primary-source",
-  );
+  const link = el("a", source.label, "primary-source");
   link.href = href;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
@@ -1072,6 +1071,8 @@ async function loadGroup(group: TriageCategory) {
       );
     page.rows = next;
     page.nextCursor = pagination.next_cursor;
+    if (!cursor)
+      page.preview = { size: next.length, cursor: pagination.next_cursor };
     state.resultRows = groups.flatMap((g) => state.pages![g].rows);
   } catch (error) {
     page.error = messageFor(error);
@@ -1088,10 +1089,22 @@ async function loadGroup(group: TriageCategory) {
         if (fresh) {
           fresh.tabIndex = -1;
           fresh.focus();
-        } else target?.querySelector<HTMLElement>(":scope > button")?.focus();
+        } else target?.querySelector<HTMLElement>("[data-load-group]")?.focus();
       }
     }
   }
+}
+function collapseGroup(group: TriageCategory) {
+  const page = state.pages?.[group];
+  if (!page || page.loading || !page.preview.cursor) return;
+  page.rows = page.rows.slice(0, page.preview.size);
+  page.nextCursor = page.preview.cursor;
+  page.error = null;
+  state.resultRows = groups.flatMap((g) => state.pages![g].rows);
+  renderResults();
+  get("results")
+    .querySelector<HTMLElement>(`[data-load-group=${group}]`)
+    ?.focus();
 }
 async function searchEverywhere() {
   if (
@@ -1228,18 +1241,18 @@ function addQuestions(root: HTMLElement, turn: Turn) {
   }
   root.append(panel);
 }
-const candidateLabels: Record<CandidateTarget, string> = {
+const compareTiers: Record<CompareTarget, string> = {
   easy: "Easy",
   moderate: "Moderate",
   hard: "Hard",
   all: "Select all",
 };
-function refreshCandidates(region: HTMLElement) {
-  const selection = state.candidates;
+function refreshCompare(region: HTMLElement) {
+  const selection = state.selected;
   for (const control of region.querySelectorAll<HTMLButtonElement>(
-    "[data-candidate-target]",
+    "[data-compare-target]",
   )) {
-    const target = control.dataset.candidateTarget as CandidateTarget;
+    const target = control.dataset.compareTarget as CompareTarget;
     const pressed = selection.pressed(target);
     const number = selection.count(target);
     control.setAttribute("aria-pressed", pressed);
@@ -1248,43 +1261,46 @@ function refreshCandidates(region: HTMLElement) {
       : "No pathways in this tier";
     control.disabled = !number;
   }
-  const count = region.querySelector<HTMLElement>(".candidate-count");
-  if (count)
-    count.textContent = `${selection.size} ${selection.size === 1 ? "candidate" : "candidates"} selected${selection.size ? " across all pages" : ""}`;
+  const compare = region.querySelector<Button>("[data-compare]");
+  if (compare) {
+    compare.textContent = compareLabel();
+    compare.disabled = selection.size < 2 || isBusy();
+  }
   for (const input of region.querySelectorAll<HTMLInputElement>(
-    "[data-candidate-pathway]",
+    "[data-compare-pathway]",
   ))
-    input.checked = selection.has(input.dataset.candidatePathway!);
+    input.checked = selection.has(input.dataset.comparePathway!);
 }
-function addCandidateToolbar(region: HTMLElement) {
-  const controls = el("div", undefined, "candidate-toolbar");
+function addCompareToolbar(region: HTMLElement) {
+  const controls = el("div", undefined, "comparison-tiers");
   controls.setAttribute("role", "group");
-  controls.setAttribute("aria-label", "Select candidates by difficulty");
-  for (const target of Object.keys(candidateLabels) as CandidateTarget[]) {
-    const control = button(candidateLabels[target], () => {
-      state.candidates.toggle(target);
-      refreshCandidates(region);
+  controls.setAttribute(
+    "aria-label",
+    "Select pathways for comparison by difficulty",
+  );
+  for (const target of Object.keys(compareTiers) as CompareTarget[]) {
+    const control = button(compareTiers[target], () => {
+      state.selected.toggle(target);
+      refreshCompare(get("results"));
     });
-    control.dataset.candidateTarget = target;
+    control.dataset.compareTarget = target;
     controls.append(control);
   }
-  const count = el("p", undefined, "candidate-count muted");
-  count.setAttribute("aria-live", "polite");
-  region.append(controls, count);
-  refreshCandidates(region);
+  region.append(controls);
+  refreshCompare(region);
 }
-function candidateCheckbox(pathway: Pathway) {
+function comparisonCheckbox(pathway: Pathway) {
   const label = el("label", undefined, "selected");
   const input = el("input");
   input.type = "checkbox";
-  input.dataset.candidatePathway = pathway.pathway_id;
-  input.setAttribute("aria-label", `Candidate: ${pathway.title}`);
-  input.checked = state.candidates.has(pathway.pathway_id);
+  input.dataset.comparePathway = pathway.pathway_id;
+  input.setAttribute("aria-label", `Select ${pathway.title} for comparison`);
+  input.checked = state.selected.has(pathway.pathway_id);
   input.onchange = () => {
-    state.candidates.set(pathway.pathway_id, input.checked);
-    refreshCandidates(input.closest<HTMLElement>(".triage-group")!);
+    state.selected.set(pathway.pathway_id, input.checked);
+    refreshCompare(get("results"));
   };
-  label.append(input, "Candidate");
+  label.append(input, "Compare");
   return label;
 }
 function groupTargets(
@@ -1313,8 +1329,12 @@ function groupTargets(
       region.append(
         el("p", "Difficulty estimates the effort of your next step.", "muted"),
       );
-    if (group === "preparation_needed" && summary.candidate_members && !stale)
-      addCandidateToolbar(region);
+    if (
+      group === "preparation_needed" &&
+      state.result?.result?.comparison_members &&
+      !stale
+    )
+      addCompareToolbar(region);
     const cards = el("div");
     region.append(cards);
     targets.set(group, cards);
@@ -1328,8 +1348,12 @@ function groupTargets(
         const label = page.error
           ? "Retry this group"
           : `Load more (${shown} of ${total})`;
-        region.append(button(label, () => void loadGroup(group)));
+        const load = button(label, () => void loadGroup(group));
+        load.dataset.loadGroup = group;
+        region.append(load);
       }
+      if (!stale && !page.loading && page.rows.length > page.preview.size)
+        region.append(button("Show less", () => collapseGroup(group)));
     }
     layout.append(region);
   }
@@ -1362,7 +1386,7 @@ function renderResults() {
   const stale =
     turn.stale ||
     turn.profile_revision_id !== state.session?.profile_revision_id;
-  if (stale) state.candidates.clear();
+  if (stale) state.selected.clear();
   if (stale)
     root.append(
       el(
@@ -1414,6 +1438,7 @@ function renderResults() {
     const compare = button(compareLabel(), () => void compareSelected());
     compare.disabled = state.selected.size < 2 || isBusy() || stale;
     compare.dataset.compare = "";
+    compare.setAttribute("aria-live", "polite");
     set.append(compare);
     root.append(set);
   }
@@ -1483,37 +1508,7 @@ function renderResults() {
     );
     evidence.setAttribute("aria-label", `View evidence for ${pathway.title}`);
     detail.disabled = evidence.disabled = stale;
-    if (!stale) {
-      if (
-        data.triage?.candidate_members &&
-        pathway.triage?.category === "preparation_needed"
-      )
-        actions.append(candidateCheckbox(pathway));
-      const compare = el("label", undefined, "selected");
-      const selection = el("input");
-      selection.type = "checkbox";
-      selection.checked = state.selected.has(pathway.pathway_id);
-      selection.setAttribute(
-        "aria-label",
-        `Select ${pathway.title} for comparison`,
-      );
-      selection.onchange = () => {
-        if (selection.checked && state.selected.size >= 6) {
-          selection.checked = false;
-          notify("Select at most six pathways for comparison.");
-          return;
-        }
-        if (selection.checked) state.selected.add(pathway.pathway_id);
-        else state.selected.delete(pathway.pathway_id);
-        const row = root.querySelector("[data-compare]") as Button | null;
-        if (row) {
-          row.textContent = compareLabel();
-          row.disabled = state.selected.size < 2 || isBusy();
-        }
-      };
-      compare.append(selection, document.createTextNode("Compare"));
-      actions.append(compare);
-    }
+    if (!stale) actions.append(comparisonCheckbox(pathway));
     actions.append(detail, evidence);
     addPrimarySource(actions, pathway);
     card.append(actions);
@@ -1531,8 +1526,32 @@ function renderResults() {
         "muted",
       ),
     );
-  if (state.nextCursor)
-    root.append(button("Load more recommendations", () => void moreResults()));
+  if (!targets && !stale) {
+    const actions = el("div", undefined, "actions");
+    if (state.nextCursor) {
+      const load = button(
+        "Load more recommendations",
+        () => void moreResults(),
+      );
+      load.dataset.loadRecommendations = "";
+      actions.append(load);
+    }
+    const preview = data.results ?? [];
+    if (state.resultRows.length > preview.length) {
+      actions.append(
+        button("Show less", () => {
+          if (state.busy) return;
+          state.resultRows = [...preview];
+          state.nextCursor = data.pagination?.next_cursor ?? null;
+          renderResults();
+          root
+            .querySelector<HTMLElement>("[data-load-recommendations]")
+            ?.focus();
+        }),
+      );
+    }
+    if (actions.childElementCount) root.append(actions);
+  }
   const current =
     !stale &&
     state.latest?.turn_id === turn.turn_id &&
@@ -2085,7 +2104,10 @@ async function moreResults() {
   try {
     const turn = await readTurn(captured, cursor);
     if (state.result?.turn_id !== captured) return;
-    state.result = turn;
+    if (turn.stale) {
+      state.result.stale = true;
+      return;
+    }
     const ids = new Set(state.resultRows.map(({ pathway_id }) => pathway_id));
     state.resultRows.push(
       ...(turn.result?.results ?? []).filter(
@@ -2166,7 +2188,7 @@ function sourceCard(source: Source) {
     source.attribution &&
     (attribution[source.attribution] ?? titleFor(source.attribution));
   entry.append(
-    el("p", sourceType ? `${sourceType} · ${status}` : status, "muted"),
+    el("p", sourceType ? `${status} · ${sourceType}` : status, "muted"),
   );
   if (source.source_language)
     entry.append(
@@ -2211,6 +2233,15 @@ function renderEvidence(evidence: Evidence, root: HTMLElement) {
   const reviewed = evidence.reviewed_sources.map(sourceCard);
   const candidates = evidence.candidate_sources.map(sourceCard);
   addPrimarySource(root, evidence, [...reviewed, ...candidates]);
+  if (evidence.primary_source?.review_state)
+    root.append(
+      el(
+        "p",
+        "Primary source review: " +
+          sourceState(evidence.primary_source.review_state),
+        "muted",
+      ),
+    );
   addTriage(root, evidence);
   addAuthority(root, evidence);
   addReferenceNotes(root, evidence);
@@ -2403,6 +2434,7 @@ function renderComparison(data: Comparison) {
   headerRow.append(label);
   for (const column of data.columns) {
     const heading = el("th", column.title);
+    heading.dataset.pathwayId = column.pathway_id;
     heading.scope = "col";
     heading.append(
       el(
@@ -2542,46 +2574,136 @@ async function compareSelected() {
   )
     return;
   const session = state.session;
-  const input = {
-    pathway_ids: [...state.selected],
-    profile_revision_id: session.profile_revision_id,
-    source_turn_ids: [state.result.turn_id],
-  };
-  const key = crypto.randomUUID();
-  const send = async () => {
+  const turn = state.result;
+  const selected = [...state.selected];
+  const pages = comparisonPages(selected);
+  const keys = pages.map(() => crypto.randomUUID());
+  const runIds = new Map<number, string>();
+  const controller = new AbortController();
+  const { signal } = controller;
+  resource.addEventListener("close", () => controller.abort(), { once: true });
+  const root = get("resource-body");
+  get("resource-title").textContent = "Compare pathways";
+  root.replaceChildren();
+  openDialog(resource);
+
+  function navigation(page: number, focus: boolean) {
+    if (pages.length < 2) return;
+    const nav = el("nav", undefined, "comparison-pages");
+    nav.setAttribute("aria-label", "Comparison pages");
+    const first = selected.indexOf(pages[page][0]) + 1;
+    const last = first + pages[page].length - 1;
+    const range = el(
+      "span",
+      `Pathways ${first}–${last} of ${selected.length} · Page ${page + 1} of ${pages.length}`,
+    );
+    range.tabIndex = -1;
+    const previous = button("Previous", () => void send(page - 1, true));
+    const next = button("Next", () => void send(page + 1, true));
+    previous.disabled = page === 0;
+    next.disabled = page === pages.length - 1;
+    nav.append(previous, range, next);
+    root.prepend(nav);
+    if (focus) range.focus();
+  }
+
+  async function send(page: number, focus: boolean) {
     const epoch = ++state.detailEpoch;
-    const root = get("resource-body");
-    get("resource-title").textContent = "Compare pathways";
-    root.replaceChildren(el("p", "Comparing pathways…", "empty"));
-    openDialog(resource);
+    const active = () =>
+      epoch === state.detailEpoch && resource.open && !signal.aborted;
+    const loading = el("p", "Comparing pathways…", "empty");
+    loading.setAttribute("role", "status");
+    root.replaceChildren(loading);
+    const pathwayIds = pages[page];
     try {
-      const request = body("POST", input, session, true);
-      const accepted = await fetchApi<Comparison>(path() + "/comparisons", {
-        ...request,
-        headers: { ...request.headers, "Idempotency-Key": key },
+      let runId = runIds.get(page);
+      if (!runId) {
+        const input = {
+          pathway_ids: pathwayIds,
+          profile_revision_id: session.profile_revision_id,
+          source_turn_ids: [turn.turn_id],
+        };
+        const request = body("POST", input, session, true);
+        const accepted = await fetchApi<Comparison>(
+          `/sessions/${session.session_id}/comparisons`,
+          {
+            ...request,
+            signal,
+            headers: { ...request.headers, "Idempotency-Key": keys[page] },
+          },
+        );
+        if (!active()) return;
+        if (!opaqueId(accepted?.run_id))
+          throw new RequestError(
+            "UNEXPECTED_RESPONSE",
+            "No comparison was returned.",
+            0,
+            true,
+          );
+        runId = accepted.run_id;
+        runIds.set(page, runId);
+      }
+      const comparison = await fetchApi<Comparison>("/comparisons/" + runId, {
+        signal,
       });
-      if (!opaqueId(accepted.run_id))
+      if (!active()) return;
+      const expected = turn.result?.provenance;
+      const received = comparison?.provenance;
+      if (
+        state.result?.turn_id !== turn.turn_id ||
+        state.result.stale ||
+        state.session?.profile_revision_id !== session.profile_revision_id ||
+        received?.profile_revision_id !== session.profile_revision_id
+      )
+        throw new RequestError("STALE_PROFILE", "The plan changed.", 409);
+      if (
+        expected &&
+        (expected.release_id !== received.release_id ||
+          expected.release_hash !== received.release_hash ||
+          expected.baseline_manifest_sha256 !==
+            received.baseline_manifest_sha256 ||
+          expected.recommendation_policy?.sha256 !==
+            received.recommendation_policy?.sha256)
+      )
+        throw new RequestError(
+          "VERSION_CONFLICT",
+          "The rule version changed.",
+          409,
+        );
+      if (
+        comparison.run_id !== runId ||
+        comparison.columns?.length !== pathwayIds.length ||
+        comparison.columns.some(
+          ({ pathway_id }, i) => pathway_id !== pathwayIds[i],
+        )
+      )
         throw new RequestError(
           "UNEXPECTED_RESPONSE",
-          "No comparison was returned.",
+          "The comparison did not match the selection.",
           0,
           true,
         );
-      const comparison = await fetchApi<Comparison>(
-        "/comparisons/" + accepted.run_id,
-      );
-      if (epoch === state.detailEpoch) renderComparison(comparison);
+      renderComparison(comparison);
+      navigation(page, focus);
     } catch (error) {
-      if (epoch !== state.detailEpoch) return;
-      root.replaceChildren(el("p", messageFor(error), "form-error"));
+      if (!active()) return;
+      const message = el("p", messageFor(error), "form-error");
+      message.setAttribute("role", "alert");
+      root.replaceChildren(message);
       if (
-        error instanceof RequestError &&
-        (error.uncertain || error.status >= 500)
-      )
-        root.append(button("Retry comparison", () => void send()));
+        !(error instanceof RequestError) ||
+        error.uncertain ||
+        error.status === 429 ||
+        error.status >= 500
+      ) {
+        navigation(page, false);
+        const retry = button("Retry comparison", () => void send(page, true));
+        root.append(retry);
+        if (focus) retry.focus();
+      }
     }
-  };
-  await send();
+  }
+  await send(0, false);
 }
 
 function option(value: string, label: string) {
@@ -2612,11 +2734,34 @@ function openCatalogue() {
   root.replaceChildren(form, display);
   openDialog(resource);
   let generation = 0;
+  let preview: { size: number; cursor: string | null } = {
+    size: 0,
+    cursor: null,
+  };
+  const controls = el("div", undefined, "actions");
+  function pagination(next: string | null, expanded: boolean) {
+    controls.replaceChildren();
+    if (next)
+      controls.append(
+        button("Load more catalogue entries", () => void load(next)),
+      );
+    if (expanded) {
+      controls.append(
+        button("Show less", () => {
+          const cards = [...display.querySelectorAll(".catalogue-card")];
+          cards.slice(preview.size).forEach((card) => card.remove());
+          pagination(preview.cursor, false);
+          controls.querySelector("button")?.focus();
+        }),
+      );
+    }
+    if (controls.childElementCount) display.append(controls);
+  }
   async function load(cursor?: string) {
     const index = ++generation;
+    controls.remove();
     if (!cursor)
       display.replaceChildren(el("p", "Loading catalogue…", "empty"));
-    else display.querySelector("[data-catalogue-more]")?.remove();
     const params = new URLSearchParams({ limit: "12" });
     if (moduleField.value) params.set("module", moduleField.value);
     if (destination.value) params.set("destination", destination.value);
@@ -2638,7 +2783,15 @@ function openCatalogue() {
           el("h3", item.title),
           el(
             "p",
-            `${item.destination_label} · ${titleFor(item.opportunity_kind)} · ${sourceState(item.source_review_state)}`,
+            [
+              item.destination_label,
+              titleFor(item.opportunity_kind),
+              item.source_review_state?.startsWith("unreviewed")
+                ? ""
+                : sourceState(item.source_review_state),
+            ]
+              .filter(Boolean)
+              .join(" · "),
             "muted",
           ),
           button(
@@ -2649,14 +2802,9 @@ function openCatalogue() {
         addPrimarySource(card, item);
         display.append(card);
       }
-      if (data.next_cursor) {
-        const more = button(
-          "Load more catalogue entries",
-          () => void load(data.next_cursor!),
-        );
-        more.dataset.catalogueMore = "";
-        display.append(more);
-      }
+      if (!cursor)
+        preview = { size: data.items.length, cursor: data.next_cursor ?? null };
+      pagination(data.next_cursor ?? null, Boolean(cursor));
     } catch (error) {
       if (epoch !== state.detailEpoch || index !== generation) return;
       display.replaceChildren(

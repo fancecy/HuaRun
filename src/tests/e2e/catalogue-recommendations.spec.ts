@@ -256,7 +256,7 @@ test("an English visitor compares New Zealand pathways and sees closure scope an
   await page
     .getByRole("button", { name: "Compare selected pathways (2)" })
     .click();
-  await expect(dialog.getByRole("table")).toContainText(baseline);
+  await expect(dialog.getByRole("table")).not.toContainText("· Unreviewed");
   await expect(dialog.getByRole("table")).toContainText("Preparation needed");
   await expect(dialog.getByRole("table")).toContainText(/closed when checked/i);
   await expect(dialog.locator(".primary-source")).toHaveCount(2);
@@ -289,15 +289,19 @@ test("Chinese planning on mobile keeps a paginated, unverified public catalogue"
   );
   const cards = page.locator(".result-card");
   await expandSelection(page, 18);
-  await expect(page.locator(".triage-layout")).toContainText(baseline);
+  await expect(page.locator(".triage-layout")).not.toContainText(
+    "· Unreviewed",
+  );
   await expect(page.locator(".triage-layout")).toContainText("Japan");
   await expect(page.locator(".triage-layout")).toContainText("Germany");
   await expect(page.locator("#results")).not.toContainText(
     "Meets modeled conditions",
   );
-  const candidate = cards.filter({ hasText: baseline }).first();
+  const candidate = cards.first();
   await candidate.getByRole("button", { name: /Pathway details/ }).click();
-  await expect(page.locator("#resource-dialog")).toContainText(baseline);
+  await expect(page.locator("#resource-dialog")).not.toContainText(
+    "· Unreviewed",
+  );
   await expect(page.locator("#resource-dialog .triage-reason")).toContainText(
     "Next step",
   );
@@ -346,7 +350,7 @@ test("Chinese planning on mobile keeps a paginated, unverified public catalogue"
   ).toBe(true);
 });
 
-test("preparation tiers select candidates across pages independently of comparison", async ({
+test("preparation tiers select Compare across pages and retain checks after collapse", async ({
   page,
   publicUrl,
 }) => {
@@ -360,20 +364,29 @@ test("preparation tiers select candidates across pages independently of comparis
   );
   const prep = page.locator('[data-group="preparation_needed"]');
   const toolbar = prep.getByRole("group", {
-    name: "Select candidates by difficulty",
+    name: "Select pathways for comparison by difficulty",
   });
   const control = (name: string) =>
     toolbar.getByRole("button", { name, exact: true });
-  const count = prep.locator(".candidate-count");
-  const selected = prep.locator("input[data-candidate-pathway]:checked");
+  const selected = prep.locator("input[data-compare-pathway]:checked");
   const inputs = (tier: string) =>
     prep
       .locator(".result-card")
       .filter({
         has: page.locator(`.preparation-difficulty[data-level="${tier}"]`),
       })
-      .getByRole("checkbox", { name: /^Candidate/ });
-  const compare = prep.getByRole("checkbox", { name: /for comparison$/ });
+      .getByRole("checkbox");
+  const ids = (nodes: Element[]) =>
+    nodes.map((n) => n.getAttribute("data-compare-pathway"));
+  const selectedIds = () => selected.evaluateAll(ids);
+  const compare = page.getByRole("button", {
+    name: /Compare selected pathways/,
+  });
+  const count = (n: number) =>
+    expect(compare).toHaveText(`Compare selected pathways (${n})`);
+  const cards = prep.locator(".result-card");
+  const more = prep.getByRole("button", { name: /Load more/ });
+  const less = prep.getByRole("button", { name: "Show less" });
   await expect(toolbar.getByRole("button")).toHaveText([
     "Easy",
     "Moderate",
@@ -381,11 +394,10 @@ test("preparation tiers select candidates across pages independently of comparis
     "Select all",
   ]);
   await expect(
-    page.locator(
-      '[data-group="ready_now"] [data-candidate-pathway], [data-group="not_feasible"] [data-candidate-pathway]',
-    ),
+    page.locator("#results").getByRole("checkbox", { name: /Candidate/ }),
   ).toHaveCount(0);
-  await expect(count).toContainText("0 candidates");
+  await count(0);
+  await expect(compare).toBeDisabled();
   let newTurns = 0;
   page.on("request", (req) => {
     if (req.method() === "POST" && req.url().endsWith("/turns")) newTurns++;
@@ -395,29 +407,20 @@ test("preparation tiers select candidates across pages independently of comparis
   await page.keyboard.press("Enter");
   await expect(control("Hard")).toBeFocused();
   await expect(control("Hard")).toHaveAttribute("aria-pressed", "true");
-  await expect(count).toContainText(/\b[1-9]\d* candidates? selected/);
-  await expect(prep.locator(".result-card")).toHaveCount(2);
+  await expect(compare).toBeEnabled();
+  await expect(cards).toHaveCount(2);
   await expandSelection(page, 190);
-  const hardCount = await inputs("hard").count();
-  expect(hardCount).toBeGreaterThan(6);
-  const selectedIds = () =>
-    selected.evaluateAll((nodes) =>
-      nodes.map((n) => n.getAttribute("data-candidate-pathway")),
-    );
-  const hardIds = await inputs("hard").evaluateAll((nodes) =>
-    nodes.map((n) => n.getAttribute("data-candidate-pathway")),
-  );
+  const hardIds = await inputs("hard").evaluateAll(ids);
+  expect(hardIds.length).toBeGreaterThan(6);
   expect(await selectedIds()).toEqual(hardIds);
-  await expect(count).toContainText(hardCount + " candidates selected");
-  await compare.nth(0).check();
-  await compare.nth(1).check();
+  await count(hardIds.length);
   const totalRated =
     (await inputs("easy").count()) +
     (await inputs("moderate").count()) +
-    hardCount;
+    hardIds.length;
   await control("Moderate").click();
   await expect(selected).toHaveCount(
-    hardCount + (await inputs("moderate").count()),
+    hardIds.length + (await inputs("moderate").count()),
   );
   await control("Easy").click();
   await expect(control("Select all")).toHaveAttribute("aria-pressed", "true");
@@ -425,19 +428,39 @@ test("preparation tiers select candidates across pages independently of comparis
   await expect(control("Easy")).toHaveAttribute("aria-pressed", "mixed");
   await expect(control("Select all")).toHaveAttribute("aria-pressed", "mixed");
   await control("Select all").click();
-  await expect(selected).toHaveCount(totalRated);
+  await count(totalRated);
   const manual = inputs("not_rated").first();
+  const other = page
+    .locator('[data-group="not_feasible"]')
+    .getByRole("checkbox")
+    .first();
   await manual.check();
+  await other.check();
   await control("Select all").click();
   await expect(selected).toHaveCount(1);
   await expect(manual).toBeChecked();
-  await expect(compare.nth(0)).toBeChecked();
-  await expect(compare.nth(1)).toBeChecked();
+  await expect(other).toBeChecked();
+  await count(2);
   await control("Hard").click();
   const pinned = await selectedIds();
+  await expect(more).toHaveCount(0);
+  await less.click();
+  await expect(cards).toHaveCount(2);
+  await expect(more).toBeFocused();
+  await expect(other).toBeChecked();
+  await count(pinned.length + 1);
+  await more.click();
+  await expect(cards).toHaveCount(10);
+  const added = cards.nth(3).getByRole("checkbox");
+  await added.check();
+  await less.click();
+  await count(pinned.length + 2);
+  await more.click();
+  await expect(added).toBeChecked();
+  await added.uncheck();
   await page.reload();
   await expect(control("Hard")).toHaveAttribute("aria-pressed", "true");
-  await expect(count).toContainText(pinned.length + " candidates selected");
+  await count(pinned.length + 1);
   await expandSelection(page, 190);
   expect(await selectedIds()).toEqual(pinned);
   expect(newTurns).toBe(0);
@@ -450,8 +473,78 @@ test("preparation tiers select candidates across pages independently of comparis
     .getByRole("textbox", { name: "Message", exact: true })
     .fill("What next?");
   await page.getByRole("button", { name: "Send message" }).click();
-  await expect(count).toContainText("0 candidates");
+  await count(0);
   await expect(control("Hard")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("seven checked paths compare in pages of five and two even after their group collapses", async ({
+  page,
+  publicUrl,
+}) => {
+  await plan(
+    page,
+    publicUrl,
+    "I am 28 years old. I have a bachelor's degree.",
+    ["Age"],
+    "en",
+  );
+  const prep = page.locator('[data-group="preparation_needed"]');
+  await prep.getByRole("button", { name: /Load more/ }).click();
+  const check = prep.getByRole("checkbox");
+  await expect(check).toHaveCount(10);
+  const expected = await check.evaluateAll((nodes) =>
+    nodes.slice(0, 7).map((el) => el.getAttribute("data-compare-pathway")),
+  );
+  for (let i = 0; i < 7; i++) await check.nth(i).check();
+  await prep.getByRole("button", { name: "Show less" }).click();
+  const open = page.getByRole("button", {
+    name: "Compare selected pathways (7)",
+  });
+  await open.click();
+  const dialog = page.getByRole("dialog", { name: "Compare pathways" });
+  const columns = dialog.locator("thead [data-pathway-id]");
+  const previous = dialog.getByRole("button", { name: "Previous" });
+  const next = dialog.getByRole("button", { name: "Next" });
+  const actual = () =>
+    columns.evaluateAll((nodes) =>
+      nodes.map((n) => n.getAttribute("data-pathway-id")),
+    );
+  await expect(columns).toHaveCount(5);
+  expect(await actual()).toEqual(expected.slice(0, 5));
+  await expect(previous).toBeDisabled();
+  await next.click();
+  await expect(columns).toHaveCount(2);
+  expect(await actual()).toEqual(expected.slice(5));
+  await expect(next).toBeDisabled();
+  await previous.click();
+  await expect(columns).toHaveCount(5);
+  expect(await actual()).toEqual(expected.slice(0, 5));
+  await expect(dialog).not.toContainText("· Unreviewed");
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+});
+
+test("catalogue expansion can be collapsed and resumed within the active filter", async ({
+  page,
+  publicUrl,
+}) => {
+  await page.goto(publicUrl + "/assistant");
+  await page.getByRole("button", { name: "Browse pathways" }).click();
+  const modal = page.getByRole("dialog", { name: "Browse pathways" });
+  const module = modal.getByRole("combobox", { name: "Catalogue module" });
+  await module.selectOption("main");
+  const cards = modal.locator(".catalogue-card");
+  const more = modal.getByRole("button", { name: /Load more/ });
+  await more.click();
+  await expect(cards).toHaveCount(24);
+  const titles = await cards.locator("h3").allTextContents();
+  await modal.getByRole("button", { name: "Show less" }).click();
+  await expect(cards).toHaveCount(12);
+  await expect(module).toHaveValue("main");
+  await expect(more).toBeFocused();
+  await more.click();
+  await expect(cards.locator("h3")).toHaveText(titles);
+  await expect(modal).not.toContainText("· Unreviewed");
 });
 
 test("preparation effort stays ordered across pages and pathways exclude broken links", async ({

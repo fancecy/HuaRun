@@ -188,7 +188,7 @@ test("Safari assistant restores a confirmed profile and compares two actual reco
   await expect(
     evidence
       .locator(".source-row")
-      .getByText(/· Unreviewed baseline$/)
+      .getByText(/^Unreviewed baseline/)
       .first(),
   ).toBeVisible();
   await expect(

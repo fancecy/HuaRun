@@ -1,10 +1,22 @@
-import type { CandidateMembers } from "./assistant-api.js";
+import type { CompareMembers } from "./assistant-api.js";
 
-export type { CandidateMembers };
-export type CandidateTarget =
-  Exclude<keyof CandidateMembers, "not_rated"> | "all";
+export type { CompareMembers };
+export type CompareTarget =
+  Exclude<keyof CompareMembers, "not_rated" | "other"> | "all";
 type SelectionStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+// Reuse same-plan checks from tabs opened before Compare became the sole selection.
 const storageKey = "huarun.assistant.pathwayCandidates";
+
+export function comparisonPages(ids: readonly string[]) {
+  const pages: string[][] = [];
+  if (ids.length < 2) return pages;
+  for (let offset = 0; offset < ids.length;) {
+    const size = ids.length - offset === 7 ? 5 : 6;
+    pages.push(ids.slice(offset, offset + size));
+    offset += size;
+  }
+  return pages;
+}
 
 function tabStorage() {
   try {
@@ -14,9 +26,9 @@ function tabStorage() {
   }
 }
 
-export class CandidateSelection {
+export class CompareSelection {
   private identity: string | null = null;
-  private groups: Record<CandidateTarget, string[]> = {
+  private groups: Record<CompareTarget, string[]> = {
     easy: [],
     moderate: [],
     hard: [],
@@ -27,13 +39,13 @@ export class CandidateSelection {
 
   constructor(private storage: SelectionStorage | undefined = tabStorage()) {}
 
-  bind(identity: string, members: CandidateMembers) {
+  bind(identity: string, members: CompareMembers) {
     if (this.identity === identity) return;
-    const { easy, moderate, hard, not_rated } = members;
+    const { easy, moderate, hard, not_rated, other } = members;
     const all = [...easy, ...moderate, ...hard];
     this.identity = identity;
     this.groups = { easy, moderate, hard, all };
-    this.members = new Set([...all, ...not_rated]);
+    this.members = new Set([...all, ...not_rated, ...other]);
     this.selected.clear();
     try {
       const value = this.storage?.getItem(storageKey);
@@ -66,17 +78,21 @@ export class CandidateSelection {
     return this.selected.size;
   }
 
-  count(target: CandidateTarget) {
+  [Symbol.iterator]() {
+    return this.selected.values();
+  }
+
+  count(target: CompareTarget) {
     return this.groups[target].length;
   }
 
-  pressed(target: CandidateTarget): "false" | "true" | "mixed" {
+  pressed(target: CompareTarget): "false" | "true" | "mixed" {
     const ids = this.groups[target];
     if (!ids.some((id) => this.has(id))) return "false";
     return ids.every((id) => this.has(id)) ? "true" : "mixed";
   }
 
-  toggle(target: CandidateTarget) {
+  toggle(target: CompareTarget) {
     const checked = this.pressed(target) !== "true";
     for (const id of this.groups[target]) {
       if (checked) this.selected.add(id);

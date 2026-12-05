@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
+import { comparisonPages } from "../../client/assistant-compare.js";
 import type { UserAgentProfile } from "../../shared/user-agent-profile.js";
 import {
   evaluateBaselinePathways,
@@ -413,10 +414,11 @@ test("normal owned status pages preserve all group memberships and maintain one 
       ({ field }: any) => field !== "english" && field !== "studentEnglish",
     ),
   );
-  const ids = new Set<string>();
+  const triageById = new Map<string, unknown>();
   const firstByGroup = [];
   const levels: number[] = [];
   const expectedMembers: Record<string, string[]> = {
+    other: [],
     easy: [], moderate: [], hard: [], not_rated: [],
   };
   for (const group of triageCategories) {
@@ -430,6 +432,10 @@ test("normal owned status pages preserve all group memberships and maintain one 
       assert.equal(page.statusCode, 200, page.body);
       const result = page.json().data.result;
       assert.deepEqual(result.triage, triage);
+      assert.deepEqual(
+        result.comparison_members,
+        completed.result.comparison_members,
+      );
       assert.equal(result.pagination.total, triage.totals[group]);
       for (const pathway of result.results) {
         assert.equal(pathway.triage.category, group);
@@ -442,17 +448,20 @@ test("normal owned status pages preserve all group memberships and maintain one 
           const level = preparationLevels.indexOf(difficulty.level);
           assert.ok(level >= 0);
           levels.push(level);
-        } else assert.equal(pathway.triage.preparation_difficulty, undefined);
+        } else {
+          expectedMembers.other.push(pathway.pathway_id);
+          assert.equal(pathway.triage.preparation_difficulty, undefined);
+        }
         if (total++ === 0) firstByGroup.push(pathway);
-        assert.equal(ids.has(pathway.pathway_id), false);
-        ids.add(pathway.pathway_id);
+        assert.equal(triageById.has(pathway.pathway_id), false);
+        triageById.set(pathway.pathway_id, pathway.triage);
       }
       cursor = result.pagination.next_cursor;
     } while (cursor !== null);
     assert.equal(total, triage.totals[group]);
   }
   assert.deepEqual(
-    ids,
+    new Set(triageById.keys()),
     new Set(
       listBaselinePathways(wholeCatalogue).map(({ pathway_id }) => pathway_id),
     ),
@@ -463,7 +472,7 @@ test("normal owned status pages preserve all group memberships and maintain one 
     "Pagination keeps global difficulty order",
   );
   assert.equal(new Set(levels).size, 4);
-  assert.deepEqual(triage.candidate_members, expectedMembers);
+  assert.deepEqual(completed.result.comparison_members, expectedMembers);
   const pair = firstByGroup.slice(0, 2);
   assert.equal(pair.length, 2);
   for (const row of pair) {
@@ -474,25 +483,38 @@ test("normal owned status pages preserve all group memberships and maintain one 
     const evidence = await app.inject({ url: url + "/evidence", headers });
     assert.deepEqual(evidence.json().data.triage, row.triage);
   }
-  const compared = await app.inject({
-    method: "POST",
-    url: base + "/comparisons",
-    headers: {
-      ...headers,
-      "if-match": String(revision.revision),
-      "idempotency-key": crypto.randomUUID(),
-    },
-    payload: {
-      profile_revision_id: revision.profile_revision_id,
-      pathway_ids: pair.map(({ pathway_id }) => pathway_id),
-      source_turn_ids: [turn.turn_id],
-    },
-  });
-  assert.equal(compared.statusCode, 201, compared.body);
-  assert.deepEqual(
-    compared.json().data.columns.map(({ triage }: any) => triage),
-    pair.map(({ triage }) => triage),
-  );
+  for (const page of comparisonPages([...triageById.keys()])) {
+    const compared = await app.inject({
+      method: "POST",
+      url: base + "/comparisons",
+      headers: {
+        ...headers,
+        "if-match": String(revision.revision),
+        "idempotency-key": crypto.randomUUID(),
+      },
+      payload: {
+        profile_revision_id: revision.profile_revision_id,
+        pathway_ids: page,
+        source_turn_ids: [turn.turn_id],
+      },
+    });
+    assert.equal(compared.statusCode, 201, compared.body);
+    const response = await app.inject({
+      url: "/api/v1/comparisons/" + compared.json().data.run_id,
+      headers,
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    const result = response.json().data;
+    assert.deepEqual(result.provenance, completed.result.provenance);
+    assert.deepEqual(
+      result.columns.map(({ pathway_id }: any) => pathway_id),
+      page,
+    );
+    assert.deepEqual(
+      result.columns.map(({ triage }: any) => triage),
+      page.map((id) => triageById.get(id)),
+    );
+  }
   const stale = await app.inject({
     url: `${turn.status_url}?group=ready_now&pagination_identity=${"a".repeat(64)}`,
     headers,
@@ -512,7 +534,7 @@ test("normal owned status pages preserve all group memberships and maintain one 
   // Replay an authentic v1 envelope shape in this isolated store. Projecting
   // it should neither trigger another plan nor rewrite the stored evidence.
   const original = (await store.turn(turn.turn_id))!.result;
-  assert.equal(original.triage.candidate_members, undefined);
+  assert.equal(original.comparison_members, undefined);
   const legacy = structuredClone(original);
   legacy.triage.schema_version = legacyTriageVersion;
   legacy.triage.pagination_identity = "b".repeat(64);
@@ -535,10 +557,8 @@ test("normal owned status pages preserve all group memberships and maintain one 
     const data = page.json().data;
     assert.equal(data.stale, isStale);
     assert.equal(data.result.triage.schema_version, triageVersion);
-    assert.deepEqual(data.result.triage, {
-      ...original.triage,
-      candidate_members: expectedMembers,
-    });
+    assert.deepEqual(data.result.triage, original.triage);
+    assert.deepEqual(data.result.comparison_members, expectedMembers);
     assert.deepEqual(data.result.results, original.results.slice(0, 100));
     assert.deepEqual(data.trace, completed.trace);
     assert.deepEqual((await store.turn(turn.turn_id))!.result, legacy);

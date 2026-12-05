@@ -34,8 +34,8 @@ export type Triage = {
   }[];
   branch_id: string | null;
 };
-export type CandidateMembers = Record<
-  NonNullable<Triage["preparation_difficulty"]>["level"],
+export type CompareMembers = Record<
+  NonNullable<Triage["preparation_difficulty"]>["level"] | "other",
   string[]
 >;
 export type TriageSummary = {
@@ -44,7 +44,6 @@ export type TriageSummary = {
   totals: Record<TriageCategory, number>;
   total: number;
   pagination_identity: string;
-  candidate_members: CandidateMembers;
 };
 export type Recommendation = {
   primary_source?: {
@@ -189,6 +188,7 @@ export type Pathway = Recommendation & {
   source_references?: Source[];
 };
 export type Result = {
+  comparison_members?: CompareMembers;
   display_message?: string;
   follow_up_policy_version?: string;
   conversation_language?: ConversationLanguage;
