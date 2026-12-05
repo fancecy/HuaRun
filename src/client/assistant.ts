@@ -5,6 +5,7 @@ import {
   type ExperimentTarget,
 } from "../shared/experiment-events.js";
 import "./assistant.css";
+import { followUpFieldAllowed } from "../shared/user-agent-follow-up-scope.js";
 import {
   groups,
   headings,
@@ -251,6 +252,44 @@ function updateMode(provenance?: Provenance) {
       ? `${label} · ${provenance.release_id ?? "Baseline " + provenance.baseline_commit.slice(0, 7)} · As of ${provenance.as_of}`
       : label;
 }
+function currentQuestions(turn?: Turn) {
+  const result = turn?.result;
+  const questions = result?.questions ?? [];
+  if (!result?.triage) return questions;
+  const session = state.session;
+  if (
+    !session ||
+    turn?.stale ||
+    turn?.profile_revision_id !== session.profile_revision_id
+  )
+    return [];
+  const scope = result.triage.scope ?? result.selection_scope;
+  return questions.filter(
+    ({ field }) =>
+      (session.profile[field]?.state ?? "unknown") === "unknown" &&
+      followUpFieldAllowed(field, session.profile, scope),
+  );
+}
+
+function latestReply(entry: Session["conversation"]["messages"][number]) {
+  const turn = state.latest;
+  const result = turn?.result;
+  const prefix = result?.display_message;
+  if (
+    !result?.triage ||
+    entry.role !== "assistant" ||
+    entry.profile_revision_id !== turn?.profile_revision_id ||
+    !prefix ||
+    !entry.text.startsWith(prefix)
+  )
+    return entry.text;
+  // A repeated continue on the same profile can return new questions without
+  // appending a second persisted message. Project only the current reply.
+  return [prefix, ...currentQuestions(turn).map((q) => q.question)].join(
+    result.conversation_language === "zh" ? "" : " ",
+  );
+}
+
 function renderConversation() {
   const list = get("messages");
   const messages = state.session?.conversation.messages ?? [];
@@ -274,7 +313,7 @@ function renderConversation() {
             entry.role === "user" ? "You" : "HuaRun",
             "message-name",
           ),
-          el("p", entry.text),
+          el("p", entry === messages.at(-1) ? latestReply(entry) : entry.text),
         );
         return row;
       }),
@@ -290,15 +329,26 @@ function renderConversation() {
   )
     return;
   const last = state.latest?.result;
+  const questions = currentQuestions(state.latest);
+  const updateQuestions = Boolean(
+    last?.triage &&
+    last.questions?.length &&
+    !questions.length &&
+    !state.latest?.stale &&
+    state.latest?.profile_revision_id === state.session.profile_revision_id,
+  );
   if (
     !state.session.pending_patch &&
-    (state.session.recalculation_required ||
+    (updateQuestions ||
+      state.session.recalculation_required ||
       last?.kind === "needs_confirmation" ||
       (!last && !state.failed))
   ) {
     actions.append(
       button(
-        say("Continue planning", "继续规划"),
+        updateQuestions
+          ? say("Update follow-up questions", "更新追问")
+          : say("Continue planning", "继续规划"),
         () => void submit("continue"),
       ),
     );
@@ -333,7 +383,7 @@ function renderConversation() {
     );
   const question =
     last?.kind === "follow_up" && !state.latest?.stale
-      ? last.questions?.find(
+      ? questions.find(
           ({ field }) =>
             !["known", "declined"].includes(
               state.session!.profile[field]?.state ?? "unknown",
@@ -1106,9 +1156,7 @@ function addTriageScope(
   );
 }
 function addQuestions(root: HTMLElement, turn: Turn) {
-  const questions = turn.result?.questions
-    ?.filter(({ field }) => state.session?.profile[field]?.state !== "declined")
-    .slice(0, 2);
+  const questions = currentQuestions(turn).slice(0, 2);
   if (
     !questions?.length ||
     state.session?.pending_patch ||
@@ -1910,7 +1958,7 @@ function openProfile(candidate?: Candidate, field?: UserAgentFieldId) {
     : candidate
       ? say("Save edited suggestion", "确认修改")
       : say("Save profile", "保存背景");
-  const applicable = state.latest?.result?.questions?.[0]?.field;
+  const applicable = currentQuestions(state.latest)[0]?.field;
   const initial =
     candidate?.field ?? field ?? applicable ?? sortedProfileFields[0];
   choice.value = initial;

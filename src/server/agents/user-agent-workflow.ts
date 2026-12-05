@@ -1,5 +1,9 @@
 import { AppError } from "../../shared/types.js";
 import {
+  followUpFieldAllowed,
+  followUpPolicyVersion,
+} from "../../shared/user-agent-follow-up-scope.js";
+import {
   currentOfferFields,
   maltaPathwayId,
 } from "../../shared/malta-offer.js";
@@ -61,6 +65,7 @@ type Action = "message" | "continue" | "show_conditional_results";
 type CandidateQuestion = {
   field: UserAgentFieldId;
   priority: number;
+  impact: number;
   rule_ids: string[];
   options: [string, string];
 };
@@ -175,6 +180,7 @@ function candidatesFor(
   screening: Requirements,
   snapshot: Snapshot,
   language: ConversationLanguage,
+  scope: PathwayScope,
 ): CandidateQuestion[] {
   const best = new Map<
     UserAgentFieldId,
@@ -186,7 +192,11 @@ function candidatesFor(
       .map((q) => q.field),
   );
   for (const field of screening.planning_fields ?? []) {
-    if (!asked.has(field))
+    if (
+      !asked.has(field) &&
+      (!screening.provenance.recommendation_policy ||
+        followUpFieldAllowed(field, snapshot.profile, scope))
+    )
       best.set(field, { priority: -1, ruleIds: new Set() });
   }
   for (const result of screening.candidates) {
@@ -196,7 +206,9 @@ function candidatesFor(
         if (
           asked.has(field) ||
           (profileField && profileField.state !== "unknown") ||
-          !questionLabels[field]
+          !questionLabels[field] ||
+          (screening.provenance.recommendation_policy &&
+            !followUpFieldAllowed(field, snapshot.profile, scope, result))
         )
           continue;
         const priority =
@@ -233,6 +245,7 @@ function candidatesFor(
       return {
         field,
         priority: priority === 2 && ruleIds.size === 1 ? 3 : priority,
+        impact: ruleIds.size,
         rule_ids: [...ruleIds].sort().slice(0, 5),
         options:
           field === "destinationPreferences" && priority < 0
@@ -264,7 +277,10 @@ function candidatesFor(
       };
     })
     .sort(
-      (a, b) => a.priority - b.priority || a.field.localeCompare(b.field, "en"),
+      (a, b) =>
+        a.priority - b.priority ||
+        b.impact - a.impact ||
+        a.field.localeCompare(b.field, "en"),
     );
 }
 
@@ -377,6 +393,7 @@ export class UserAgentWorkflow {
       run_id: turn.id,
       profile_revision_id: turn.profileId,
       conversation_language: language,
+      follow_up_policy_version: followUpPolicyVersion,
       destination_preferences_key: preferenceKey,
       triage_scope_policy: Boolean(
         previous?.triage || previous?.triage_scope_policy,
@@ -615,7 +632,7 @@ export class UserAgentWorkflow {
         results: [],
       };
     }
-    const candidates = candidatesFor(preflight, snapshot, language);
+    const candidates = candidatesFor(preflight, snapshot, language, scope);
     if (
       !triageEnabled &&
       input.action !== "show_conditional_results" &&
@@ -640,6 +657,7 @@ export class UserAgentWorkflow {
             requirements,
             snapshot,
             language,
+            scope,
           ).slice(0, 2);
           return {
             field_ids: selected.map((q) => q.field),

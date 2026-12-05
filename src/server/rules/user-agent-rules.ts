@@ -1,4 +1,5 @@
 import { modeledNote } from "../policy/packages.js";
+import { followUpFieldAllowed } from "../../shared/user-agent-follow-up-scope.js";
 import {
   classifyPathway,
   orderTriage,
@@ -666,6 +667,11 @@ export class UserAgentRules {
       const resolved = await this.resolve(context);
       const references = Boolean(resolved.provenance.recommendation_policy);
       const current = this.evaluate(resolved, scope);
+      const profile = resolved.offerReplacementPending
+        ? { ...resolved.session.profile }
+        : resolved.session.profile;
+      if (resolved.offerReplacementPending)
+        for (const field of currentOfferFields) delete profile[field];
       const { employmentGoal, languageQualifications: qualifications } =
         resolved.session.profile as UserAgentProfile;
       const recordedLanguages = new Set(
@@ -689,22 +695,27 @@ export class UserAgentRules {
         /\b(?:work|employment|job)\b|工作|就[业業]/iu.test(
           employmentGoal.value,
         );
-      const plausible = current.results.filter(
-        ({ triage, reference }) =>
+      const askable = (field: UserAgentFieldId, row: BoundPathway) =>
+        !alreadyReportedLanguage(field) &&
+        (!profile[field] || profile[field]?.state === "unknown") &&
+        followUpFieldAllowed(field, profile, scope as PathwayScope, row);
+      const plausible = current.results.filter((row) => {
+        const { triage, reference } = row;
+        return (
           triage?.category === "preparation_needed" &&
-          triage.unresolved_fields.some(
-            (field) => !alreadyReportedLanguage(field),
-          ) &&
-          reference?.baseline_alignment !== "baseline_conflict",
-      );
+          triage.unresolved_fields.some((field) => askable(field, row)) &&
+          reference?.baseline_alignment !== "baseline_conflict"
+        );
+      });
       const offer = asksForWork
-        ? plausible.find(({ triage }) =>
-            triage?.unresolved_fields.some(
+        ? plausible.find((row) =>
+            row.triage?.unresolved_fields.some(
               (field) =>
-                field === "hasOffer" ||
-                field === "hkHasOffer" ||
-                field === "swedenSignedEmploymentAgreement" ||
-                field === "employmentOfferJurisdiction",
+                askable(field, row) &&
+                (field === "hasOffer" ||
+                  field === "hkHasOffer" ||
+                  field === "swedenSignedEmploymentAgreement" ||
+                  field === "employmentOfferJurisdiction"),
             ),
           )
         : undefined;
@@ -724,55 +735,60 @@ export class UserAgentRules {
                 row.match_status !== "unmet" &&
                 row.match_status !== "not_applicable",
             )
-        ).map(({ condition_states, triage }) => ({
-          conditions: (triage?.branch_id
-            ? condition_states.filter(
-                (condition) =>
-                  !condition.branch_id ||
-                  triage.branch_id === condition.branch_id,
+        ).map((row) => {
+          const { condition_states, triage, pathway_id, module, destination } =
+            row;
+          return {
+            pathway_id,
+            module,
+            destination,
+            conditions: (triage?.branch_id
+              ? condition_states.filter(
+                  (condition) =>
+                    !condition.branch_id ||
+                    triage.branch_id === condition.branch_id,
+                )
+              : condition_states
+            )
+              .map((condition) =>
+                triage?.unresolved_fields.includes("hkHadTtps") &&
+                condition.fields.includes("hkHadTtps")
+                  ? {
+                      ...condition,
+                      status: "unknown" as const,
+                      kind: "hard" as const,
+                      missing_fields: ["hkHadTtps" as const],
+                    }
+                  : condition,
               )
-            : condition_states
-          )
-            .map((condition) =>
-              triage?.unresolved_fields.includes("hkHadTtps") &&
-              condition.fields.includes("hkHadTtps")
-                ? {
-                    ...condition,
-                    status: "unknown" as const,
-                    kind: "hard" as const,
-                    missing_fields: ["hkHadTtps" as const],
-                  }
-                : condition,
-            )
-            .filter(
-              ({ status, kind, missing_fields }) =>
-                status === "unknown" &&
-                kind !== "informational" &&
-                (!triage ||
-                  missing_fields.some((field) =>
-                    triage.unresolved_fields.includes(field),
-                  )),
-            )
-            .map(
-              ({
-                rule_id,
-                kind,
-                branch_id,
-                uncertainty_reason,
-                missing_fields,
-              }) => ({
-                rule_id,
-                kind,
-                branch_id,
-                uncertainty_reason,
-                missing_fields: references
-                  ? missing_fields.filter(
-                      (field) => !alreadyReportedLanguage(field),
-                    )
-                  : missing_fields,
-              }),
-            ),
-        })),
+              .filter(
+                ({ status, kind, missing_fields }) =>
+                  status === "unknown" &&
+                  kind !== "informational" &&
+                  (!triage ||
+                    missing_fields.some((field) =>
+                      triage.unresolved_fields.includes(field),
+                    )),
+              )
+              .map(
+                ({
+                  rule_id,
+                  kind,
+                  branch_id,
+                  uncertainty_reason,
+                  missing_fields,
+                }) => ({
+                  rule_id,
+                  kind,
+                  branch_id,
+                  uncertainty_reason,
+                  missing_fields: references
+                    ? missing_fields.filter((field) => askable(field, row))
+                    : missing_fields,
+                }),
+              ),
+          };
+        }),
       };
     }, "read");
   }

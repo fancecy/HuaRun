@@ -109,6 +109,7 @@ export type Session = {
   conversation: {
     messages: {
       message_id: string;
+      profile_revision_id?: string;
       role: "user" | "assistant";
       text: string;
     }[];
@@ -174,6 +175,8 @@ export type Pathway = Recommendation & {
   source_references?: Source[];
 };
 export type Result = {
+  display_message?: string;
+  follow_up_policy_version?: string;
   conversation_language?: ConversationLanguage;
   background_required?: boolean;
   triage?: TriageSummary;

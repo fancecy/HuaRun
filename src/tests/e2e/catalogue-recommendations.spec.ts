@@ -36,6 +36,75 @@ const headings = {
   en: ["Ready now", "Preparation needed", "Not feasible under current rules"],
   zh: ["立即可行", "需要准备", "已经不可能"],
 };
+
+test("reopening a saved global plan retires a local contract question without rerunning planning", async ({
+  page,
+  publicUrl,
+}) => {
+  const message = "我今年28岁，本科学历。我住在加拿大。";
+  await plan(page, publicUrl, message, ["年龄"], "zh");
+  const transcript = page.locator("#messages .assistant p").last();
+  const panel = page.locator(".triage-questions");
+  const good = await panel.locator("p").first().innerText();
+  const text = await transcript.innerText();
+  expect(text).toContain(good);
+  const prefix = text.slice(0, text.indexOf(good));
+  const legacy = {
+    field: "swedenSignedEmploymentAgreement",
+    question: "请问，您和雇主是否都已签署在瑞典工作的雇佣合同？",
+  };
+  expect(text).not.toContain("瑞典");
+  let keepGood = true;
+  let newTurns = 0;
+  page.on("request", (req) => {
+    if (
+      req.method() === "POST" &&
+      new URL(req.url()).pathname.endsWith("/turns")
+    )
+      newTurns++;
+  });
+  const restore = /\/api\/v1\/sessions\/[^/?]+(?:\/turns\/[^/?]+)?(?:\?.*)?$/;
+  // Simulate the old saved reply on read. All session, planning and update
+  // operations still use the isolated public Mock app.
+  await page.route(restore, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    const json = await response.json();
+    if (json.data?.conversation) {
+      const last = json.data.conversation.messages.at(-1);
+      if (last?.role === "assistant")
+        last.text = prefix + legacy.question + (keepGood ? good : "");
+    }
+    if (json.data?.result?.triage) {
+      const result = json.data.result;
+      delete result.follow_up_policy_version;
+      result.questions = keepGood ? [legacy, result.questions[0]] : [legacy];
+    }
+    await route.fulfill({ response, json });
+  });
+  await page.reload();
+  await expect(page.locator("#messages .user p").last()).toHaveText(message);
+  await expect(transcript).toHaveText(prefix + good);
+  await expect(panel).toContainText(good);
+  await expect(panel).not.toContainText("瑞典");
+  const update = page.getByRole("button", { name: "更新追问" });
+  await expect(update).toHaveCount(0);
+  keepGood = false;
+  await page.reload();
+  await expect(update).toBeVisible();
+  await expect(transcript).toHaveText(prefix);
+  await expect(panel).toHaveCount(0);
+  await expect(page.locator(".triage-scope")).toContainText("190 条路径");
+  expect(newTurns).toBe(0);
+  await page.unroute(restore);
+  await update.click();
+  await expect(panel).toBeVisible();
+  const current = await panel.locator("p").first().innerText();
+  await expect(transcript).toContainText(current);
+  await expect(transcript).not.toContainText("瑞典");
+  await expect(page.locator("#profile-summary")).toContainText("28");
+  expect(newTurns).toBe(1);
+});
 const confirmText = {
   en: "Confirm background and view paths",
   zh: "确认背景并查看路径",

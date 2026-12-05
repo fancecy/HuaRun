@@ -1,4 +1,9 @@
 import assert from "node:assert/strict";
+import { syntheticProfile } from "../../shared/fixture.js";
+import {
+  followUpFieldAllowed,
+  followUpPolicyVersion,
+} from "../../shared/user-agent-follow-up-scope.js";
 import {
   maltaEvidenceUrl,
   maltaJobsplusRule,
@@ -1319,6 +1324,187 @@ async function publishPrivateHongKongSwedenFixture(app: Instance) {
     ),
   );
 }
+
+test("EN and ZH global multi-round planning never consumes local questionnaires after common background is exhausted", async (t) => {
+  const { app } = await setup(t, new ControlledPolicyMock(), {
+    PUBLIC_CATALOGUE_RECOMMENDATIONS: "true",
+  });
+  await publishPrivateHongKongSwedenFixture(app);
+  for (const language of ["en", "zh"] as const)
+    for (const hasOffer of [false, true]) {
+      const opened = await app.app.inject({
+        method: "POST",
+        url: "/api/v1/sessions",
+        headers: { origin },
+        payload: { workflow: "user_agent" },
+      });
+      let owner = result(opened, 201);
+      const headers = {
+        origin,
+        cookie: `${opened.cookies[0].name}=${opened.cookies[0].value}`,
+        "x-csrf-token": owner.csrf_token,
+      };
+      const base = "/api/v1/sessions/" + owner.session_id;
+      const save = async (profile: object) =>
+        (owner = result(
+          await app.app.inject({
+            method: "PATCH",
+            url: base + "/profile",
+            headers: { ...headers, "if-match": String(owner.revision) },
+            payload: { profile },
+          }),
+        ));
+      const turn = async (input: object) => {
+        const accepted = result(
+          await app.app.inject({
+            method: "POST",
+            url: base + "/turns",
+            headers: { ...headers, "idempotency-key": crypto.randomUUID() },
+            payload: {
+              expected_profile_revision_id: owner.profile_revision_id,
+              ...input,
+            },
+          }),
+          202,
+        );
+        for (let n = 0; n < 200; n++) {
+          const run = result(
+            await app.app.inject({ url: accepted.status_url, headers }),
+          );
+          if (run.state === "succeeded") return run;
+          assert.ok(
+            ["queued", "running"].includes(run.state),
+            JSON.stringify(run.error),
+          );
+          await sleep(5);
+        }
+        assert.fail("Local follow-up regression timed out");
+      };
+      const background =
+        language === "zh"
+          ? "我今年28岁，本科毕业，有5年软件开发经验，存款3万美元。我住在加拿大，想出国工作，目的地不限。"
+          : "I am 28 years old. I have a bachelor degree and 5 years of software development experience. I have saved USD 30,000 as available funds. I live in Canada. I want to work abroad. No destination preference.";
+      const extracted = await turn({ message: background });
+      const patch = extracted.result.pending_patch;
+      assert.ok(patch);
+      owner = result(
+        await app.app.inject({
+          method: "POST",
+          url: `${base}/profile/candidates/${patch.patch_id}/resolve`,
+          headers: { ...headers, "if-match": String(owner.revision) },
+          payload: {
+            decisions: patch.candidates.map(({ candidate_id }: any) => ({
+              candidate_id,
+              action: "accept",
+            })),
+          },
+        }),
+      );
+      const check = (run: any, global = true) => {
+        assert.ok(run.result.triage);
+        assert.equal(
+          run.result.follow_up_policy_version,
+          followUpPolicyVersion,
+        );
+        assert.equal(run.result.conversation_language, language);
+        if (global) assert.equal(run.result.triage.total, 190);
+        for (const q of run.result.questions) {
+          assert.equal(
+            followUpFieldAllowed(
+              q.field,
+              owner.profile,
+              run.result.selection_scope,
+            ),
+            true,
+            q.field,
+          );
+          assert.match(
+            q.question,
+            language === "zh" ? /[\p{Script=Han}]/u : /\?/,
+          );
+          if (
+            global &&
+            owner.profile.employmentOfferJurisdiction?.state !== "known"
+          ) {
+            assert.ok(
+              !q.field.startsWith("hk") &&
+                !q.field.startsWith("student") &&
+                !q.field.startsWith("malta"),
+              q.field,
+            );
+            assert.notEqual(q.field, "swedenSignedEmploymentAgreement");
+            assert.notEqual(q.field, "employmentOfferFromLocalCompany");
+          }
+        }
+      };
+      check(await turn({ action: "continue" }));
+      await save({ hasOffer: { state: "known", value: hasOffer } });
+      check(await turn({ action: "continue" }));
+      await save({ english: { state: "declined" } });
+      check(await turn({ action: "continue" }));
+      await save({ french: { state: "declined" } });
+      check(await turn({ action: "continue" }));
+      // Neither present residence, nationality, past study nor income location
+      // grants permission to ask one jurisdiction's neutral-sounding schedule.
+      await save({
+        ...syntheticProfile,
+        hasOffer: { state: "known", value: hasOffer },
+        english: { state: "declined" },
+        french: { state: "declined" },
+        nationality: { state: "known", value: ["SE"] },
+        currentResidence: { state: "known", value: "SE" },
+        studyLoc: { state: "known", value: "se" },
+        primaryIncomeCountry: { state: "known", value: "瑞典" },
+        employmentOfferJurisdiction: { state: "declined" },
+      });
+      const exhausted = await turn({ action: "continue" });
+      check(exhausted);
+      assert.deepEqual(exhausted.result.questions, []);
+      const next = await turn({
+        message:
+          language === "zh" ? "谢谢，请继续。" : "Thanks, please continue.",
+      });
+      check(next);
+      assert.deepEqual(next.result.questions, []);
+      // A real selected Sweden route may ask only while an offer is not denied.
+      await save({
+        hasOffer: { state: "known", value: true },
+        destinationPreferences: { state: "known", value: ["瑞典"] },
+      });
+      const sweden = await turn({ action: "continue" });
+      check(sweden, false);
+      assert.ok(
+        sweden.result.questions.some(
+          ({ field }: any) => field === "swedenSignedEmploymentAgreement",
+        ),
+      );
+      await save({ hasOffer: { state: "known", value: false } });
+      const noOffer = await turn({ action: "continue" });
+      check(noOffer, false);
+      assert.ok(
+        !noOffer.result.questions.some(
+          ({ field }: any) => field === "swedenSignedEmploymentAgreement",
+        ),
+      );
+      await save({
+        hasOffer: { state: "known", value: true },
+        destinationPreferences: { state: "known", value: [] },
+      });
+      const cleared = await turn({ action: "continue" });
+      check(cleared);
+      assert.deepEqual(cleared.result.questions, []);
+      await save({
+        employmentOfferJurisdiction: { state: "known", value: "SE" },
+      });
+      const specificOffer = await turn({ action: "continue" });
+      check(specificOffer);
+      assert.ok(
+        specificOffer.result.questions.some(
+          ({ field }: any) => field === "swedenSignedEmploymentAgreement",
+        ),
+      );
+    }
+});
 
 test("genuine publication and catalogue recommendations have independent identities and explicit latest pins", async (t) => {
   const { app, config } = await setup(t, new ControlledPolicyMock(), {
