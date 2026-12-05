@@ -41,6 +41,10 @@ import {
 } from "../../server/policy/fixtures.js";
 import { sourceById } from "../../server/policy/intake.js";
 import { provesOverlay } from "../../server/policy/semantic.js";
+import {
+  sha256,
+  validatePublishedPackage,
+} from "../../server/rules/release-reader.js";
 import { conversationLanguage } from "../../server/agents/user-agent-language.js";
 import { groundProfileEvidence } from "../../server/agents/user-agent-chinese-profile.js";
 import {
@@ -136,7 +140,7 @@ async function setup(
     instances.push(another);
     return another;
   };
-  return { app, provider, restart };
+  return { app, provider, config, restart };
 }
 const result = (
   reply: { statusCode: number; body: string; json: () => any },
@@ -1313,6 +1317,116 @@ async function publishPrivateHongKongSwedenFixture(app: Instance) {
     ),
   );
 }
+
+test("genuine publication and catalogue recommendations have independent identities and explicit latest pins", async (t) => {
+  const { app, config } = await setup(t, new ControlledPolicyMock(), {
+    PUBLIC_CATALOGUE_RECOMMENDATIONS: "true",
+  });
+  const createOwner = async () => {
+    const opened = await app.app.inject({
+      method: "POST",
+      url: "/api/v1/sessions",
+      headers: { origin },
+      payload: { workflow: "user_agent" },
+    });
+    const owner = result(opened, 201);
+    const headers = {
+      origin,
+      cookie: `${opened.cookies[0].name}=${opened.cookies[0].value}`,
+      "x-csrf-token": owner.csrf_token,
+    };
+    const base = "/api/v1/sessions/" + owner.session_id;
+    return {
+      details: (path: PathwayId) =>
+        app.app.inject({ url: `${base}/pathways/${path}`, headers }),
+      latest: () =>
+        app.app.inject({
+          method: "POST",
+          url: base + "/rules/latest",
+          headers: { ...headers, "if-match": String(owner.revision) },
+          payload: {},
+        }),
+    };
+  };
+  const referenceOnly = await createOwner();
+  const before = result(await referenceOnly.details("hk:ttps-a"));
+  assert.equal(before.provenance.release_id, null);
+  assert.equal(
+    before.result.recommendation_authority,
+    "owner_authorized_reference",
+  );
+  assert.deepEqual(before.evidence.reviewed_sources, []);
+  assert.equal(
+    (await app.app.inject({ url: prefix + "/coverage" })).statusCode,
+    401,
+  );
+  const published = await publishPrivateHongKongSwedenFixture(app);
+  const stored = await app.store.rules.active("genuine");
+  assert.ok(stored);
+  const legacyBundle = JSON.parse(stored.body);
+  const acceptedAdapter =
+    "721474af3bba7538fa1e5555aa22b0af7e1030d844a0015f74fd3d18c125a8dc";
+  const loadWithOldAdapter = () => {
+    const body = JSON.stringify(legacyBundle);
+    return validatePublishedPackage(
+      body,
+      stored.release_id,
+      sha256(body),
+      legacyBundle.as_of_from,
+      Date.now(),
+    );
+  };
+  legacyBundle.compatibility.adapter_sha256 = acceptedAdapter;
+  assert.equal(loadWithOldAdapter().recommendable.size, 2);
+  legacyBundle.compatibility.adapter_sha256 = "a".repeat(64);
+  assert.throws(loadWithOldAdapter, { code: "NO_PUBLISHED_RELEASE" });
+  const active = result(
+    await app.app.inject({ url: "/api/v1/releases/active" }),
+  );
+  assert.equal(active.release_id, published.release_id);
+  assert.equal(active.recommendable_pathway_count, 2);
+  assert.equal(active.catalogue_candidate_count, 190);
+  assert.deepEqual(
+    active.recommendation_policy,
+    before.provenance.recommendation_policy,
+  );
+  assert.deepEqual(result(await referenceOnly.details("hk:ttps-a")), before);
+
+  config.catalogueRecommendations = false;
+  const legacy = await createOwner();
+  const legacyDetails = result(await legacy.details("main:se-work"));
+  assert.equal(legacyDetails.provenance.recommendation_policy, undefined);
+  config.catalogueRecommendations = true;
+  assert.deepEqual(result(await legacy.details("main:se-work")), legacyDetails);
+  assert.equal(
+    (await legacy.details("hk:asmtp")).json().error.code,
+    "PATHWAY_NOT_RELEASED",
+  );
+  for (const owner of [legacy, referenceOnly]) {
+    const update = result(await owner.latest());
+    assert.equal(update.changed, true);
+    assert.equal(update.provenance.release_id, published.release_id);
+    assert.deepEqual(
+      update.provenance.recommendation_policy,
+      active.recommendation_policy,
+    );
+    const reviewed = result(await owner.details("main:se-work"));
+    assert.equal(reviewed.result.recommendation_authority, "reviewed_policy");
+    assert.equal(reviewed.result.source_review_state, "reviewed");
+    assert.ok(reviewed.evidence.reviewed_sources.length);
+    assert.equal(reviewed.result.condition_states[0].status, "unknown");
+    const reference = result(await owner.details("hk:asmtp"));
+    assert.equal(
+      reference.result.recommendation_authority,
+      "owner_authorized_reference",
+    );
+    assert.deepEqual(reference.evidence.reviewed_sources, []);
+    assert.equal(
+      reference.provenance.release_hash,
+      reviewed.provenance.release_hash,
+    );
+  }
+});
 
 test("reviewer coverage adds successive genuine packages, preserves pins and fails closed on unsupported bindings", async (t) => {
   const { app, restart } = await setup(t);

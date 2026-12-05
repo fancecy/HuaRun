@@ -171,6 +171,10 @@ export function buildComparison(
       source_review_state: result.source_review_state,
       sources: result.source_references,
       unmodeled_conditions: result.unmodeled_conditions,
+      ...(result.recommendation_authority
+        ? { recommendation_authority: result.recommendation_authority }
+        : {}),
+      ...(result.reference ? { reference: result.reference } : {}),
     })),
     rows: dimensions.map((dimension) => {
       const values = results.map((result) =>

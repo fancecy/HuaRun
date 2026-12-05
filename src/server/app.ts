@@ -12,8 +12,15 @@ import { liveFixtures } from "../shared/live-fixtures.js";
 import { loadConfig, providerReady, type Config } from "./config.js";
 import { Store, hash, id, type Turn } from "./storage/store.js";
 import { UserAgentSessions } from "./storage/user-agent-sessions.js";
-import type { PathwayId } from "./adapters/module-adapters.js";
+import {
+  getBaselinePathwayDetails,
+  type PathwayId,
+} from "./adapters/module-adapters.js";
 import { UserAgentRules } from "./rules/user-agent-rules.js";
+import {
+  recommendationPolicy,
+  referenceSummary,
+} from "./rules/reference-policy.js";
 import type { RuleProvenance } from "./rules/rule-types.js";
 import {
   MockProvider,
@@ -221,6 +228,9 @@ export async function createApp(
         label,
       })),
       catalogue_counts: { main: 171, student: 14, hk: 5 },
+      ...(config.catalogueRecommendations
+        ? { recommendation_policy: recommendationPolicy }
+        : {}),
       warning:
         "Unreviewed baseline. Native engine states are not immigration eligibility.",
     },
@@ -825,6 +835,17 @@ export async function createApp(
       ? "reviewed_modeled_scope"
       : "catalogue_only",
     published_rule_release_id: release?.release_id ?? null,
+    ...(config.catalogueRecommendations
+      ? release?.recommendable.has(pathId as PathwayId)
+        ? { recommendation_authority: "reviewed_policy" }
+        : {
+            recommendation_authority: "owner_authorized_reference",
+            reference: referenceSummary(
+              getBaselinePathwayDetails(pathId as PathwayId),
+              new Date().toISOString().slice(0, 10),
+            ),
+          }
+      : {}),
   });
   app.get("/api/v1/pathways", async (request) => {
     const q = request.query as any;

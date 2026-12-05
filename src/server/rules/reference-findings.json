@@ -1,0 +1,1384 @@
+{
+  "audit_date": "2026-12-05",
+  "register_sha256": "50105606c1190638ba3aeeeee752df0ba9804dca6f0dcb4e7b03242d6912a5dd",
+  "findings": {
+    "main:nz-whv": {
+      "finding": "Immigration New Zealand's China Working Holiday Visa page showed closed and specifies China-specific eligibility and NZD 4,200 in living funds. The Main baseline links to China Special Work Visa, a different pathway.",
+      "sources": [
+        "https://www.immigration.govt.nz/visas/china-working-holiday-visa/",
+        "https://www.immigration.govt.nz/visas/china-special-work-visa/"
+      ],
+      "next_step": "Correct the source and verify the reopening notice before recommending a new application. Keep nationality, residence, education, language, return travel and original-currency funds separate from the Student record."
+    },
+    "main:au-whv462": {
+      "finding": "For PRC passport holders seeking a first 462 visa, Home Affairs distinguishes ballot registration, selection and the visa application. Published 2026–27 ballot information says new registrations for China have closed.",
+      "sources": [
+        "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-462/first-work-holiday-462",
+        "https://immi.homeaffairs.gov.au/what-we-do/whm-program/latest-news/new-work-and-holiday-subclass-462-visa-pre-application-process?hl=zh-CN"
+      ],
+      "next_step": "Ask which passport, whether this is a first visa and whether the applicant was already selected. Do not mark the entire subclass closed. Check country-specific education, language, funds, age and the current invitation window separately."
+    },
+    "main:sg-whp": {
+      "finding": "MOM lists age 18–25 at application. It also specifies recognized universities in ten places, full-time study and residence. Undergraduates need at least three months of residence and full-time study before applying.",
+      "sources": [
+        "https://www.mom.gov.sg/passes-and-permits/work-holiday-programme/eligibility"
+      ],
+      "next_step": "The age interval has a direct citation. The country of study and degree/in-study fallback do not establish all university and residence requirements. Correct or explicitly delimit the mapped predicates before submitting the pathway."
+    },
+    "main:ge-visafree": {
+      "finding": "Georgia's Foreign Ministry identifies a bilateral visa-exemption agreement for ordinary passport holders. Visa-free entry by itself does not establish an employment pathway.",
+      "sources": [
+        "https://www.mfa.gov.ge/en/news/425297-28-misidan-saqartvelosa-da-chinetis-sakhalkho-respublikas-shoris-uvizo-mimosvlis-shesakheb-shetankhm"
+      ],
+      "next_step": "Confirm the direction of travel, applicable passport, purpose and permitted duration, then obtain a separate work-authorization source before any employment claim. The current Main adapter returns no evaluable conditions."
+    },
+    "main:uk-hpi": {
+      "finding": "GOV.UK ties eligibility to a qualification awarded by a university on the applicable official list, within the previous five years. Maintenance is normally denominated in GBP, with holding-period rules and exemptions.",
+      "sources": [
+        "https://www.gov.uk/high-potential-individual-visa/eligibility",
+        "https://www.gov.uk/high-potential-individual-visa/how-much-it-costs"
+      ],
+      "next_step": "Replace the generic top-50 band with the list for the award date and confirm award, English evidence and maintenance rules. A fixed USD 1,800 threshold is not the official GBP test."
+    },
+    "main:jp-jfind": {
+      "finding": "Japan's Ministry of Foreign Affairs refers to its eligible-university list, the qualification award in the last five years and personal savings in yen.",
+      "sources": [
+        "https://www.mofa.go.jp/ca/fna/page22e_001037.html"
+      ],
+      "next_step": "Validate the listed institution and the applicant branch, award date and savings evidence. The baseline's single top-100 band and fixed USD figure cannot prove the listed-school or native-currency conditions."
+    },
+    "main:nl-orientation": {
+      "finding": "The Dutch IND lists multiple eligible activities within three years. One foreign-diploma route checks rankings from at least two publishers and additional requirements.",
+      "sources": [
+        "https://ind.nl/en/residence-permits/work/residence-permit-for-orientation-year"
+      ],
+      "next_step": "Distinguish local graduation, Erasmus and designated foreign-institution branches. A universal master's/one-ranking/English test would misclassify applicants."
+    },
+    "main:hk-ttps": {
+      "finding": "The scheme has distinct A/B/C categories. A is an income route, not a universal bachelor's-plus-ranking route. B/C require the actual qualifying bachelor's award and the applicable work/graduation window. The aggregate list combines specified rankings and additional institutions; a generic undergraduate top-100 number does not prove listed-university eligibility. The native degree/rank pair therefore cannot represent the whole scheme.",
+      "sources": [
+        "https://www.immd.gov.hk/eng/services/visas/TTPS.html",
+        "https://www.immd.gov.hk/pdf/aggregate_list.pdf"
+      ],
+      "next_step": "Select the exact category; verify awarding institution, award, graduation/work window or qualifying income and territorial/nationality rules. Reuse no approval from the separately published hk:ttps-a. Resolve the rank-proxy semantic mismatch before a genuine proposal."
+    },
+    "main:hk-qmas": {
+      "finding": "The prerequisite is age 18 or above, with resources and good character; normally a recognized first degree, with documented exceptional alternatives. Current selection uses General Points Test criteria or the achievement route and is discretionary. A 50-year ceiling is not the common admission prerequisite. The displayed prerequisite section does not establish a universal English-band minimum; the native age, degree and English predicates cannot be treated as the full selection test. The scheme excludes specified nationalities.",
+      "sources": [
+        "https://www.immd.gov.hk/eng/services/visas/quality_migrant_admission_scheme.html"
+      ],
+      "next_step": "Bind age to the prerequisite, separate assessment factors from admission, inspect the selected assessment route and official guidance notes, and model resources/selection plus any language criterion with its actual alternatives. Do not silently narrow all applicants to age 50."
+    },
+    "main:kr-d10": {
+      "finding": "The consular D-10 checklist is scheme-specific and the government study guidance discusses the job-seeking plan. Neither recovered extract establishes the exact native combination of degree level and USD 3,000 available cash, its measurement period, or applicable points/exemptions. This is a capture/qualification gap, not evidence that any graduate with that balance qualifies. Nationality, applying post and D-10 subtype remain unresolved.",
+      "sources": [
+        "https://overseas.mofa.go.kr/my-en/brd/m_26576/view.do?page=1&seq=11",
+        "https://www.gks.go.kr/ko/life/residenceAndStayInfo.do"
+      ],
+      "next_step": "Manually capture the current D-10-1 eligibility/points and financial-support checklist from the competent consular post or ISA; identify applicant residence/nationality and any graduate exemptions. Keep both native predicates unverified pending that evidence."
+    },
+    "main:de-chancenkarte": {
+      "finding": "Germany's official skilled-immigration portal distinguishes recognition and points-system options and requires financial support for the job search.",
+      "sources": [
+        "https://www.make-it-in-germany.com/en/visa-recognition/opportunity-card/job-search"
+      ],
+      "next_step": "Model the alternatives, evidence and support in its official currency. The baseline's degree, broad English band and flat USD savings cannot identify both branches."
+    },
+    "main:fr-rece": {
+      "finding": "Identify the specific French graduate job-search or business-creation permit, award and prior student status. A general employee work-authorization page cannot support this graduate permit.",
+      "sources": [
+        "https://www.service-public.gouv.fr/particuliers/vosdroits/F17319"
+      ],
+      "next_step": "Identify the specific French graduate job-search or business-creation permit, award and prior student status. A general employee work-authorization page cannot support this graduate permit."
+    },
+    "main:de-jobsearch": {
+      "finding": "The German government distinguishes options after graduating in Germany from entry to search from abroad. Determine which graduate permit the record covers before applying any degree, language or funds test.",
+      "sources": [
+        "https://www.make-it-in-germany.com/en/staying-in-germany-after-studies"
+      ],
+      "next_step": "The German government distinguishes options after graduating in Germany from entry to search from abroad. Determine which graduate permit the record covers before applying any degree, language or funds test."
+    },
+    "main:fi-jobsearch": {
+      "finding": "Migri distinguishes job search or starting a business after holding a qualifying student or researcher status from ordinary skilled-worker admission. Identify the prior permit and first/extended application.",
+      "sources": [
+        "https://migri.fi/en/extended-permit-to-look-for-work"
+      ],
+      "next_step": "Migri distinguishes job search or starting a business after holding a qualifying student or researcher status from ordinary skilled-worker admission. Identify the prior permit and first/extended application."
+    },
+    "main:se-jobsearch": {
+      "finding": "The Migration Agency describes people with completed second-cycle studies coming to look for work or explore starting a business. Check award equivalence and means on this exact branch.",
+      "sources": [
+        "https://www.migrationsverket.se/en/you-want-to-apply/work/look-for-work/look-for-work-or-start-a-business.html"
+      ],
+      "next_step": "The Migration Agency describes people with completed second-cycle studies coming to look for work or explore starting a business. Check award equivalence and means on this exact branch."
+    },
+    "main:dk-establishment": {
+      "finding": "SIRI's changes effective 1 April 2023 abolished the Establishment Card scheme for first applications. SIRI separately describes extensions for existing holders.",
+      "sources": [
+        "https://nyidanmark.dk/en-GB/News-Front-Page/2023/03/L46-news-2",
+        "https://www.nyidanmark.dk/en-GB/You-want-to-extend/Work---extension/Establishment-card"
+      ],
+      "next_step": "Exclude from first-time job-search recommendations. A separate extension or graduate job-seeking proposition would need its own eligibility and source mapping."
+    },
+    "main:be-searchyear": {
+      "finding": "Use the Belgian post-study search-year procedure and its qualifying studies or EU mobility conditions. A general immigration homepage cannot establish the deadline or previous permit.",
+      "sources": [
+        "https://dofi.ibz.be/sites/default/files/2026-03/STAT_Studenten-Etudiants_FR_2026-02.pdf#page=22"
+      ],
+      "next_step": "Use the Belgian post-study search-year procedure and its qualifying studies or EU mobility conditions. A general immigration homepage cannot establish the deadline or previous permit."
+    },
+    "main:at-jobseeker": {
+      "finding": "Use the very-highly-qualified job-seeker route and its points assessment. A points component does not establish a universal requirement for every applicant or every Red-White-Red Card.",
+      "sources": [
+        "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/very-highly-qualified-workers/"
+      ],
+      "next_step": "Use the very-highly-qualified job-seeker route and its points assessment. A points component does not establish a universal requirement for every applicant or every Red-White-Red Card."
+    },
+    "main:it-attesa": {
+      "finding": "Italy's integration portal describes the loss-of-employment procedure. Determine whether the record means an existing worker who lost a job or a graduate, and obtain the correct branch before screening.",
+      "sources": [
+        "https://www.integrazionemigranti.gov.it/it-it/Ricerca-news/Dettaglio-news/id/1893/t/45/Il-permesso-di-soggiorno-per-attesa-occupazione-Quando-si-puo-richiedere"
+      ],
+      "next_step": "Italy's integration portal describes the loss-of-employment procedure. Determine whether the record means an existing worker who lost a job or a graduate, and obtain the correct branch before screening."
+    },
+    "main:es-jobseeker": {
+      "finding": "The ministry requires a previous long-term study authorization and completed studies at an authorized Spanish institution at the specified qualification level. Distinguish job search from the eventual right to take employment.",
+      "sources": [
+        "https://inclusion.gob.es/web/migraciones/w/20.-autorizacion-de-residencia-para-busqueda-de-empleo-o-inicio-de-proyecto-empresarial"
+      ],
+      "next_step": "The ministry requires a previous long-term study authorization and completed studies at an authorized Spanish institution at the specified qualification level. Distinguish job search from the eventual right to take employment."
+    },
+    "main:no-jobseeker": {
+      "finding": "UDI separately describes recent Norwegian graduates or researchers seeking skilled employment. Evaluate the correct previous residence and professional category before applying a general skills screen.",
+      "sources": [
+        "https://www.udi.no/en/want-to-apply/work-immigration/job-seekers"
+      ],
+      "next_step": "UDI separately describes recent Norwegian graduates or researchers seeking skilled employment. Evaluate the correct previous residence and professional category before applying a general skills screen."
+    },
+    "main:jp-tokutei-katsudo": {
+      "finding": "The graduate job-hunting route concerns qualifying graduates continuing job hunting after Student status, with institutional support/recommendation and the relevant Japanese qualification. Six-month permission with a possible renewal is described; it is not an unlimited graduate work authorization. Native degree level and merely having studied in Japan omit completed qualifying graduation, previous status and recommendation. Not every vocational or other college record fits.",
+      "sources": [
+        "https://www.studyinjapan.go.jp/en/work-in-japan/employment/",
+        "https://www.moj.go.jp/isa/applications/guide/kanri_qa.html"
+      ],
+      "next_step": "Fix the record to the continued-job-hunting subtype; capture the ISA checklist in full and establish institution/course, completed award, Student history, recommendation and timing before deciding the two predicates."
+    },
+    "main:us-opt": {
+      "finding": "USCIS describes optional practical training as connected to the F-1 student's major and distinguishes pre-completion and post-completion participation.",
+      "sources": [
+        "https://www.uscis.gov/sites/default/files/document/policy-manual-updates/20240827-STEMOPT.pdf"
+      ],
+      "next_step": "Record actual F-1 status, programme stage and employment authorization evidence. The baseline's degree, US study and English checks cannot establish lawful employment. Refresh the application-specific USCIS guidance before binding."
+    },
+    "main:sg-ltvp": {
+      "finding": "ICA identifies graduates of the listed Institutes of Higher Learning seeking employment. Country-of-study alone does not establish an approved institution or completed qualification. The recovered eligibility section does not make the baseline generic English level or degree number a standalone universal pass test. This graduate LTVP is not an employment-pass approval and does not itself justify a work entitlement.",
+      "sources": [
+        "https://www.ica.gov.sg/reside/LTVP/apply/graduate-from-an-institute-of-higher-learning-seeking-employment-in-singapore"
+      ],
+      "next_step": "Check the linked approved-IHL list and actual completed award, Student's Pass/residence context and application documents. Retain the study-country assertion only at its literal narrow meaning; do not infer graduation, English proof or right to work from it."
+    },
+    "main:ca-ee": {
+      "finding": "Express Entry is a system covering several programmes. For the FSW branch, the source specifies continuous qualifying paid TEER 0–3 work, approved English or French testing at CLB/NCLC 7 in all four abilities, and recognized education/ECA; secondary education can qualify. One year has detailed hours, recency and duties rules. Age earns selection/ranking points rather than creating a universal 45-year admission cap. Broad skill labels do not establish an eligible occupation.",
+      "sources": [
+        "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/who-can-apply/federal-skilled-workers.html"
+      ],
+      "next_step": "Choose an EE programme rather than approve the aggregate. Model its work, language-test, education/ECA, selection points, settlement-funds exceptions and invitation stages; audit each of the six native predicates against that branch."
+    },
+    "main:ca-ee-french": {
+      "finding": "The French-language category requires French test results of at least NCLC 7 in each of four abilities, eligibility under an Express Entry programme and the round's instructions. Category selection is not an independent residence programme or automatic invitation. The native degree minimum, 18–45 range and one-year work minimum are not established as universal French-category requirements by this section; a generic French band is not certified test equivalence.",
+      "sources": [
+        "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/rounds-invitations/category-based-selection.html"
+      ],
+      "next_step": "Pair the category with the actual EE programme and current round; collect approved tests and programme-specific evidence. Separate category eligibility, CRS ranking and invitation. Do not use the age ceiling as a product admission restriction."
+    },
+    "main:au-skilled": {
+      "finding": "SkillSelect covers multiple subclasses. The official EOI material distinguishes minimum points from an invitation and requires occupation/skills assessment and English evidence for the relevant route. Points for age, education and experience are not all universal minimum qualifications; a native three-year experience or bachelor's minimum cannot be inferred merely from the points table. Broad skill categories are not the official occupation list. The under-45 invitation rule must be tied to a specific subclass.",
+      "sources": [
+        "https://immi.homeaffairs.gov.au/visas/working-in-australia/skillselect/expression-of-interest",
+        "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189/points-table"
+      ],
+      "next_step": "Select 189, 190 or 491 and capture its live eligibility plus points and occupation/assessment documents. Check age at the legally relevant date, formal English standard, invitation and nomination conditions; leave the aggregate unapproved."
+    },
+    "main:nz-smc": {
+      "finding": "The current page specifies age 55 or younger, qualifying skilled employment with an accredited employer, English and an invitation process. It offers distinct qualification/income/registration points and skilled-experience/trades pathways with different New Zealand experience requirements. Bachelor's-plus-three-years is not a universal route; a bare job-offer Boolean and broad skills do not establish pay, occupation, employer or pathway eligibility. The native lower age of 18 is not separately verified here.",
+      "sources": [
+        "https://www.immigration.govt.nz/visas/skilled-migrant-category-resident-visa/"
+      ],
+      "next_step": "Choose the current SMC pathway; capture its occupation, remuneration, qualification/registration and NZ-experience rules and actual job terms. Verify age at the required event and formal language proof. Keep unknown branch information unknown."
+    },
+    "main:jp-gijinkoku": {
+      "finding": "Relevant education, qualifying vocational study or specified experience/IT exceptions are alternative routes, not any generic college award. The work must fall within the status, with a contract with a Japanese organization and applicable remuneration conditions. A native degree threshold and worldwide job-offer flag do not establish duties/education relation, the experience alternative or employer/contract requirements. The international-services branch also needs its own conditions.",
+      "sources": [
+        "https://www.moj.go.jp/isa/applications/status/gijinkoku",
+        "https://www.jetro.go.jp/en/invest/setting_up/section2/page4.html"
+      ],
+      "next_step": "Capture the current ISA subsection for the intended activity, select its education/experience branch, and verify duties, qualification, contract and remuneration. Do not discard experience-qualified applicants through a universal degree predicate."
+    },
+    "main:jp-ssw": {
+      "finding": "Age 18 or above has primary support; no official 99 maximum was established. SSW(i) normally needs the field skills examination and JLPT N4/JFT-Basic or a qualifying training exemption; nursing care has an additional Japanese test. Language self-report is not a test result. An accepting-company contract and field-specific eligibility are required. The three broad native skill labels neither identify a permitted field nor prove examination/support compliance.",
+      "sources": [
+        "https://www.ssw.go.jp/en/about/sswv/",
+        "https://www.ssw.go.jp/en/faq/",
+        "https://www.moj.go.jp/isa/content/930004452.pdf#page=39"
+      ],
+      "next_step": "Choose SSW(i) or (ii), field and current intake; capture the current field rules and any test exemption, company contract and support plan. Verify nationality procedures. Do not generalize one field's Japanese level to all fields or both status types."
+    },
+    "main:jp-hsp": {
+      "finding": "The HSP system uses activity-specific points, ordinarily a 70-point threshold, rather than a universal bachelor's degree plus one year's work. Education, experience, remuneration and age contribute differently by category. The native job-offer flag omits actual qualifying activity/employer and compensation; a generic experience minimum is not itself proof of the required points. No complete individual points calculation or current category conditions were verified.",
+      "sources": [
+        "https://www.moj.go.jp/isa/applications/status/designatedactivities02_00004.html"
+      ],
+      "next_step": "Capture the current HSP(i) activity-specific requirements and official points table; establish award, career, salary, age and bonuses at the proper date. Calculate with evidence and preserve alternative qualification paths instead of approving the three-field shortcut."
+    },
+    "main:nl-hsm": {
+      "finding": "The IND requires a recognized sponsor and applicable income. Link the employer to the sponsor register and use the applicable salary category, date and exceptions.",
+      "sources": [
+        "https://ind.nl/en/residence-permits/work/highly-skilled-migrant"
+      ],
+      "next_step": "The IND requires a recognized sponsor and applicable income. Link the employer to the sponsor register and use the applicable salary category, date and exceptions."
+    },
+    "main:uk-skilled": {
+      "finding": "The route requires a confirmed eligible job with an approved sponsor, Certificate of Sponsorship and applicable salary/occupation conditions. The job's skill level is not a universal personal bachelor's requirement. The English page currently specifies B2 in all four abilities for the relevant new applications, with B1 transitional cases for qualifying earlier permissions and recognized proof/exemptions. The native English number and bare offer do not encode those distinctions.",
+      "sources": [
+        "https://www.gov.uk/skilled-worker-visa",
+        "https://www.gov.uk/skilled-worker-visa/knowledge-of-english"
+      ],
+      "next_step": "Verify sponsor, CoS, occupation, pay and applicant's application/permission history, then map actual formal English evidence and exemptions. Do not turn the degree heuristic into a route-wide legal prerequisite."
+    },
+    "main:uk-globaltalent": {
+      "finding": "The route is for adults with exceptional talent/promise in specified fields, normally evidenced by endorsement or a listed prestigious prize. Generic degree and skill labels do not prove this standard. The Rules distinguish initial permission from later settlement language requirements; an undifferentiated English minimum must not be copied between those stages. The current native degree/English/skills combination omits the decisive endorsement/prize route.",
+      "sources": [
+        "https://www.gov.uk/global-talent",
+        "https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-global-talent"
+      ],
+      "next_step": "Select field and endorsement/prize basis; capture the current corresponding evidence rules and distinguish entry from settlement. Review the broad skill categories and unsupported universal degree/language assumptions before a proposal."
+    },
+    "main:sg-ep": {
+      "finding": "EP combines an age/sector-sensitive qualifying salary with COMPASS unless exempt. Qualification points do not make a degree a universal pass prerequisite. A job offer alone does not encode salary, employer conditions or COMPASS; the recovered eligibility section does not establish the baseline generic English band as an independent universal test. The page also distinguishes application/renewal dates and announced future salary thresholds.",
+      "sources": [
+        "https://www.mom.gov.sg/passes-and-permits/employment-pass/eligibility"
+      ],
+      "next_step": "Record application date, sector, salary, age, employer and applicable COMPASS/exemption evidence. Treat degree only within its actual qualification criterion and verify any language statement separately. Do not collapse COMPASS into three native profile fields."
+    },
+    "main:sg-onepass": {
+      "finding": "The salary route specifies S$30,000 fixed monthly pay and qualifying employment/company history or prospective employment; an outstanding-achievements route is separate. The five-year requirement found in a specialist branch cannot be generalized to all applicants. The generic degree, English and five-year work fields omit the route's actual income, company or achievement evidence and do not establish eligibility.",
+      "sources": [
+        "https://www.mom.gov.sg/passes-and-permits/overseas-networks-expertise-pass/eligibility"
+      ],
+      "next_step": "Select salary, achievement or the specifically applicable specialist branch, including its effective application date; capture company/history and qualifying remuneration or achievement evidence. Do not approve a universal five-year/degree/English shortcut."
+    },
+    "main:ie-critical": {
+      "finding": "Ireland's enterprise department identifies eligible occupations using detailed occupation codes and specialisms and sets different conditions for permit categories.",
+      "sources": [
+        "https://www.enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/permit-types/critical-skills-employment-permit/",
+        "https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/employment-permit-eligibility/highly-skilled-eligible-occupations-list/critical%20skills%20occupations%20list.html"
+      ],
+      "next_step": "Five broad baseline skill tags, degree, English band and generic offer cannot identify the actual occupation, employer, offer term or applicable remuneration. Bind the specific applicable branch."
+    },
+    "main:us-h1b": {
+      "finding": "The recovered official material ties H-1B to specialty-occupation work and the related specific specialty degree or accepted equivalent, with petition/employer requirements. Any bachelor's plus a generic offer is insufficient. A universal English-band minimum was not established by the recovered text. Petition approval, labor-condition requirements, cap/exemption and visa-admissibility stages were not fully captured.",
+      "sources": [
+        "https://fam.state.gov/fam/09FAM/09FAM040210.html"
+      ],
+      "next_step": "Obtain the current USCIS eligibility and petition/LCA evidence for the exact employer and role; verify specialty/degree equivalence and cap branch. Keep current capture limits explicit rather than approve three generic predicates."
+    },
+    "main:us-niw": {
+      "finding": "EB-2 includes advanced-degree/equivalent and exceptional-ability alternatives; NIW separately requires the national-interest showing and can waive job offer/labor certification. Native master's level, English band and broad STEM labels neither cover the alternatives nor prove the NIW factors. A profession label is not evidence that the proposed endeavor or waiver meets the legal standard.",
+      "sources": [
+        "https://travel.state.gov/content/travel/en/us-visas/immigrate/employment-based-immigrant-visas.html",
+        "https://www.uscis.gov/sites/default/files/document/policy-manual-updates/20250115-Employment-BasedNationalInterestWaivers.pdf"
+      ],
+      "next_step": "Capture the current policy-manual criteria, select the underlying EB-2 branch and document the proposed endeavor and NIW factors. Do not classify all master's STEM holders as qualified or exclude documented exceptional-ability alternatives."
+    },
+    "main:us-o1": {
+      "finding": "O classification depends on extraordinary ability or the relevant motion-picture/television achievement standard and an approved employer/agent petition. The native bachelor's degree, English band and three generic work years do not establish the acclaim/evidence standard. Three years in another employment category must not be imported as an O-1 rule. The intended O-1A/O-1B branch remains unspecified.",
+      "sources": [
+        "https://fam.state.gov/fam/09FAM/09FAM040213.html"
+      ],
+      "next_step": "Select the actual branch and capture the current evidentiary, petition, contract/itinerary and consultation requirements from USCIS/DOS. Leave the generic experience, degree and English thresholds unsupported as universal substitutes."
+    },
+    "main:uk-graduate": {
+      "finding": "The route requires presence in the UK with qualifying Student/Tier 4 permission, successful completion of an eligible course, provider notification and timely application. The course list includes specified professional qualifications, so a generic degree threshold is not the full rule. Merely studying in the UK is insufficient, and a new generic English-band test was not established here. Duration changes depend on application date, distinct from eligibility.",
+      "sources": [
+        "https://www.gov.uk/graduate-visa",
+        "https://www.gov.uk/graduate-visa/course-you-studied"
+      ],
+      "next_step": "Verify current permission, course/provider, award completion, required UK study time and application date. Preserve professional-course alternatives; do not infer completed eligibility or language proof from country-of-study."
+    },
+    "main:ca-pgwp": {
+      "finding": "Eligibility depends on an eligible institution/programme, completion, study status and the application window. Language requirements differ by credential/programme, with CLB/NCLC 7 and 5 branches and exceptions; field-of-study requirements also depend on programme and study-permit application date. The native education/English/country trio does not capture those branches or prove a qualifying Canadian programme. Non-degree programmes are not automatically excluded.",
+      "sources": [
+        "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/after-graduation/eligibility.html"
+      ],
+      "next_step": "Capture the exact credential, DLI/programme eligibility, dates, status and formal language test; check applicable field-of-study and exemptions. Map the real branch before judging the three native conditions."
+    },
+    "main:ca-peq": {
+      "finding": "Québec reports that the PEQ application period closed on 31 October 2026. Its programme page says a new intake period had not been decided.",
+      "sources": [
+        "https://www.quebec.ca/immigration/permanente/travailleurs-qualifies/programme-experience-quebecoise"
+      ],
+      "next_step": "Distinguish a closed intake from processing existing files. Broad skills, age and language bands do not represent the two Quebec streams or their cutoff dates. Recheck the official programme page before any change."
+    },
+    "main:nz-psw": {
+      "finding": "The source distinguishes qualifying degrees and eligible non-degree/other qualification branches, required New Zealand study, completion/application deadlines and NZD 5,000 support. Degree-only plus study-country does not establish an eligible qualification or timing. An independent generic English-band minimum was not established from this route page. Eligible non-degree applicants must not be removed by assuming every route requires the native degree threshold.",
+      "sources": [
+        "https://www.immigration.govt.nz/visas/post-study-work-visa/"
+      ],
+      "next_step": "Choose the actual qualification branch, capture its current qualification list and study-duration rules, and verify completion, deadline and funds. Do not borrow English rules from student admission as a universal PSW legal condition."
+    },
+    "main:ie-graduate": {
+      "finding": "The recovered programme text concerns qualifying non-EEA graduates with a recognized Irish level 8/9 award, lawful Student/Stamp 2 context and application within six months of award notification, with residence limits. A generic Irish study-country and degree value omit actual award recognition, current permission and timing. A separate generic English-band requirement was not established as a programme-wide prerequisite.",
+      "sources": [
+        "https://www.irishimmigration.ie/my-situation-has-changed-since-i-arrived-in-ireland/third-level-graduate-programme/"
+      ],
+      "next_step": "Capture the current full programme page and recognized awarding-body list; verify applicant nationality, award, notification date, Stamp 2 and prior residence. Keep institutional language admission distinct from immigration extension eligibility."
+    },
+    "main:hk-iang": {
+      "finding": "IANG covers qualifying non-local graduates of specified Hong Kong awards and defined GBA-campus arrangements. The current page includes specified QF5+ programmes as well as degrees. Recent graduates apply within six months after graduation; non-recent applicants need the qualifying employment branch. Native degree level and having studied in Hong Kong omit qualifying award, graduation, timing and job conditions and can exclude a valid non-degree route.",
+      "sources": [
+        "https://www.immd.gov.hk/eng/services/visas/IANG.html"
+      ],
+      "next_step": "Identify the eligible award/institution/campus and recent/non-recent branch, capture its current checklist and verify nationality/status restrictions. Do not transfer a generic HK study record into a completed IANG qualification."
+    },
+    "main:ie-language": {
+      "finding": "Approved language-programme and study-duration requirements matter, including the qualifying programme list/transition. Current official finance text differentiates €10,000 for longer study from €833/month or €6,665 for up to eight months, with visa versus registration proof stages. USD 9,000 is not the legal currency/period rule. The native high-school minimum and 18–99 range were not established as universal immigration conditions.",
+      "sources": [
+        "https://www.irishimmigration.ie/coming-to-study-in-ireland/what-are-my-study-options/a-third-level-course-or-a-language-course/",
+        "https://www.irishimmigration.ie/reminder-on-student-finance-requirements-from-30-june-2025/",
+        "https://www.irishimmigration.ie/registering-your-immigration-permission/how-to-register-your-immigration-permission-for-the-first-time/required-documents/"
+      ],
+      "next_step": "Capture the currently approved course/provider, duration and applicable programme-list regime, nationality/visa branch, tuition and financial-proof instructions. Verify any course age/education admissions separately; do not present a USD cash estimate as the official threshold."
+    },
+    "main:dk-positivelist": {
+      "finding": "The cited Pay Limit Scheme uses a Danish job offer and remuneration. The combined baseline label also includes the Positive List. Establish the applicable list/version or salary scheme separately.",
+      "sources": [
+        "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work/Pay-Limit-Scheme"
+      ],
+      "next_step": "The cited Pay Limit Scheme uses a Danish job offer and remuneration. The combined baseline label also includes the Positive List. Establish the applicable list/version or salary scheme separately."
+    },
+    "main:it-study": {
+      "finding": "Universitaly describes course pre-enrolment and subsequent immigration steps. Admission and a study visa or residence permit are distinct decisions.",
+      "sources": [
+        "https://www.universitaly.it/en/first-steps"
+      ],
+      "next_step": "Universitaly describes course pre-enrolment and subsequent immigration steps. Admission and a study visa or residence permit are distinct decisions."
+    },
+    "main:jp-language-school": {
+      "finding": "The official guidance distinguishes designated institutions/courses and schooling backgrounds for the intended further-study path. It does not establish one USD 28,000 available-cash threshold or a universal 18–99 immigration age interval. Institutional admission, completion of prior education and immigration expense-support proof are different questions. A generic high-school value cannot substitute for the actual institution/course and sponsor evidence.",
+      "sources": [
+        "https://www.studyinjapan.go.jp/en/planning/learn-about-schools/japanese-language-schools/"
+      ],
+      "next_step": "Choose the designated school and Student-status course; obtain its current admissions and ISA/consular financial-support checklist for the applicant. Record exact currency, period and supporter/tuition basis; leave the numeric baseline approximation unapproved."
+    },
+    "main:eu-erasmus": {
+      "finding": "The European Commission describes a jointly delivered master's programme. Verify the selected consortium, award, intake and funding. This record supplies no EU-wide work authorization.",
+      "sources": [
+        "https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters?hl="
+      ],
+      "next_step": "The European Commission describes a jointly delivered master's programme. Verify the selected consortium, award, intake and funding. This record supplies no EU-wide work authorization."
+    },
+    "main:de-study": {
+      "finding": "Germany describes study and subsequent application for a post-graduation job-search permit separately. Do not treat successful admission or graduation as that later permit.",
+      "sources": [
+        "https://www.make-it-in-germany.com/en/visa-recognition/visa-types/studying"
+      ],
+      "next_step": "Germany describes study and subsequent application for a post-graduation job-search permit separately. Do not treat successful admission or graduation as that later permit."
+    },
+    "main:de-ausbildung": {
+      "finding": "The federal portal differentiates dual vocational training and school-based training. It says German law does not prescribe one school qualification for all dual training. Separate company admissions, contract and visa rules.",
+      "sources": [
+        "https://www.make-it-in-germany.com/de/studium-ausbildung/ausbildung-in-deutschland/voraussetzungen?tstamp=1787819042"
+      ],
+      "next_step": "The federal portal differentiates dual vocational training and school-based training. It says German law does not prescribe one school qualification for all dual training. Separate company admissions, contract and visa rules."
+    },
+    "main:fi-vet": {
+      "finding": "The Finnish National Agency for Education describes vocational education and residence separately. Identify the actual provider, language and intake, and obtain the relevant Migri permit rules.",
+      "sources": [
+        "https://www.oph.fi/en/education-and-qualifications/information-study-opportunities-vet-and-residence-finland"
+      ],
+      "next_step": "The Finnish National Agency for Education describes vocational education and residence separately. Identify the actual provider, language and intake, and obtain the relevant Migri permit rules."
+    },
+    "main:pt-d8": {
+      "finding": "AIMA describes a residence permit for remote professional activity for clients or employers outside Portugal. Distinguish the residence-permit evidence from the visa application and any current original-currency financial formula.",
+      "sources": [
+        "https://aima.gov.pt/pt/trabalhar/autorizacao-de-residencia-para-o-exercicio-de-atividade-profissional-prestada-de-forma-remota-com-visto-de-residencia-para-o-exe"
+      ],
+      "next_step": "AIMA describes a residence permit for remote professional activity for clients or employers outside Portugal. Distinguish the residence-permit evidence from the visa application and any current original-currency financial formula."
+    },
+    "main:pt-d7": {
+      "finding": "The Portuguese government describes residence-visa categories for retirees and people living on their own income, among others. This is separate from the remote employment route. Check applicant category and means of subsistence.",
+      "sources": [
+        "https://www.gov.pt/servicos/pedir-um-visto-de-residencia-para-fixacao-de-residencia-de-reformados-religiosos-e-pessoas-que-vivem-de-rendimentos-proprios?_com_liferay_asset_publisher_web_portlet_AssetPublisherPortlet_INSTANCE_5CU7duaKJFwj_mvcPath=%2Fview.jsp"
+      ],
+      "next_step": "The Portuguese government describes residence-visa categories for retirees and people living on their own income, among others. This is separate from the remote employment route. Check applicant category and means of subsistence."
+    },
+    "main:es-dnv": {
+      "finding": "Spanish consular guidance distinguishes the telework visa and a residence-permit application by someone already legally in Spain. Verify worker type, employer or clients, and the applicable filing channel.",
+      "sources": [
+        "https://www.exteriores.gob.es/Embajadas/ottawa/en/ServiciosConsulares/Paginas/Consular/Telework-visa-%28Nomad-visa%29.aspx"
+      ],
+      "next_step": "Spanish consular guidance distinguishes the telework visa and a residence-permit application by someone already legally in Spain. Verify worker type, employer or clients, and the applicable filing channel."
+    },
+    "main:th-dtv": {
+      "finding": "The government DTV explanation specifies financial evidence in THB 500,000 and distinguishes qualifying DTV activities; it does not define a universal USD 14,000 available-cash test. The current embassy notice contains additional material not fully extracted, and a historic national explanation is not proof of today's document/holding-period requirements at every post. Nationality, legal residence, DTV purpose and family basis remain unresolved.",
+      "sources": [
+        "https://thailand.go.th/issue-focus-detail/3---destination-thailand-visa-dtv?hl=en",
+        "https://www.thaiembassy.at/en/coe.html"
+      ],
+      "next_step": "Use the competent applying embassy/e-Visa DTV category to capture the current activity and finance checklist, including account-holder, statement history and family rules. Do not rely on exchange-rate approximation or claim current intake/document completeness from the 2024 page alone."
+    },
+    "main:my-derantau": {
+      "finding": "FAQ v11 sets annual income by actual occupation: technology USD 36,000 and non-technology USD 60,000, not the native USD 2,000 monthly default. It distinguishes remote-employment/freelance evidence and eligible work; broad business/arts labels are insufficient. Main applicants must be over 18; Israeli citizens are excluded. The summary and document text use potentially different boundary wording, so equality must not be guessed. Foreign-source income alone does not prove qualifying contracts.",
+      "sources": [
+        "https://www.mdec.my/api/media/file/DE-Rantau_Pass_FAQ_Version-11_%2029102026.pdf",
+        "https://www.mdec.my/md-programmes/digital-nomad-pass"
+      ],
+      "next_step": "Capture the applicable occupation and contract branch, current annual income evidence and exact inclusion boundary, age/nationality and contract history. Mark older USD 24,000-per-year assumptions as outdated for this observed FAQ; retain evidence version/date without editing upstream records."
+    },
+    "main:no-selfemployed": {
+      "finding": "UDI distinguishes self-employment with a company in Norway in its skilled-worker guidance. Check business location, applicant's actual role and immigration category before mapping funds or income.",
+      "sources": [
+        "https://www.udi.no/en/want-to-apply/work-immigration/skilled-workers"
+      ],
+      "next_step": "UDI distinguishes self-employment with a company in Norway in its skilled-worker guidance. Check business location, applicant's actual role and immigration category before mapping funds or income."
+    },
+    "main:hr-nomad": {
+      "finding": "Croatia's interior ministry defines digital nomads by the foreign business and remote work, with restrictions on local work. Verify the applicant's relationship to that business and the current subsistence measure.",
+      "sources": [
+        "https://mup.gov.hr/aliens-281621/286833?big=1"
+      ],
+      "next_step": "Croatia's interior ministry defines digital nomads by the foreign business and remote work, with restrictions on local work. Verify the applicant's relationship to that business and the current subsistence measure."
+    },
+    "main:si-nomad": {
+      "finding": "Slovenia describes a dedicated temporary residence permit for digital nomads. Employment in Slovenia follows a different route. Confirm the foreign work relationship and effective official means requirements.",
+      "sources": [
+        "https://www.gov.si/en/news/2025-11-21-temporary-residence-permit-for-digital-nomads/"
+      ],
+      "next_step": "Slovenia describes a dedicated temporary residence permit for digital nomads. Employment in Slovenia follows a different route. Confirm the foreign work relationship and effective official means requirements."
+    },
+    "main:eu-seasonal": {
+      "finding": "The Commission describes a contract or binding offer from an employer in the host member state. Choose the member state and its procedure. A single EU-wide offer or permit duration is insufficient.",
+      "sources": [
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/what-category-do-i-fit_en"
+      ],
+      "next_step": "The Commission describes a contract or binding offer from an employer in the host member state. Choose the member state and its procedure. A single EU-wide offer or permit duration is insufficient."
+    },
+    "main:pl-study": {
+      "finding": "The Polish procedure distinguishes actual full-time study or a doctoral programme. Record the approved educational institution and the applicant's relevant financial, admission and residence evidence.",
+      "sources": [
+        "https://mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/study/permit-studies/requirements/"
+      ],
+      "next_step": "The Polish procedure distinguishes actual full-time study or a doctoral programme. Record the approved educational institution and the applicant's relevant financial, admission and residence evidence."
+    },
+    "main:uy-rentista": {
+      "finding": "Verify regular entry and the accepted means-of-livelihood documentation for the exact residence procedure. A general residency procedure alone does not establish a special fixed-USD rentista threshold.",
+      "sources": [
+        "https://www.gub.uy/tramites/residencia-legal-permanente"
+      ],
+      "next_step": "Verify regular entry and the accepted means-of-livelihood documentation for the exact residence procedure. A general residency procedure alone does not establish a special fixed-USD rentista threshold."
+    },
+    "main:nz-seasonal": {
+      "finding": "RSE requires age 18+, a qualifying seasonal contract with an approved RSE employer and normally nationality of specified Pacific countries unless INZ agrees an exception. It is not any trades/no-skills offer for any nationality. The native 99 ceiling was not established, and the offer/skills fields omit sector, employer, nationality and temporary-work restrictions. Other seasonal visas cannot inherit RSE evidence automatically.",
+      "sources": [
+        "https://www.immigration.govt.nz/visas/recognised-seasonal-employer-limited-visa/"
+      ],
+      "next_step": "Decide which seasonal visa this record actually represents. For RSE capture employer, contract, nationality/exception and sector; for another scheme obtain its separate source and predicates. Keep the aggregate catalogue-only until scope is unambiguous."
+    },
+    "main:ec-deposit": {
+      "finding": "Ecuador describes a qualifying fixed-term investment instrument from a recognized institution and specifies a minimum term. Liquid personal savings cannot prove the required instrument.",
+      "sources": [
+        "https://gobec-dev02.gobiernoelectronico.gob.ec/mremh/tramites/concesion-visa-residencia-temporal-inversionista"
+      ],
+      "next_step": "Ecuador describes a qualifying fixed-term investment instrument from a recognized institution and specifies a minimum term. Liquid personal savings cannot prove the required instrument."
+    },
+    "main:ca-suv": {
+      "finding": "IRCC labels the Start-up Visa Program paused. The exception for holders of valid 2025 commitment certificates required applying by 30 June 2026.",
+      "sources": [
+        "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/start-visa.html"
+      ],
+      "next_step": "Exclude from new applicant recommendations at this checkpoint. The baseline's English band and USD savings cannot establish sponsorship, settlement funds by family size, or an active intake."
+    },
+    "main:uk-innovator": {
+      "finding": "The route requires an endorsed innovative, viable and scalable business, age 18+, and applicable personal-maintenance evidence, normally £1,270 held for 28 days. Business funding is distinct from maintenance. The native USD 30,000 cash amount is not this legal threshold or proof of endorsement. The current English requirement is B2 with specified proof/exemptions; a generic band requires a justified mapping.",
+      "sources": [
+        "https://www.gov.uk/innovator-founder-visa/eligibility",
+        "https://www.gov.uk/innovator-founder-visa/knowledge-of-english"
+      ],
+      "next_step": "Verify endorsement, business proposition/funding and maintenance exception/holding period; map actual English evidence. Separate personal living funds from enterprise capital and remove no condition by silent conversion."
+    },
+    "main:jp-business": {
+      "finding": "The amended criteria include JPY 30 million business scale/capital, a qualifying full-time employee and premises. Relevant postgraduate qualification or three years of qualifying management experience are alternatives; the native degree-only test omits that alternative. Required Japanese B2 can be evidenced through the applicant or a qualifying employee, so an applicant-only N2 proxy changes meaning. USD 200,000 available cash is neither the legal currency nor proof of invested business scale. Transitional residents require separate date handling.",
+      "sources": [
+        "https://www.moj.go.jp/isa/applications/resources/10_00237.html",
+        "https://www.moj.go.jp/isa/content/001448070.pdf",
+        "https://www.moj.go.jp/isa/applications/status/businessmanager"
+      ],
+      "next_step": "Capture the current complete criteria and applicant/renewal transition; verify business plan, qualifying employee, invested scale, office and chosen experience/education/language branches. Block semantic promotion until these alternatives and units are represented faithfully."
+    },
+    "main:us-eb5": {
+      "finding": "The statute distinguishes USD 1,050,000 general investment from USD 800,000 for qualifying targeted-employment-area/infrastructure cases, with statutory adjustment dates. The amount concerns a qualifying investment, not ordinary available cash; job creation and lawful-source/at-risk requirements also matter. The native USD 800,000 field therefore cannot serve as a universal EB-5 minimum or a sufficient eligibility test.",
+      "sources": [
+        "https://uscode.house.gov/us/usc/119-136/t8/s1153/"
+      ],
+      "next_step": "Capture current USCIS implementation and statutory effective amounts for the planned filing date; identify TEA/infrastructure status, actual qualifying investment, source/path of funds and jobs. Check visa availability separately. No finding here validates an individual project or investment."
+    },
+    "main:ae-golden": {
+      "finding": "The UAE publishes different categories for investors, entrepreneurs and exceptional talent. Select the category and its own qualifications. The baseline's one USD figure does not cover them all.",
+      "sources": [
+        "https://u.ae/en/information-and-services/visa-and-emirates-id/residence-visas/golden-visa?form=MG0AV3"
+      ],
+      "next_step": "The UAE publishes different categories for investors, entrepreneurs and exceptional talent. Select the category and its own qualifications. The baseline's one USD figure does not cover them all."
+    },
+    "main:al-nomad": {
+      "finding": "The original Interior Ministry directory is a starting point for the unique permit. Locate the operative digital-mobile-worker provision and current income proof. The search also returned proposed legislation, which cannot establish the effective rule.",
+      "sources": [
+        "https://mb.gov.al/en/procedura-dhe-dokumentacioni-per-pajisjen-me-leje-qendrimi-dhe-leje-unike-residence-unique-permit-al-en/"
+      ],
+      "next_step": "The original Interior Ministry directory is a starting point for the unique permit. Locate the operative digital-mobile-worker provision and current income proof. The search also returned proposed legislation, which cannot establish the effective rule."
+    },
+    "main:ad-passive": {
+      "finding": "The government has a specific initial residence-without-work procedure. The reviewed search also returned housing and entrepreneur programmes. Obtain the current passive-residence instrument, dates and household requirements before binding amounts.",
+      "sources": [
+        "https://www.govern.ad/ca/tematiques/immigracio/residencia/residencia-sense-treball-autoritzacio-inicial"
+      ],
+      "next_step": "The government has a specific initial residence-without-work procedure. The reviewed search also returned housing and entrepreneur programmes. Obtain the current passive-residence instrument, dates and household requirements before binding amounts."
+    },
+    "main:at-bluecard": {
+      "finding": "Baseline EUR55,678 is corroborated numerically, but its inclusion wording needs reconciliation with the source. minDeg:3 alone excludes the ICT alternative; jobOffer does not prove job/qualification match, duration or AMS outcome.",
+      "sources": [
+        "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/eubluecard/",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-austria_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:at-selfemployed": {
+      "finding": "Austria describes the broader economic benefit for a self-employed key worker. Start-up founders have separate requirements. Test the correct category and evidence, not just individual savings.",
+      "sources": [
+        "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/self-employedkeyworkers/"
+      ],
+      "next_step": "Austria describes the broader economic benefit for a self-employed key worker. Start-up founders have separate requirements. Test the correct category and evidence, not just individual savings."
+    },
+    "main:be-bluecard": {
+      "finding": "Baseline Brussels ≈EUR4,700/month and other regions ≈EUR64–69k/year cannot be validated from this dated source. A country-only salary field is inadequate: record work region, year and pay period; do not aggregate the regions or assert the baseline amounts current.",
+      "sources": [
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-belgium_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:be-singlepermit": {
+      "finding": "Belgium's portal distinguishes an employer applying for a non-EEA/Swiss worker and the duration of work. Verify the competent region and specific category of single permit.",
+      "sources": [
+        "https://www.workinginbelgium.fgov.be/en/home.html"
+      ],
+      "next_step": "Belgium's portal distinguishes an employer applying for a non-EEA/Swiss worker and the duration of work. Verify the competent region and specific category of single permit."
+    },
+    "main:be-profcard": {
+      "finding": "Determine the competent Belgian region for an independent professional and any exemption. Employee residence documents or Blue Card forms cannot establish a professional card.",
+      "sources": [
+        "https://emiratsarabesunis.diplomatie.belgium.be/en/travel-belgium/visa-belgium/professional-card"
+      ],
+      "next_step": "Determine the competent Belgian region for an independent professional and any exemption. Employee residence documents or Blue Card forms cannot establish a professional card."
+    },
+    "main:bg-bluecard": {
+      "finding": "The baseline multiplier is supported only at the stated source scope; its five-year validity, euro transition, employer exemptions and other narrative claims are not approved by this review. Preserve currency/year unknowns; no BGN-to-EUR conversion can establish a legal threshold.",
+      "sources": [
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-bulgaria_en",
+        "https://www.mlsp.government.bg/sinya-karta-na-es"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:bg-singlepermit": {
+      "finding": "Separate the employer-side authorization and the applicant's residence steps. A single global offer flag cannot establish Bulgaria's national single-permit procedure.",
+      "sources": [
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/employed-worker-bulgaria_en"
+      ],
+      "next_step": "Separate the employer-side authorization and the applicant's residence steps. A single global offer flag cannot establish Bulgaria's national single-permit procedure."
+    },
+    "main:bg-startup": {
+      "finding": "The Bulgarian ministry describes certification of an innovative or high-tech project as a possible basis for a residence application. The certificate and resulting permit are separate from personal savings.",
+      "sources": [
+        "https://www.mig.government.bg/3263-issuance-of-a-sertificate-for-a-high-tech-and-or-innovative-project-startup-visa/?lang=en"
+      ],
+      "next_step": "The Bulgarian ministry describes certification of an innovative or high-tech project as a possible basis for a residence application. The certificate and resulting permit are separate from personal savings."
+    },
+    "main:hr-bluecard": {
+      "finding": "The baseline warning about older English information is substantiated. Its original MUP deep link redirected to a general homepage during checking. Need an exact statutory paragraph and applicable statistical notice; no degree-only exclusion or Boolean-offer substitution.",
+      "sources": [
+        "https://narodne-novine.nn.hr/clanci/sluzbeni/2025_03_40_545.html",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-croatia_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:hr-work": {
+      "finding": "Croatia's Ministry of the Interior describes permits for specific work and employer, labour-market procedure and defined exceptions.",
+      "sources": [
+        "https://mup.gov.hr/aliens-281621/stay-and-work/work-of-third-country-nationals/281663"
+      ],
+      "next_step": "A generic offer supplies neither employer and job identity nor the applicable permit branch. Bind an exact section for the intended application rather than transferring another country's threshold."
+    },
+    "main:cy-nomad": {
+      "finding": "The Cyprus Migration Department describes third-country nationals carrying out location-independent work. Verify the foreign employer or clients, the actual income basis and the programme's current admission capacity.",
+      "sources": [
+        "https://www.gov.cy/mip-md/en/documents/digital-nomads-and-family-members/"
+      ],
+      "next_step": "The Cyprus Migration Department describes third-country nationals carrying out location-independent work. Verify the foreign employer or clients, the actual income basis and the programme's current admission capacity."
+    },
+    "main:cy-bluecard": {
+      "finding": "The old EC zero-admissions text cannot justify treating the route as unavailable. Baseline generic tech/science/healthcare/engineering skills are broader than these sectors: healthcare/engineering alone is not sector proof. Capture the official page directly and verify contract and implementing decrees before executable use.",
+      "sources": [
+        "https://www.gov.cy/en/migration/press-release-by-the-deputy-ministry-of-migration-and-international-protection-on-the-eu-blue-card/",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-cyprus_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:cy-singlepermit": {
+      "finding": "Cyprus lists occupation-specific procedures in its general remunerated-employment guidance. Determine the job category and entry/application procedure instead of treating any offer as sufficient.",
+      "sources": [
+        "https://www.gov.cy/mip-md/en/documents/remunerated-employment-single-permit-gen/"
+      ],
+      "next_step": "Cyprus lists occupation-specific procedures in its general remunerated-employment guidance. Determine the job category and entry/application procedure instead of treating any offer as sufficient."
+    },
+    "main:cy-invest-pr": {
+      "finding": "The investor permit distinguishes investment forms, including qualifying share capital in a Cyprus company. Bind the actual category, investment transaction and retention conditions.",
+      "sources": [
+        "https://www.gov.cy/mip-md/en/documents/companies-investors-permanent-residence-3/immigration-permits-for-investors/"
+      ],
+      "next_step": "The investor permit distinguishes investment forms, including qualifying share capital in a Cyprus company. Bind the actual category, investment transaction and retention conditions."
+    },
+    "main:cz-employeecard": {
+      "finding": "The Czech Interior Ministry lists acceptable proof of the work relationship, including a qualifying contract, work-activity agreement or preliminary agreement. It distinguishes an excluded agreement type.",
+      "sources": [
+        "https://ipc.gov.cz/en/forms-and-documents/documents/proof-of-work-relation/"
+      ],
+      "next_step": "Offer=true cannot differentiate documents, issuer or jurisdiction. Enumerate accepted forms, vacancy/exception and dates. The signed contract rule for Sweden cannot be reused as a Czech rule."
+    },
+    "main:cz-bluecard": {
+      "finding": "Preserve the internal 6-/12-month conflict and application-location distinction, rather than selecting whichever suits a recommendation. minDeg does not represent documented skills alternatives. Need statutory resolution and dated salary notice; no current hard-coded CZK amount is verified here.",
+      "sources": [
+        "https://ipc.gov.cz/en/visa-and-residence-permit-types/third-country-nationals/long-term-residence-permits/blue-card/"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:dk-startup": {
+      "finding": "SIRI requires active participation in running the business under Start-up Denmark. An entrepreneurial aspiration or a personal-cash threshold cannot establish scheme approval.",
+      "sources": [
+        "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work/Start-up-Denmark/?anchor=E93F382B5F8A48899D96E9539DCA0035C1E1B26E05C14EC4A8FA2D2851159F3D"
+      ],
+      "next_step": "SIRI requires active participation in running the business under Start-up Denmark. An entrepreneurial aspiration or a personal-cash threshold cannot establish scheme approval."
+    },
+    "main:ee-nomad": {
+      "finding": "Distinguish Estonia's D-visa filing rules from its teleworking-specific proof and means schedule. Read the correct dated row rather than converting a general visa subsistence amount.",
+      "sources": [
+        "https://www.vm.ee/en/consular-visa-and-travel-information/visa-information/application-long-stay-d-visa"
+      ],
+      "next_step": "Distinguish Estonia's D-visa filing rules from its teleworking-specific proof and means schedule. Read the correct dated row rather than converting a general visa subsistence amount."
+    },
+    "main:ee-bluecard": {
+      "finding": "Baseline ≈EUR3,100/2,600 is not validated as current by 2024 figures. Generic skills are not membership of the shortage-occupation list. Employer permission and lower-band occupation need separate evidence and fields.",
+      "sources": [
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-estonia_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:ee-employment": {
+      "finding": "The EU country portal separates an Estonian residence permit for employment and employer obligations. Check the national authority and the applicant/employer route before treating an offer as evidence.",
+      "sources": [
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/employed-worker-estonia_en"
+      ],
+      "next_step": "The EU country portal separates an Estonian residence permit for employment and employer obligations. Check the national authority and the applicant/employer route before treating an offer as evidence."
+    },
+    "main:ee-startup": {
+      "finding": "The programme operator describes the Estonian statutory start-up definition. An eligible business assessment and an individual visa or residence decision require separate evidence.",
+      "sources": [
+        "https://startupestonia.ee/et/startup-visa/"
+      ],
+      "next_step": "The programme operator describes the Estonian statutory start-up definition. An eligible business assessment and an individual visa or residence decision require separate evidence."
+    },
+    "main:fi-bluecard": {
+      "finding": "Baseline amount and broad degree/experience distinction are corroborated. degOrWorkExp:5 lacks equivalence/occupation validation; contract duration and confirmed employment are absent from raw req. Permanent-residence claims in the narrative were not checked.",
+      "sources": [
+        "https://migri.fi/en/eu-blue-card",
+        "https://migri.fi/eu-blue-card"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:fi-specialist": {
+      "finding": "Migri publishes a distinct specialist permit for work requiring particular expertise and an applicable salary. Check the job and effective euro threshold instead of substituting an English or sector band.",
+      "sources": [
+        "https://migri.fi/en/residence-permit-for-a-specialist"
+      ],
+      "next_step": "Migri publishes a distinct specialist permit for work requiring particular expertise and an applicable salary. Check the job and effective euro threshold instead of substituting an English or sector band."
+    },
+    "main:fi-entrepreneur": {
+      "finding": "Migri differentiates entrepreneur and start-up entrepreneur. Verify the actual business and branch, including the Business Finland eligibility statement where applicable.",
+      "sources": [
+        "https://migri.fi/en/entrepreneur-and-startup-entrepreneur"
+      ],
+      "next_step": "Migri differentiates entrepreneur and start-up entrepreneur. Verify the actual business and branch, including the Business Finland eligibility statement where applicable."
+    },
+    "main:fr-bluecard": {
+      "finding": "Do not confuse Blue Card with the separate qualified-employee talent category on the same page or its lower threshold. A generic five-year alternative misses occupational exceptions and equivalence; raw jobOffer is weaker than the stated contract condition.",
+      "sources": [
+        "https://www.service-public.gouv.fr/particuliers/vosdroits/F16922?lang=en",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-france_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:fr-talent-employee": {
+      "finding": "France-Visas distinguishes the qualified-employee or innovative-enterprise category from other talent permits. Verify the specific contract, qualification and remuneration for that category.",
+      "sources": [
+        "https://www.service-public.gouv.fr/particuliers/vosdroits/F16922"
+      ],
+      "next_step": "France-Visas distinguishes the qualified-employee or innovative-enterprise category from other talent permits. Verify the specific contract, qualification and remuneration for that category."
+    },
+    "main:fr-entrepreneur": {
+      "finding": "France-Visas sets activity-specific financial evidence for self-employment or a liberal profession, including resources for an existing activity. A fixed USD bank balance cannot establish the relevant test.",
+      "sources": [
+        "https://france-visas.gouv.fr/en/web/france-visas/activite-non-salariee-ou-liberale?delta=20&p_l_back_url=%2Fweb%2Ffrance-visas%2Frechercher%3Fq%3D%E6%8E%92%E5%88%973%E6%8E%92%E5%88%975%E7%8E%A9%E6%B3%95%E3%80%90google%E8%B0%B7%E6%AD%8C%E9%9C%B8%E5%B1%8F%E6%8A%80%E6%9C%AF-QQ%E2%92%8F%E2%92%887.5%E2%92%882%E2%92%89%E2%92%8C%E3%80%91%E8%85%BE%E9%BE%99%E7%BB%8F%E7%90%86%E6%9D%8E%E5%93%A5%E7%AE%80%E5%8E%86%E5%9B%BE%E7%89%87%E3%80%90google%E8%B0%B7%E6%AD%8C%E9%9C%B8%E5%B1%8F%E6%8A%80%E6%9C%AF-QQ8%E2%92%896%E2%92%8E%E2%92%8E%EF%BC%90%D0%B1%E2%92%8F%E3%80%91%E4%BD%93%E8%82%B2%E5%BD%A9%E7%A5%A8%E5%BC%80%E5%BD%A9%E7%A5%A8%E7%BB%93%E6%9E%9C25176%E6%9C%9F%E3%80%90google%E8%B0%B7%E6%AD%8C%E9%9C%B8%E5%B1%8F%E6%8A%80%E6%9C%AF-QQ7%E2%92%8B70%E2%92%8A7.%D0%91%E2%92%88%D0%B7%E3%80%91&start=12"
+      ],
+      "next_step": "France-Visas sets activity-specific financial evidence for self-employment or a liberal profession, including resources for an existing activity. A fixed USD bank balance cannot establish the relevant test."
+    },
+    "main:de-bluecard": {
+      "finding": "Baseline ≈EUR50,700/45,900 is broadly numerically consistent but rounded. Mandatory degree in raw req contradicts its own IT narrative. Do not treat all workers with three years' experience as eligible for the lower band or omit recognition/approval requirements.",
+      "sources": [
+        "https://www.make-it-in-germany.com/en/visa-recognition/visa-types/eu-blue-card",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-germany_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:de-skilled": {
+      "finding": "The federal portal identifies skilled employment routes under Sections 18a and 18b. Check the recognized qualification, profession and actual position for the applicable section.",
+      "sources": [
+        "https://www.make-it-in-germany.com/en/visa-residence/types/work-qualified-professionals/print#page=2"
+      ],
+      "next_step": "The federal portal identifies skilled employment routes under Sections 18a and 18b. Check the recognized qualification, profession and actual position for the applicable section."
+    },
+    "main:de-freelance": {
+      "finding": "Germany distinguishes establishing a business from practising a freelance profession. Verify permits and the specific profession or business model instead of assigning one uniform screen.",
+      "sources": [
+        "https://www.make-it-in-germany.com/en/visa-recognition/visa-types/other/self-employment"
+      ],
+      "next_step": "Germany distinguishes establishing a business from practising a freelance profession. Verify permits and the specific profession or business model instead of assigning one uniform screen."
+    },
+    "main:gr-nomad": {
+      "finding": "Greece's foreign ministry describes telework for foreign employers. Obtain the operative income, client and household conditions before approving a monthly USD band.",
+      "sources": [
+        "https://www.mfa.gr/services/working-in-greece-as-a-digital-nomad/"
+      ],
+      "next_step": "Greece's foreign ministry describes telework for foreign employers. Obtain the operative income, client and household conditions before approving a monthly USD band."
+    },
+    "main:gr-employment": {
+      "finding": "The Greek labour ministry identifies employer-sponsored admission for salaried employment and a specific E.4 type. Bind the employer, applicable admission category and actual paperwork.",
+      "sources": [
+        "https://ypergasias.gov.gr/en/labour-relations/individual-employment-relations/work-for-third-country-nationals-in-greece/"
+      ],
+      "next_step": "The Greek labour ministry identifies employer-sponsored admission for salaried employment and a specific E.4 type. Bind the employer, applicable admission category and actual paperwork."
+    },
+    "main:gr-bluecard": {
+      "finding": "Baseline six months is corroborated by the national document, not by its linked older EC text. ≈EUR32k lacks current-year support. Preserve application-stage signature requirements and employer criteria rather than importing another country's signature rule.",
+      "sources": [
+        "https://migration.gov.gr/wp-content/uploads/2024/10/1_%CE%9A%CE%A5%CE%91-%CE%94%CE%99%CE%9A%CE%91%CE%99%CE%9F%CE%9B%CE%9F%CE%93%CE%97%CE%A4%CE%99%CE%9A%CE%A9%CE%9D.pdf#page=3",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-greece_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:gr-fip": {
+      "finding": "The migration ministry homepage and search results did not establish the applicable current means threshold. Obtain the operative financially independent person provision and household basis before review.",
+      "sources": [
+        "https://migration.gov.gr/en/"
+      ],
+      "next_step": "The migration ministry homepage and search results did not establish the applicable current means threshold. Obtain the operative financially independent person provision and household basis before review."
+    },
+    "main:gr-golden": {
+      "finding": "The migration ministry's investor-permit material distinguishes supporting documents and categories. Find the specific investment type and location/date rules before mapping personal funds.",
+      "sources": [
+        "https://migration.gov.gr/en/golden-visa/"
+      ],
+      "next_step": "The migration ministry's investor-permit material distinguishes supporting documents and categories. Find the specific investment type and location/date rules before mapping personal funds."
+    },
+    "main:hu-whitecard": {
+      "finding": "Hungary's authority excludes local gainful activity and holdings in a Hungarian company from White Card eligibility. A broad foreign remote-income flag misses both restrictions.",
+      "sources": [
+        "https://oif.gov.hu/factsheets/white-card-residency-for-digital-nomads"
+      ],
+      "next_step": "Hungary's authority excludes local gainful activity and holdings in a Hungarian company from White Card eligibility. A broad foreign remote-income flag misses both restrictions."
+    },
+    "main:hu-bluecard": {
+      "finding": "Keep baseline ICT3/7 and medical lower-band statements as unresolved candidate claims until primary national text is captured. Changes to guest-worker permits do not independently establish a Blue Card rule. No generic experience substitution or current salary assertion.",
+      "sources": [
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-hungary_en",
+        "https://www.oif.gov.hu/factsheets/eu-blue-card"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:hu-card": {
+      "finding": "The Hungarian Card has particular professional qualification and employment categories. Identify which one applies. A job offer by itself gives no answer.",
+      "sources": [
+        "https://oif.gov.hu/factsheets/residence-permit-for-hungarian-card"
+      ],
+      "next_step": "The Hungarian Card has particular professional qualification and employment categories. Identify which one applies. A job offer by itself gives no answer."
+    },
+    "main:hu-guestinvestor": {
+      "finding": "Hungary's procedure distinguishes an actual qualifying investment and the evidence to submit. Check entry eligibility and the investment alternative before assuming a personal bank balance suffices.",
+      "sources": [
+        "https://oif.gov.hu/en/residence-permit-for-guest-investor"
+      ],
+      "next_step": "Hungary's procedure distinguishes an actual qualifying investment and the evidence to submit. Check entry eligibility and the investment alternative before assuming a personal bank balance suffices."
+    },
+    "main:ie-step": {
+      "finding": "The official programme specifies €50,000 funding, its provenance and an innovative business proposal, with good-character and programme restrictions. A USD 54,000 cash approximation is not the legal euro funding rule or evidence of an acceptable enterprise. The recovered text does not establish the native generic English-band minimum. The page excludes new applications from Russian and Belarusian citizens, a restriction missing from the native pair.",
+      "sources": [
+        "https://www.irishimmigration.ie/coming-to-work-in-ireland/what-are-my-options-for-working-in-ireland/coming-to-work-for-more-than-90-days/start-up-entrepreneur-programme-step/"
+      ],
+      "next_step": "Capture the complete current STEP guidelines and funds/source/ownership requirements, then evaluate the actual proposal and nationality/application branch. Keep English admission assumptions separate; do not treat any funded ordinary business as STEP-eligible."
+    },
+    "main:it-nomad": {
+      "finding": "Italy's integration portal distinguishes income evidence and the contract of a remote worker. Confirm the occupational category and original documentary and financial requirements.",
+      "sources": [
+        "https://integrazionemigranti.gov.it/en-gb/Ricerca-news/Dettaglio-news/id/3835"
+      ],
+      "next_step": "Italy's integration portal distinguishes income evidence and the contract of a remote worker. Confirm the occupational category and original documentary and financial requirements."
+    },
+    "main:it-bluecard": {
+      "finding": "Baseline degree-only req misses experience alternatives; narrative collective-contract pay alone is not a verified complete test. Being outside an annual immigration quota does not itself mean no labour-market check. Baseline quota/procedural timing not comprehensively reviewed.",
+      "sources": [
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-italy_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:it-elective": {
+      "finding": "Italian consular guidance makes elective residence a nonworking route. Confirm passive-support and residence evidence. Do not present it as a way to take local employment.",
+      "sources": [
+        "https://consbrisbane.esteri.it/wp-content/uploads/2024/12/082024-Visa-Checklist.pdf#page=2"
+      ],
+      "next_step": "Italian consular guidance makes elective residence a nonworking route. Confirm passive-support and residence evidence. Do not present it as a way to take local employment."
+    },
+    "main:it-investor": {
+      "finding": "The Italian programme specifies a qualifying investment or donation after arrival. Verify the commitment and actual transaction on the correct branch. Savings alone do not accomplish either.",
+      "sources": [
+        "https://investorvisa.mise.gov.it/index.php/en/investor-visa-how-it-works"
+      ],
+      "next_step": "The Italian programme specifies a qualifying investment or donation after arrival. Verify the commitment and actual transaction on the correct branch. Savings alone do not accomplish either."
+    },
+    "main:lv-remote": {
+      "finding": "Latvia's authority ties this remote-work route to an OECD-state employment or self-employment connection. Record that country and the relevant income evidence.",
+      "sources": [
+        "https://www.pmlp.gov.lv/en/receiving-long-term-visa-remote-work"
+      ],
+      "next_step": "Latvia's authority ties this remote-work route to an OECD-state employment or self-employment connection. Record that country and the relevant income evidence."
+    },
+    "main:lv-bluecard": {
+      "finding": "Baseline ≈EUR2,700/2,200 and claimed 2025 vacancy/positive-opinion procedure remain unverified against usable current national text. EC's no-labour-market-test statement may be stale. Contract, salary base, vacancy process and occupation list require national reconciliation.",
+      "sources": [
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-latvia_en",
+        "https://www.pmlp.gov.lv/en/eu-blue-card"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:lv-employment": {
+      "finding": "Latvia subjects admission and employment of third-country nationals to specific conditions. Check the employer process and right to work for that person. Another Schengen residence permit does not prove that right.",
+      "sources": [
+        "https://www.pmlp.gov.lv/en/employment-foreigners"
+      ],
+      "next_step": "Latvia subjects admission and employment of third-country nationals to specific conditions. Check the employer process and right to work for that person. Another Schengen residence permit does not prove that right."
+    },
+    "main:lv-investor": {
+      "finding": "Latvia describes an investment in a company's share capital. Verify the investment and applicable company category instead of using a generic balance.",
+      "sources": [
+        "https://www.pmlp.gov.lv/en/share-capital-investor"
+      ],
+      "next_step": "Latvia describes an investment in a company's share capital. Verify the investment and applicable company category instead of using a generic balance."
+    },
+    "main:lt-bluecard": {
+      "finding": "Baseline ≈EUR3,600/2,900 has no verified effective quarter/year here. Raw degree requirement misses experience alternatives. Need qualification/occupation definitions and applicable statistical period; do not identify a shortage branch from a loose skill label.",
+      "sources": [
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-lithuania_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:lt-employment": {
+      "finding": "The Commission's Lithuania page distinguishes work permits and labour-market decisions. Cross-check current national requirements and exemptions for the exact application.",
+      "sources": [
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/employed-worker-lithuania_en"
+      ],
+      "next_step": "The Commission's Lithuania page distinguishes work permits and labour-market decisions. Cross-check current national requirements and exemptions for the exact application."
+    },
+    "main:lt-startup": {
+      "finding": "The programme's relocation material directs founders toward the startup visa. Obtain the authority's legally operative business assessment and personal permit requirements before treating the operator as a residence decision-maker.",
+      "sources": [
+        "https://www.startuplithuania.com/entry-to-lithuania/"
+      ],
+      "next_step": "The programme's relocation material directs founders toward the startup visa. Obtain the authority's legally operative business assessment and personal permit requirements before treating the operator as a residence decision-maker."
+    },
+    "main:lu-bluecard": {
+      "finding": "No reviewed source established the baseline universal English level minEng:3 or its finance/tech/business/science whitelist as legal eligibility conditions. Keep employer/professional language requirements separate and do not hard-block other qualifying occupations on this heuristic.",
+      "sources": [
+        "https://guichet.public.lu/en/citoyens/immigration/vivre/non-luxembourg/immigration/pays-tiers/hautement-qualifie/salarie-hautement-qualifie.html",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-luxembourg_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:lu-selfemployed": {
+      "finding": "Luxembourg sets out a two-stage procedure for non-EU self-employed workers staying longer than 90 days. Check prior authorization and the business/professional evidence.",
+      "sources": [
+        "https://guichet.public.lu/en/citoyens/immigration/vivre/non-luxembourg/immigration/pays-tiers/travailleur-independant/independant.html"
+      ],
+      "next_step": "Luxembourg sets out a two-stage procedure for non-EU self-employed workers staying longer than 90 days. Check prior authorization and the business/professional evidence."
+    },
+    "main:mt-nomad": {
+      "finding": "Residency Malta describes foreign-company criteria and excludes some services supplied to a Maltese subsidiary. Verify the client's location and income rules for the applicant's filing date.",
+      "sources": [
+        "https://nomad.residencymalta.gov.mt/nomad-eligibility/"
+      ],
+      "next_step": "Residency Malta describes foreign-company criteria and excludes some services supplied to a Maltese subsidiary. Verify the client's location and income rules for the applicant's filing date."
+    },
+    "main:mt-bluecard": {
+      "finding": "Baseline rounded pay and fixed two-week labour-market-test claim do not form a verified current complete test. Need applicable statistics and process text; no assumption that English being an official language proves an immigration English-score requirement.",
+      "sources": [
+        "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/blue-card/",
+        "https://identita.gov.mt/frequently-asked-questions/expatriates/non-eu-employment/",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-malta_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:mt-kei": {
+      "finding": "Identità restricts the Key Employee Initiative to relevant managerial or highly technical offers in Malta with qualifications or experience. Confirm the actual employer, role and income category.",
+      "sources": [
+        "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/key-employee-initiative/who-is-eligible/"
+      ],
+      "next_step": "Identità restricts the Key Employee Initiative to relevant managerial or highly technical offers in Malta with qualifications or experience. Confirm the actual employer, role and income category."
+    },
+    "main:mt-sei": {
+      "finding": "Identità distinguishes the Specialist Employee Initiative from KEI and requires a Maltese job offer and Single Permit conditions. Verify the specialized role, qualifications and salary.",
+      "sources": [
+        "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/specialist-employee-initiative/who-is-eligible/"
+      ],
+      "next_step": "Identità distinguishes the Specialist Employee Initiative from KEI and requires a Maltese job offer and Single Permit conditions. Verify the specialized role, qualifications and salary."
+    },
+    "main:mt-singlepermit": {
+      "finding": "Identità describes a job offer from a company registered and operating in Malta. The prospective employer must be registered with Jobsplus and submits the application. This is a useful first candidate for a destination-specific follow-up.",
+      "sources": [
+        "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/single-permit/who-is-eligible/"
+      ],
+      "next_step": "The existing hasOffer can be satisfied by an offer anywhere. Ask about the Maltese employer and applicant category. Keep employer registration, filing location, role, documents and other conditions visible. A passing offer check only establishes that one condition."
+    },
+    "main:mt-mprp": {
+      "finding": "Malta's MPRP is a permanent residence programme governed by its own regulations. Distinguish assets, recurring resources, property and contributions; record which dated version applies.",
+      "sources": [
+        "https://residencymalta.gov.mt/wp-content/uploads/2025/02/S.L.-217.26-MPRP-Regulations-Updated-Version.pdf#page=13"
+      ],
+      "next_step": "Malta's MPRP is a permanent residence programme governed by its own regulations. Distinguish assets, recurring resources, property and contributions; record which dated version applies."
+    },
+    "main:mt-grp": {
+      "finding": "Malta's tax authority describes the Global Residence Programme and excludes specified nationality/residence groups. Clarify tax treatment and immigration or work authorization separately.",
+      "sources": [
+        "https://mtca.gov.mt/personal-tax/individual/special-schemes/global-residence-programme-rules"
+      ],
+      "next_step": "Malta's tax authority describes the Global Residence Programme and excludes specified nationality/residence groups. Clarify tax treatment and immigration or work authorization separately."
+    },
+    "main:me-nomad": {
+      "finding": "Montenegro describes a temporary permit for electronic work for a business outside Montenegro. Verify lawful entry and the actual business or employer before comparing funds.",
+      "sources": [
+        "https://digitalnomads.gov.me/article/legal-status-for-nomads?preview_mode=true"
+      ],
+      "next_step": "Montenegro describes a temporary permit for electronic work for a business outside Montenegro. Verify lawful entry and the actual business or employer before comparing funds."
+    },
+    "main:nl-bluecard": {
+      "finding": "Baseline ≈EUR5,900/4,750 is rounded; calling the reduced band simply “recent graduate” is insufficient without its exact criteria. Degree-only req misses alternatives. Do not use the older EC 12-month contract statement or combine holiday pay incorrectly.",
+      "sources": [
+        "https://ind.nl/en/residence-permits/work/european-blue-card-residence-permit",
+        "https://ind.nl/en/documents/01-2026/business-newsletter-18-december-2025.pdf",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-netherlands_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:nl-selfemployed": {
+      "finding": "IND distinguishes a self-employed residence permit and an innovative start-up permit. Determine the applicant's business/profession and applicable assessment before using a common score.",
+      "sources": [
+        "https://ind.nl/en/residence-permits/work/residence-permit-self-employed-person"
+      ],
+      "next_step": "IND distinguishes a self-employed residence permit and an innovative start-up permit. Determine the applicant's business/profession and applicable assessment before using a common score."
+    },
+    "main:pl-bluecard": {
+      "finding": "Baseline ≈PLN160k/year is approximate, not an exact boundary. Generic job offer does not prove concluded contract or Annex1. National Q&A supplies first-application evidence; no need to borrow a salary from a distinct long-term mobility route.",
+      "sources": [
+        "https://mos.cudzoziemcy.gov.pl/en/question-and-answer-database/permits-residence-and-work/eu-blue-card/",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-poland_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:pl-work": {
+      "finding": "Poland's Office for Foreigners distinguishes employer-provided application information and remuneration conditions for temporary residence and work.",
+      "sources": [
+        "https://www.mos.cudzoziemcy.gov.pl/en/question-and-answer-database/permits-residence-and-work/"
+      ],
+      "next_step": "Identify the actual permit and employer first. Bind the relevant annex and wage condition and their effective period. A general offer for an unspecified country supplies neither."
+    },
+    "main:pl-business": {
+      "finding": "Poland describes business activity in Poland and benefit to its economy. Assess the business, its performance or other statutory alternatives. A personal bank balance alone does not prove the test.",
+      "sources": [
+        "https://www.mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/activity-business/"
+      ],
+      "next_step": "Poland describes business activity in Poland and benefit to its economy. Assess the business, its performance or other statutory alternatives. A personal bank balance alone does not prove the test."
+    },
+    "main:pt-bluecard": {
+      "finding": "Direct national capture/statistical notice still needed. Do not substitute generic funds for salary, or automatically assign a 1.2 branch. AIMA's indexed 18-month mobility text is source content, not a fully reconciled current mobility rule; baseline naturalisation/family claims were not reviewed.",
+      "sources": [
+        "https://aima.gov.pt/pt/viver/concessao-de-cartao-azul-ue-e-autorizacao-de-residencia-para-titulares-de-cartao-azul-ue-noutro-estado-membro-art-121-o-a-e-segu",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-portugal_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:pt-highlyqualified": {
+      "finding": "AIMA identifies a separate Article 90 procedure and supporting records. Verify the actual skilled activity and applicable contract and salary branch before mapping any baseline predicate.",
+      "sources": [
+        "https://aima.gov.pt/pt/trabalhar/autorizacao-de-residencia-para-atividade-altamente-qualificada-art-90-o"
+      ],
+      "next_step": "AIMA identifies a separate Article 90 procedure and supporting records. Verify the actual skilled activity and applicable contract and salary branch before mapping any baseline predicate."
+    },
+    "main:pt-employment": {
+      "finding": "Check AIMA's current Article 88 application with the proper residence visa. The initial search included the original 2007 law, which cannot by itself prove the present admission procedure.",
+      "sources": [
+        "https://aima.gov.pt/pt/trabalhar/autorizacao-de-residencia-para-exercicio-de-atividade-profissional-subordinada-com-visto-de-residencia-art-88-o-n-o-1"
+      ],
+      "next_step": "Check AIMA's current Article 88 application with the proper residence visa. The initial search included the original 2007 law, which cannot by itself prove the present admission procedure."
+    },
+    "main:pt-ari": {
+      "finding": "AIMA identifies an investment-based temporary residence procedure for third-country nationals. Match the currently admissible investment type, documentation and timing instead of an undifferentiated capital amount.",
+      "sources": [
+        "https://aima.gov.pt/pt/viver/autorizacao-de-residencia-para-investimento-art-90-o-a"
+      ],
+      "next_step": "AIMA identifies an investment-based temporary residence procedure for third-country nationals. Match the currently admissible investment type, documentation and timing instead of an undifferentiated capital amount."
+    },
+    "main:ro-nomad": {
+      "finding": "The diplomatic visa directory covers many categories. Isolate the digital-nomad provision for foreign work and its specific income reference and period before binding a figure.",
+      "sources": [
+        "https://eviza.mae.ro/home/SupportingDocuments"
+      ],
+      "next_step": "The diplomatic visa directory covers many categories. Isolate the digital-nomad provision for foreign work and its specific income reference and period before binding a figure."
+    },
+    "main:ro-bluecard": {
+      "finding": "Treat baseline one-average statement as a material unverified discrepancy, not an accepted low threshold. WorkinRomania processing, ICT alternative and current remuneration require precise national evidence. Do not infer a body provision's effective date from an old webpage header.",
+      "sources": [
+        "https://igi.mai.gov.ro/en/employment-and-posting/",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-romania_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:ro-work": {
+      "finding": "Romania's government worker portal distinguishes work-visa categories and job-specific conditions. Obtain the applicable authorization and employment documentation for the proposed occupation.",
+      "sources": [
+        "https://workinromania.gov.ro/workinro/default/vize-si-sedere?lang=en"
+      ],
+      "next_step": "Romania's government worker portal distinguishes work-visa categories and job-specific conditions. Obtain the applicable authorization and employment documentation for the proposed occupation."
+    },
+    "main:sk-bluecard": {
+      "finding": "Need prior-calendar-year statistical base, graduation date and branch duration; “recent graduate” is not a timeless status. No blanket absence of labour checks can be inferred from removal of a labour-market test. Replace advisory-only authority assumptions with primary evidence before publication.",
+      "sources": [
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-slovakia_en",
+        "https://mic.iom.sk/en/residence/temporary-residence/236-modra-karta-eu-2.html"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:sk-employment": {
+      "finding": "The Commission's Slovakia country page identifies the national employment-residence process. The upstream IOM information site is supplemental. Obtain the current national issuer rule for the relevant permit.",
+      "sources": [
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/employed-worker-slovakia_en"
+      ],
+      "next_step": "The Commission's Slovakia country page identifies the national employment-residence process. The upstream IOM information site is supplemental. Obtain the current national issuer rule for the relevant permit."
+    },
+    "main:sk-business": {
+      "finding": "Slovakia's economy ministry identifies a business plan in the residence application. Verify required approval and business evidence instead of inferring eligibility from available cash.",
+      "sources": [
+        "https://www.economy.gov.sk/podnikatelske-prostredie/cudzinci-foreigners/foreigners-running-a-business-in-the-slovak-republic"
+      ],
+      "next_step": "Slovakia's economy ministry identifies a business plan in the residence application. Verify required approval and business evidence instead of inferring eligibility from available cash."
+    },
+    "main:si-bluecard": {
+      "finding": "Baseline qualitative reform is corroborated; older EC contract/pay text conflicts. Need precise wage notice and branch-specific qualifications/ICT evidence, plus employer conditions. A six-month Boolean contract alone is not a complete eligibility test.",
+      "sources": [
+        "https://www.ess.gov.si/delodajalci/zaposlovanje-tujcev-iz-tretjih-drzav/enotno-dovoljenje/modra-karta-eu/",
+        "https://www.uradni-list.si/glasilo-uradni-list-rs/vsebina/2025-01-1286/zakon-o-spremembah-in-dopolnitvah-zakona-o-zaposlovanju-samozaposlovanju-in-delu-tujcev-zzsdt-e",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-slovenia_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:si-singlepermit": {
+      "finding": "Slovenia's Employment Service describes its consent role in the single-permit process. Identify the applicable consent and employer before matching a job offer.",
+      "sources": [
+        "https://www.ess.gov.si/en/jobseekers/employment-of-non-eu-migrant-workers/work-in-slovenia/single-permit/"
+      ],
+      "next_step": "Slovenia's Employment Service describes its consent role in the single-permit process. Identify the applicable consent and employer before matching a job offer."
+    },
+    "main:es-nlv": {
+      "finding": "Spain's consular guidance explicitly restricts this category to residence without gainful employment. Check household resources in their official units. Exclude local employment recommendations.",
+      "sources": [
+        "https://exteriores.gob.es/Consulados/washington/en/ServiciosConsulares/Paginas/Consular/Visado-de-residencia-no-lucrativa.aspx"
+      ],
+      "next_step": "Spain's consular guidance explicitly restricts this category to residence without gainful employment. Check household resources in their official units. Exclude local employment recommendations."
+    },
+    "main:se-bluecard": {
+      "finding": "A missing signature is not satisfied by jobOffer:true. Need exact amount/date, duration and both signatures. This is main:se-bluecard, not ordinary main:se-work; approval/evidence for either route does not automatically approve the other. Baseline permanent-residence/validity narrative was not fully reviewed.",
+      "sources": [
+        "https://www.migrationsverket.se/en/you-want-to-apply/work/employee-or-self-employed/eu-blue-cards.html",
+        "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-sweden_en"
+      ],
+      "next_step": "Confirm the country-specific job, qualifications, current pay basis and permit requirements with the issuing authority."
+    },
+    "main:se-selfemployed": {
+      "finding": "Sweden requires funds held in the applicant's name and distinguishes business resources and self-support. Verify the original SEK requirements and dependants for this self-employment route.",
+      "sources": [
+        "https://www.migrationsverket.se/en/you-want-to-apply/work/employee-or-self-employed/self-employed-people.html"
+      ],
+      "next_step": "Sweden requires funds held in the applicant's name and distinguishes business resources and self-support. Verify the original SEK requirements and dependants for this self-employment route."
+    },
+    "main:ch-selfemployed": {
+      "finding": "Swiss admission for self-employed third-country nationals requires a specifically justified case. Obtain the competent canton/SEM criteria and distinguish it from posted workers or EU/EFTA rules.",
+      "sources": [
+        "https://www.sem.admin.ch/dam/en/sd-web/cmA1JoMin1JJ/weisungen-aig-kap4.pdf#page=69"
+      ],
+      "next_step": "Swiss admission for self-employed third-country nationals requires a specifically justified case. Obtain the competent canton/SEM criteria and distinguish it from posted workers or EU/EFTA rules."
+    },
+    "main:tr-cbi": {
+      "finding": "Türkiye treats property-based citizenship as a specific acquisition procedure. Verify eligible property, actual investment and holding obligation. It is not a liquid-savings visa.",
+      "sources": [
+        "https://www.invest.gov.tr/en/investmentguide/pages/acquiring-property-and-citizenship.aspx"
+      ],
+      "next_step": "Türkiye treats property-based citizenship as a specific acquisition procedure. Verify eligible property, actual investment and holding obligation. It is not a liquid-savings visa."
+    },
+    "main:au-sid482": {
+      "finding": "One year of work in the nominated occupation or a related field has narrow source support. The route also needs an approved sponsor/nomination and the selected stream's occupation, pay, skills and English rules/exemptions. The native generic work years, job-offer Boolean and English band do not establish nominated relevant experience, formal English proof or a qualifying sponsor. Other 482 streams require their own conditions.",
+      "sources": [
+        "https://immi.homeaffairs.gov.au/Visa-subsite/Pages/work/482-core-skills-stream.aspx"
+      ],
+      "next_step": "Select the stream and capture its current full eligibility and legislative English instrument. Verify employer/nomination, occupation, remuneration, relevant experience timing and skills assessment; do not approve the whole subclass from the Core Skills excerpt."
+    },
+    "main:au-858": {
+      "finding": "National Innovation subclass 858 involves invitation and an exceptional-achievement evidentiary standard. An EOI or an invitation-round priority is not a personal eligibility assessment. A generic postgraduate degree, English band and broad skill field do not establish internationally recognized achievement, nomination or the applicable English treatment. The captured legislative compilation is dated and must be checked against the filing date.",
+      "sources": [
+        "https://immi.homeaffairs.gov.au/visas/working-in-australia/visas-for-innovation/national-innovation-visa/current-invitation-round",
+        "https://www.legislation.gov.au/F1996B03551/2026-01-22/2026-01-22/text/original/epub/OEBPS/document_3/document_3.html"
+      ],
+      "next_step": "Capture the current 858 eligibility/nomination and English provisions and the actual invitation requirements, distinguish EOI priorities from grant criteria, and document achievement/recognition. Do not assume a master's STEM applicant satisfies NIV."
+    },
+    "main:ca-pnp": {
+      "finding": "PNP is an aggregate of province/territory streams with Express Entry and non-Express Entry processes, not one national English-plus-one-year-plus-offer rule. Actual provincial nomination and the selected stream's criteria matter; a generic offer does not prove them. Some stream conditions differ materially, so evidence for one province cannot validate every catalogue route under this ID.",
+      "sources": [
+        "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/provincial-nominees.html"
+      ],
+      "next_step": "Select province and currently open stream; obtain its issuing-authority requirements and nomination path plus applicable federal requirements. Verify language, work and offer only within that branch. Retain the aggregate as a discovery pointer until its evaluable meaning is defined."
+    },
+    "main:mx-temporary": {
+      "finding": "Mexico directs applicants to their consulate for evidence of economic solvency and lawful stay. Verify the actual office, instrument, averaging period and current legal unit.",
+      "sources": [
+        "https://www.gob.mx/tramites/ficha/visa-de-residencia-temporal/SRE260"
+      ],
+      "next_step": "Mexico directs applicants to their consulate for evidence of economic solvency and lawful stay. Verify the actual office, instrument, averaging period and current legal unit."
+    },
+    "main:pa-investor": {
+      "finding": "The September 2026 Official Gazette identifies a replacement decree for qualified-investor residence. Check its effective/transition clauses and qualifying investment directly before mapping old thresholds.",
+      "sources": [
+        "https://www.gacetaoficial.gob.pa/storage/gacetas/2026/09/30613/105241.pdf#page=1"
+      ],
+      "next_step": "The September 2026 Official Gazette identifies a replacement decree for qualified-investor residence. Check its effective/transition clauses and qualifying investment directly before mapping old thresholds."
+    },
+    "main:my-mm2h": {
+      "finding": "The federal programme distinguishes Silver, Gold, Platinum and SEZ/SFZ arrangements. Silver's USD 150,000 is a fixed deposit, not uncommitted available cash, and accompanies property purchase/stay and other conditions. Standard tiers use a 25+ main-applicant age, while special-zone arrangements differ; the native 18–99 range is not a faithful general threshold. A single deposit number does not establish all tier eligibility.",
+      "sources": [
+        "https://www.mm2h.gov.my/category/overview"
+      ],
+      "next_step": "Select the tier and jurisdiction, capture the complete current terms, deposit ownership/placement/withdrawal and property/stay obligations, and verify applicant age/nationality. Do not merge federal and state/special-zone programmes or infer an official 99 ceiling."
+    },
+    "main:nz-aip": {
+      "finding": "The official categories specify NZD 5 million Growth or NZD 10 million Balanced, qualifying investments and different investment/residence periods. Available USD 3 million does not encode the legal amount, category, ownership/source or actual acceptable investment. The native 18–99 age interval was not established as the route's legal admission rule. Holding cash alone cannot demonstrate investment completion or ongoing conditions.",
+      "sources": [
+        "https://www.immigration.govt.nz/visas/active-investor-plus-visa/"
+      ],
+      "next_step": "Select Growth/Balanced and verify funds ownership, lawful source, transfer and acceptable invested assets, timing and residence obligations. Capture applicable family/admissibility requirements; do not approve by exchange-rate or portfolio-label approximation."
+    },
+    "main:ph-srrv": {
+      "finding": "The current table separates ages 40–49 and 50+, and pensioner from non-pensioner. Classic non-pensioner deposits are USD 50,000 versus USD 30,000; pensioner deposits are USD 25,000 versus USD 15,000, with qualifying pension evidence. Thus age 40+ plus USD 30,000 cash does not represent every route, especially a non-pensioner aged 40–49. These are visa deposits, not a general cash balance; the 99 maximum has no established source.",
+      "sources": [
+        "https://www.pra.gov.ph/SRRVisa"
+      ],
+      "next_step": "Choose SRRV category, exact age and pension/dependant basis; capture current deposit placement, pension and nationality/admissibility rules and confirm intake/effective applicability with PRA. Keep the current table distinct from an approval of an applicant."
+    },
+    "main:ph-sirv": {
+      "finding": "The charter supports foreign nationals aged at least 21 with the capacity to invest USD 75,000 under the programme. This is a qualifying investment/retention process, not merely USD 75,000 in available savings. The record's 99-year ceiling has no established official basis. Current permitted investment forms, holding/renewal and admissibility rules were not fully recovered, and a 2024 charter is not proof that no 2026 change exists.",
+      "sources": [
+        "https://www.boi.gov.ph/wp-content/uploads/2025/01/2nd-Edition-2024-Citizens-Charter.pdf#page=44"
+      ],
+      "next_step": "Obtain BOI's current SIRV rules/checklist and any amendments, confirm current intake and eligible investment instruments, source/transfer/retention and applicant nationality. Do not use the charter excerpt as complete present-day approval evidence."
+    },
+    "main:kr-f1d": {
+      "finding": "The official extract describes foreign remote work, at least one year in the relevant industry and income linked to twice the previous year's Korean GNI, alongside insurance and other requirements. A fixed USD 6,000 monthly threshold is not that annually updated KRW/reference-year test. Generic work years and foreign-source remote income omit employer/industry context and the relevant annual evidence. A valid 2026 amount was not established from a complete current notice.",
+      "sources": [
+        "https://overseas.mofa.go.kr/ph-en/brd/m_3277/view.do?seq=738705"
+      ],
+      "next_step": "Capture the competent consulate's current F-1-D checklist and the applicable GNI reference/amount, industry experience, overseas contract and insurance. Do not copy a stale USD conversion or ambiguous extracted unit into a genuine assertion."
+    },
+    "main:kr-toptier": {
+      "finding": "The 2025 announcement ties a top-100 master's/doctorate to substantial branch-specific career/research evidence and high remuneration, not just degree, rank and job offer. It describes experience alternatives, including eight years with specified leading-company history or a doctoral/research branch, and a multiple-of-GNI income requirement. Later field expansion needs full current capture. The native three broad skills neither select the authorized sector nor prove the institution/rank reference and qualifying employment.",
+      "sources": [
+        "https://www.immigration.go.kr/bbs/immigration/220/593819/artclView.do",
+        "https://www.moj.go.kr/bbs/immigration/214/607306/artclView.do"
+      ],
+      "next_step": "Capture the current consolidated programme/2026 sector rules, ranking source/date, actual degree, career/employer/research history, salary and recommendation requirements. Do not approve from the older announcement or a top-100 Boolean alone."
+    },
+    "main:th-ltr": {
+      "finding": "LTR has four materially different applicant groups. Work-from-Thailand professionals use annual/history-based income and qualifying overseas-employer conditions; the page distinguishes USD 80,000 from a USD 40,000 route with additional qualifications. Pensioner and highly skilled categories have different age/income/employment rules. The native USD 6,700 monthly active-or-passive foreign-income predicate is not a universal LTR test or proof of the required history, employer and insurance.",
+      "sources": [
+        "https://ltr.boi.go.th/",
+        "https://ltr.boi.go.th/documents/BOI-brochure%202025-LTR.pdf"
+      ],
+      "next_step": "Select an LTR group and capture its current annual income, history, employer/investment/qualification, age and insurance conditions. Separate active remote work from pension/passive income rather than approving the aggregate through a monthly conversion."
+    },
+    "main:us-eb1a": {
+      "finding": "EB-1A concerns extraordinary ability evidenced by sustained national/international acclaim and continued work in the field; self-petition does not mean evidence-free eligibility. Native postgraduate degree, English band and broad skill labels do not prove the legal standard. The listed fields include athletics, so the baseline skill list is not the legal scope. Do not borrow the separate outstanding-professor/researcher experience test.",
+      "sources": [
+        "https://travel.state.gov/content/travel/en/us-visas/immigrate/employment-based-immigrant-visas.html",
+        "https://content.govdelivery.com/accounts/USDHSCIS/bulletins/3b985b1"
+      ],
+      "next_step": "Capture the current USCIS extraordinary-ability evidence and final-merits rules, distinguish EB-1A from other EB-1 categories, and bind actual acclaim/continued-field evidence. Keep visa availability and admissibility separate from a preliminary field match."
+    },
+    "student:jp-language-school": {
+      "finding": "no universal 18–35 rule, N5/150-hour rule or CNY 30,000–50,000 financial threshold was established by these pages. Baseline predicates test a generic school offer, cash band and willingness to study, not designation, visa conditions or actual affordability. Chinese nationality is not itself a verified admission decision.",
+      "sources": [
+        "https://www.studyinjapan.go.jp/en/planning/learn-about-schools/japanese-language-schools/",
+        "https://www.studyinjapan.go.jp/en/work-in-japan/part-time-jobs/"
+      ],
+      "next_step": "Choose an actual designated school/intake and primary admissions requirements. Retain education-route/catalogue identity; do not approve the generic financial predicate as statutory eligibility."
+    },
+    "student:ca-coop": {
+      "finding": "a college offer, CNY tuition band, IELTS-like category and willingness to study are not those requirements. The record's older separate-permit wording needs revision. Co-op does not prove PGWP eligibility; no particular college/course or current PGWP entitlement was reviewed.",
+      "sources": [
+        "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/intern.html"
+      ],
+      "next_step": "Select a DLI and exact course, bind its required placement, and review PGWP separately. Do not equate any public-college admission with work or immigration approval."
+    },
+    "student:de-ausbildung": {
+      "finding": "do not apply a generic 18–35 admission cap to the contracted-training route. A generic training offer and B1 category do not establish the actual contract, assessed language or livelihood. Tuition-free does not mean cost-free. Visa need depends on nationality/status.",
+      "sources": [
+        "https://www.make-it-in-germany.com/en/visa-recognition/visa-types/training"
+      ],
+      "next_step": "Review an actual occupation, training contract and funding evidence. Keep training versus job search distinct; do not import the latter's age rule into this record."
+    },
+    "student:au-whv-462": {
+      "finding": "a baseline true ballot check is not evidence that a person registered, was selected or can apply now. The CNY startup band and broad English category do not establish actual visa finances/accepted English evidence. Ballot age is not a full visa eligibility review.",
+      "sources": [
+        "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-462",
+        "https://immi.homeaffairs.gov.au/what-we-do/whm-program/latest-news/new-work-and-holiday-subclass-462-visa-pre-application-process?hl=zh-CN",
+        "https://china.embassy.gov.au/bjng/WHV2026-27EN.html"
+      ],
+      "next_step": "Obtain a readable current country-specific checklist and actual registration/invitation facts. Leave application availability unresolved pending fresh capture; preserve the distinction from main:au-whv462."
+    },
+    "student:nz-whv": {
+      "finding": "refusing manual work is a preference, not general visa ineligibility; a CNY cash band does not prove NZD funds. Nationality, location, prior New Zealand working holiday and reopening are not checked by the three native predicates. Do not merge this with the conflicting Main record.",
+      "sources": [
+        "https://www.immigration.govt.nz/visas/china-working-holiday-visa/"
+      ],
+      "next_step": "Keep the age assertion narrowly source-linked, but review all missing conditions and actual reopening before enabling application-oriented recommendations."
+    },
+    "student:ie-whv": {
+      "finding": "the native age 18–30, broad English and cash checks can incorrectly suggest a Mainland Chinese user qualifies. One universal age, educational condition, quota or application period cannot represent every partner arrangement.",
+      "sources": [
+        "https://www.irishimmigration.ie/coming-to-work-in-ireland/what-are-my-options-for-working-in-ireland/coming-to-work-for-more-than-90-days/working-holidays-in-ireland/",
+        "https://api.ireland.ie/en/dfa/visas-for-ireland/working-holiday-authorisation/"
+      ],
+      "next_step": "Obtain the applicant's actual eligible passport and current responsible mission's scheme. Until then retain a restricted scheme directory, not a China-wide employment route; record direct-capture failure honestly."
+    },
+    "student:au-vet": {
+      "finding": "the generic school-offer, annual CNY tuition band and study preference cannot establish course registration, visa eligibility or total costs. No individual CRICOS course, provider intake, language score or graduate-work entitlement was verified. Nationality and visa history may change documentation requirements.",
+      "sources": [
+        "https://www.studyaustralia.gov.au/en/plan-your-studies/vocational-education-and-training",
+        "https://www.studyaustralia.gov.au/en/plan-your-move/your-guide-to-visas/student-visa-subclass-500"
+      ],
+      "next_step": "Select an actual registered course/provider, verify admission and current visa evidence separately, and keep subsequent skilled/graduate employment conditional. Do not classify willingness to study as a legal test."
+    },
+    "student:us-j1-itp": {
+      "finding": "native Trainee checks merely test recent/alumni status and education above high school; they do not measure either experience alternative. employer or sponsor alone does not establish a designated sponsor, host and approved plan. A generic 18–40 rule was not established. Visa issuance/nationality restrictions were not comprehensively reviewed.",
+      "sources": [
+        "https://j1visa.state.gov/programs/intern",
+        "https://j1visa.state.gov/programs/trainee"
+      ],
+      "next_step": "Retain two explicit branches, capture designated-sponsor and plan evidence and correct experience modeling under a confirmed repair SPEC before approval."
+    },
+    "student:nl-aupair": {
+      "finding": "native age 18 <= age <= 30 admits unsupported ages 26–30. A school offer or mere absence of a host-family objection is not a recognized sponsor/host. Marital/children, previous residence and host safeguards are absent.",
+      "sources": [
+        "https://ind.nl/en/residence-permits/au-pair-and-exchange/residence-permit-au-pair",
+        "https://ind.nl/en/public-register-recognised-sponsors/public-register-exchange"
+      ],
+      "next_step": "Block promotion of the existing age predicate; confirm and implement the corrected model, sponsor validation and boundary tests before a genuine approval. Do not change immutable baseline bytes."
+    },
+    "student:ship-crew": {
+      "finding": "there is no verified universal 18–45 international-employment rule. A training/employer offer and acceptance of manual work do not establish certificates, medical fitness, lawful recruitment, flag-state compliance or transit/work permission.",
+      "sources": [
+        "https://xxgk.mot.gov.cn/jigou/fgs/202607/t20260715_4209687.html"
+      ],
+      "next_step": "Preserve an employment-information aggregate. Choose a particular occupation, flag state, recruiter and contract before modeling qualification; do not label it a global visa or approve the current age cap."
+    },
+    "student:georgia-long-stay": {
+      "finding": "native legal status => true has no evaluable eligibility input and is informational in the adapter. No 2026 work/residence procedure or current amendment was established by this older treaty explanation.",
+      "sources": [
+        "https://ge.china-embassy.gov.cn/eng/xwdt/202405/t20240527_11312569.htm"
+      ],
+      "next_step": "Remain an entry/stay directory with verified limits and date qualification. Recheck current Georgian legislation and the actual purpose/passport; do not turn an informational placeholder into an approved eligibility condition."
+    },
+    "student:thailand-long-stay": {
+      "finding": "nationality lists, applicable mission, current DTV criteria and permitted work were not fully verified. Native true category plus a CNY cash band cannot establish any particular visa or stay length.",
+      "sources": [
+        "https://www.thaievisa.go.th/",
+        "https://www.thaiembassy.at/en/coe.html",
+        "https://thailand.go.th/issue-focus-detail/3---destination-thailand-visa-dtv?hl=en"
+      ],
+      "next_step": "Retain a dated category directory; select one exact route and current mission evidence before modeling. Do not silently substitute DTV for the whole aggregate or treat tourism as local work permission."
+    },
+    "student:wwoof-global": {
+      "finding": "accepting farm tasks and host acceptance do not establish legal entry/work rights. Platform/national-organization age, insurance and host rules vary. The native false identity-verification placeholder is informational, not proof of legal ineligibility or completed review.",
+      "sources": [
+        "https://wwoof.net/",
+        "https://help.wwoof.net/hc/en-us/articles/16654279384221-What-visa-do-I-need"
+      ],
+      "next_step": "Retain platform, not visa classification and explicit government-law handoff. Review the chosen national organization/host and actual lawful activity; do not publish a universal immigration match."
+    },
+    "student:helpx-workaway": {
+      "finding": "these are separate organizers with separate terms; a single native no-manual-work preference cannot verify membership, host suitability, lawful volunteering or employment. The constant identity placeholder cannot clear immigration.",
+      "sources": [
+        "https://www.helpx.net/",
+        "https://www.workaway.info/en/info/how-it-works/workawayer"
+      ],
+      "next_step": "Keep one clearly labeled aggregate or split only under a confirmed product change. Capture each platform's current terms and destination government rules; do not imply a common visa or a work permit supplied by membership."
+    },
+    "hk:ttps-b": {
+      "finding": "baseline B facts incorrectly say a shared B/C quota. Native hk/listed degree location plus full-time answer is not individual list/award verification; the adapter already treats hk as uncertain. The QS100-only explanation is incomplete. Native work categories do not capture all official self-employment/timing details; general full-time-degree shorthand was not completely supported by this page.",
+      "sources": [
+        "https://www.immd.gov.hk/eng/services/visas/TTPS.html",
+        "https://www.immd.gov.hk/pdf/aggregate_list.pdf"
+      ],
+      "next_step": "Correct quota/list descriptions and bind the actual award plus experience period. Leave unsupported checks unresolved; do not approve from location or rank alone."
+    },
+    "hk:ttps-c": {
+      "finding": "the native C evaluator omits its graduation window; the adapter explicitly marks that check informational/not evaluated. A generic hk answer cannot establish either eligibility or the exclusion. The baseline note that C lacks a top-tier extension path is also unsupported by the page's TTPS-wide extension criteria. No numeric annual quota or live available-place count was verified.",
+      "sources": [
+        "https://www.immd.gov.hk/eng/services/visas/TTPS.html",
+        "https://www.immd.gov.hk/pdf/aggregate_list.pdf"
+      ],
+      "next_step": "Model precise graduation/award/exclusion and work facts before promotion. Separate quota availability from a person's educational criteria. Common TTPS nationality/normal-requirement caveats above still apply."
+    },
+    "hk:iang": {
+      "finding": "native within1 treats up to one year as recent, and studying is grouped with graduates. A degree-location enum does not establish full-time accredited/authorized program, actual graduation or the defined GBA institution. The adapter exposes some study uncertainty but retains the coarse band.",
+      "sources": [
+        "https://www.immd.gov.hk/eng/services/visas/IANG.html"
+      ],
+      "next_step": "Correct graduation-date precision and award/program verification before release. Distinguish waiting for results/extension from already qualifying as a graduate; do not reject all postgraduate graduates merely because the questionnaire asks about undergraduate location."
+    },
+    "hk:asmtp": {
+      "finding": "native eligibility tests only hasOffer === yes, omitting residence, vacancy, qualification, local-workforce and remuneration conditions. Its source note that an employer must submit and an individual cannot apply is not established by the eligibility text reviewed. Generalized “has offer” cannot approve a person worldwide.",
+      "sources": [
+        "https://www.immd.gov.hk/eng/services/visas/ASMTP.html"
+      ],
+      "next_step": "Retain ordinary versus technical-stream separation, bind relevant Mainland residence/job/qualification evidence, and verify current application/employer-document process. Do not import technical-stream age caps into the ordinary scheme."
+    }
+  }
+}

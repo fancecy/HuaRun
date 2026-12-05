@@ -338,6 +338,10 @@ textarea {
 .result-card p {
   margin-top: 0.3rem;
 }
+.result-card,
+.drawer-body {
+  overflow-wrap: anywhere;
+}
 .actions {
   display: flex;
   align-items: center;

@@ -212,6 +212,15 @@ export const overlayCompatibility = Object.freeze({
     ]),
   ),
 });
+// Published before the Malta adapter was added. Every other artifact fingerprint and evidence check still applies.
+const compatibleOverlayFingerprints = [
+  overlayCompatibility,
+  {
+    ...overlayCompatibility,
+    adapter_sha256:
+      "721474af3bba7538fa1e5555aa22b0af7e1030d844a0015f74fd3d18c125a8dc",
+  },
+];
 const validateBundle = ajv.compile<LegacyBundle>(
   object({
     ...baseFields,
@@ -224,7 +233,7 @@ const validateOverlayBundle = ajv.compile<OverlayBundle>({
   ...object({
     ...baseFields,
     schema_version: { const: "huarun-rule-bundle-2" },
-    compatibility: { const: overlayCompatibility },
+    compatibility: { enum: compatibleOverlayFingerprints },
     namespace: { enum: ["genuine", "demo"] },
     overlays: list(overlaySchema, 190),
     overlay_sha256: digest,

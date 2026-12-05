@@ -19,7 +19,12 @@ import {
 import {
   listBaselinePathways,
   evaluateBaselinePathways,
+  getBaselinePathwayDetails,
 } from "../../server/adapters/module-adapters.js";
+import {
+  recommendationPolicy,
+  referenceSummary,
+} from "../../server/rules/reference-policy.js";
 
 const origin = "http://127.0.0.1:3100";
 const seed = example.profiles[0];
@@ -328,6 +333,248 @@ test("publication absence still permits safe profile extraction; salary and nega
   assert.equal(refused.error.code, "NO_PUBLISHED_RELEASE");
   assert.equal(refused.trace.tools.length, 0);
   assert.equal(refused.trace.invocations.length, 0);
+});
+
+test("ordinary public Mock planning reaches all 190 ranked reference candidates with no reviewed release", async (t) => {
+  const f = await setup(t, new RecordingProvider(), {
+    DATA_MODE: "published_only",
+    PUBLIC_CATALOGUE_RECOMMENDATIONS: "true",
+  });
+  const active = await f.app.inject({ url: "/api/v1/releases/active" });
+  assert.equal(active.statusCode, 200, active.body);
+  assert.equal(active.json().data.release_id, null);
+  assert.equal(active.json().data.catalogue_candidate_count, 190);
+  assert.equal(active.json().data.recommendable_pathway_count, 0);
+  assert.deepEqual(
+    active.json().data.recommendation_policy,
+    recommendationPolicy,
+  );
+
+  const owner = await f.open();
+  const first = await owner.poll(
+    await owner.submit({ message: "Could you help me plan?" }),
+  );
+  assert.equal(first.result.kind, "follow_up");
+  assert.ok(
+    first.result.questions.some(
+      ({ field }: any) => field === "destinationPreferences",
+    ),
+  );
+  assert.ok(
+    first.result.questions.some(({ field }: any) => field === "employmentGoal"),
+  );
+  assert.deepEqual(first.result.results, []);
+  await owner.save({
+    age: { state: "known", value: 28 },
+    hasOffer: { state: "known", value: true },
+  });
+  const admitted = await owner.submit({ action: "show_conditional_results" });
+  const completed = await owner.poll(admitted);
+  assert.equal(completed.state, "succeeded", JSON.stringify(completed.error));
+  assert.equal(completed.result.provenance.release_id, null);
+  assert.deepEqual(
+    completed.result.provenance.recommendation_policy,
+    recommendationPolicy,
+  );
+  assert.ok(
+    completed.trace.tools.some(
+      ({ tool_name }: any) => tool_name === "match_pathways",
+    ),
+  );
+  const seen = new Map<string, any>();
+  let cursor: string | null = "0";
+  do {
+    const page = await f.app.inject({
+      url: `${admitted.json().data.status_url}?limit=37&cursor=${cursor}`,
+      headers: owner.headers,
+    });
+    assert.equal(page.statusCode, 200, page.body);
+    const { pagination, results } = page.json().data.result;
+    assert.equal(pagination.total, 190);
+    for (const row of results) {
+      assert.equal(seen.has(row.pathway_id), false);
+      seen.set(row.pathway_id, row);
+      assert.equal(row.recommendation_authority, "owner_authorized_reference");
+      assert.equal(row.native_status, null);
+      assert.equal(row.reviewed_at, null);
+      assert.ok(
+        row.condition_states.every(
+          (rule: any) => rule.source_review_state !== "reviewed",
+        ),
+      );
+      assert.ok(!["matched", "unmet"].includes(row.match_status));
+    }
+    cursor = pagination.next_cursor;
+  } while (cursor !== null);
+  assert.deepEqual(
+    new Set(seen.keys()),
+    new Set(
+      listBaselinePathways({ modules: ["main", "student", "hk"] }).map(
+        (row) => row.pathway_id,
+      ),
+    ),
+  );
+  for (const [module, total] of [
+    ["main", 171],
+    ["student", 14],
+    ["hk", 5],
+  ]) {
+    assert.equal(
+      [...seen.values()].filter((row) => row.module === module).length,
+      total,
+    );
+  }
+  for (const path of ["main:ge-visafree", "student:georgia-long-stay"]) {
+    assert.equal(seen.get(path).qualification_status, "exploratory_reference");
+    assert.equal(seen.get(path).reference.baseline_alignment, "not_evaluated");
+  }
+  assert.notEqual(
+    seen.get("main:ge-visafree").opportunity_kind,
+    seen.get("student:georgia-long-stay").opportunity_kind,
+  );
+  const qualified = [...seen.values()].findIndex(
+    ({ reference }) => reference.baseline_alignment === "some_factors_match",
+  );
+  const conflict = [...seen.values()].findIndex(
+    ({ reference }) => reference.baseline_alignment === "baseline_conflict",
+  );
+  assert.ok(qualified >= 0 && conflict > qualified);
+  const offer = seen
+    .get("main:se-work")
+    .condition_states.find(
+      (rule: any) => rule.rule_id === "main:se-work/req.jobOffer",
+    );
+  assert.equal(offer.status, "unknown");
+  const ids = ["hk:asmtp", "student:georgia-long-stay"];
+  for (const path of ids) {
+    const detail = await f.app.inject({
+      url: owner.base + "/pathways/" + path,
+      headers: owner.headers,
+    });
+    assert.equal(detail.statusCode, 200, detail.body);
+    const evidence = await f.app.inject({
+      url: owner.base + "/pathways/" + path + "/evidence",
+      headers: owner.headers,
+    });
+    assert.equal(evidence.statusCode, 200, evidence.body);
+    assert.deepEqual(evidence.json().data.reviewed_sources, []);
+    assert.equal(evidence.json().data.reviewed_at, null);
+    assert.deepEqual(
+      evidence.json().data.reference.findings,
+      seen.get(path).reference.findings,
+    );
+  }
+  const comparison = await f.app.inject({
+    method: "POST",
+    url: owner.base + "/comparisons",
+    headers: {
+      ...owner.headers,
+      "if-match": String(owner.profile.revision),
+      "idempotency-key": "reference-comparison",
+    },
+    payload: {
+      profile_revision_id: owner.profile.profile_revision_id,
+      pathway_ids: ids,
+      source_turn_ids: [completed.turn_id],
+    },
+  });
+  assert.equal(comparison.statusCode, 201, comparison.body);
+  assert.deepEqual(
+    comparison.json().data.provenance.recommendation_policy,
+    recommendationPolicy,
+  );
+  assert.ok(
+    comparison
+      .json()
+      .data.columns.every(
+        (column: any) =>
+          column.reference &&
+          column.recommendation_authority === "owner_authorized_reference",
+      ),
+  );
+});
+
+test("bilingual destination intent produces real scope while residence and a foreign offer do not", async (t) => {
+  const f = await setup(t, new RecordingProvider(), {
+    DATA_MODE: "published_only",
+    PUBLIC_CATALOGUE_RECOMMENDATIONS: "true",
+  });
+  for (const { message, values, question } of [
+    {
+      message: "I live in Canada. I would like to compare Japan and Germany.",
+      values: ["日本", "德国"],
+      question: /\?/,
+    },
+    {
+      message: "我住在加拿大，希望比较日本和德国。",
+      values: ["日本", "德国"],
+      question: /？/,
+    },
+  ]) {
+    const owner = await f.open();
+    const proposed = await owner.poll(await owner.submit({ message }));
+    assert.equal(proposed.state, "succeeded", JSON.stringify(proposed.error));
+    const patch = proposed.result.pending_patch;
+    assert.deepEqual(
+      patch.candidates.find(
+        ({ field }: any) => field === "destinationPreferences",
+      ).proposed.value,
+      values,
+    );
+    await owner.review(patch, "destinationPreferences");
+    const query = await owner.poll(await owner.submit({ action: "continue" }));
+    assert.equal(query.result.kind, "follow_up");
+    assert.match(query.result.questions[0].question, question);
+    const screened = await owner.poll(
+      await owner.submit({ action: "show_conditional_results" }),
+    );
+    assert.equal(screened.state, "succeeded", JSON.stringify(screened.error));
+    assert.ok(
+      screened.result.results.some((row: any) => row.destination === "日本"),
+    );
+    assert.ok(
+      screened.result.results.some((row: any) => row.destination === "德国"),
+    );
+    assert.ok(
+      !screened.result.results.some((row: any) => row.destination === "加拿大"),
+    );
+  }
+  const owner = await f.open();
+  const generic = await owner.poll(
+    await owner.submit({
+      message: "I live in Germany, and I received an offer to work in France.",
+    }),
+  );
+  assert.equal(generic.state, "succeeded", JSON.stringify(generic.error));
+  assert.ok(
+    !(generic.result.pending_patch?.candidates ?? []).some(
+      ({ field }: any) => field === "destinationPreferences",
+    ),
+  );
+});
+
+test("reference notices stay scoped to the source, identified application branch and observation date", () => {
+  const nz = getBaselinePathwayDetails("main:nz-whv");
+  const after = referenceSummary(nz, "2026-12-05");
+  assert.equal(after.state, "historical_reference");
+  assert.match(after.closures[0].scope, /PRC passport holders/);
+  assert.equal(referenceSummary(nz, "2026-12-04").closures.length, 0);
+  const au = referenceSummary(
+    getBaselinePathwayDetails("main:au-whv462"),
+    "2026-12-05",
+  );
+  assert.equal(au.state, "baseline_reference");
+  assert.match(au.closures[0].scope, /2026–27 first subclass 462 ballot/);
+  const [germanPathway] = listBaselinePathways({
+    modules: ["main"],
+    filters: { destinations: ["德国"] },
+  });
+  const germany = referenceSummary(
+    getBaselinePathwayDetails(germanPathway.pathway_id),
+    "2026-12-05",
+  );
+  assert.equal(germany.availability, "unknown");
+  assert.deepEqual(germany.closures, []);
 });
 
 test("null, unknown and malicious tool replies cannot produce a screening result or policy trace", async (t) => {

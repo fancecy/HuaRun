@@ -13,6 +13,7 @@ export type Config = {
   appEnv: string;
   dataMode: string;
   replay: boolean;
+  catalogueRecommendations: boolean;
   provider: "mock" | "deepseek";
   baseUrl: string;
   model: string;
@@ -67,6 +68,11 @@ export function loadConfig(
   if (
     dataMode === "baseline_replay" &&
     (cloud || appEnv === "production" || env.ENABLE_BASELINE_REPLAY !== "true")
+  )
+    throw new AppError("PROVIDER_NOT_CONFIGURED", 503);
+  if (
+    env.PUBLIC_CATALOGUE_RECOMMENDATIONS !== undefined &&
+    !["true", "false"].includes(env.PUBLIC_CATALOGUE_RECOMMENDATIONS)
   )
     throw new AppError("PROVIDER_NOT_CONFIGURED", 503);
   const baseUrl = env.LLM_BASE_URL || "https://api.deepseek.com";
@@ -207,6 +213,11 @@ export function loadConfig(
     appEnv,
     dataMode,
     replay: dataMode === "baseline_replay",
+    catalogueRecommendations:
+      dataMode === "published_only" &&
+      (env.PUBLIC_CATALOGUE_RECOMMENDATIONS === undefined
+        ? appEnv !== "test"
+        : env.PUBLIC_CATALOGUE_RECOMMENDATIONS === "true"),
     provider: provider as Config["provider"],
     baseUrl: url.origin,
     model: env.LLM_MODEL || "deepseek-flash",

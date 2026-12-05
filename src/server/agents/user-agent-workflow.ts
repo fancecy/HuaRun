@@ -14,6 +14,7 @@ import {
   type PathwayId,
   type PathwayScope,
 } from "../adapters/module-adapters.js";
+import { COUNTRY_EN } from "../adapters/main.js";
 import type {
   Message,
   Provider,
@@ -80,6 +81,9 @@ const versions = {
 
 const questionLabels: Partial<Record<UserAgentFieldId, string>> = {
   age: "your age in years",
+  destinationPreferences: "the countries or regions you want to explore",
+  employmentGoal:
+    "whether you want a work, study, training, or remote-work pathway",
   nationality: "your nationality or nationalities",
   currentResidence: "your current country or territory of residence",
   degree: "your highest completed education level",
@@ -161,6 +165,10 @@ function candidatesFor(
       .filter((q) => q.profile_revision_id === snapshot.profile_revision_id)
       .map((q) => q.field),
   );
+  for (const field of screening.planning_fields ?? []) {
+    if (!asked.has(field))
+      best.set(field, { priority: -1, ruleIds: new Set() });
+  }
   for (const result of screening.candidates) {
     for (const condition of result.conditions) {
       for (const field of condition.missing_fields) {
@@ -196,12 +204,32 @@ function candidatesFor(
         priority: priority === 2 && ruleIds.size === 1 ? 3 : priority,
         rule_ids: [...ruleIds].sort().slice(0, 5),
         options:
-          language === "zh" && chinese
-            ? [`请问，${chinese}？`, `您能否补充这项信息：${chinese}？`]
-            : [
-                `Could you indicate ${english}?`,
-                `What can you confirm about ${english}?`,
-              ],
+          field === "destinationPreferences" && priority < 0
+            ? language === "zh"
+              ? [
+                  "您想探索哪些国家或地区？也可以告诉我您愿意考虑多个目的地。",
+                  "请问有优先考虑的国家或地区吗？",
+                ]
+              : [
+                  "Which destinations would you like to explore? You can name more than one.",
+                  "Do you have any destination preferences?",
+                ]
+            : field === "employmentGoal" && priority < 0
+              ? language === "zh"
+                ? [
+                    "您希望找工作、读书、参加培训，还是远程工作？",
+                    "您这次最希望实现什么目标？",
+                  ]
+                : [
+                    "Are you looking for work, study, training, or remote work?",
+                    "What would you like to achieve on this planning task?",
+                  ]
+              : language === "zh" && chinese
+                ? [`请问，${chinese}？`, `您能否补充这项信息：${chinese}？`]
+                : [
+                    `Could you indicate ${english}?`,
+                    `What can you confirm about ${english}?`,
+                  ],
       };
     })
     .sort(
@@ -218,7 +246,14 @@ const qualification = {
 } as const;
 const publicPath = (row: BoundPathway) => ({
   ...row,
-  qualification_status: qualification[row.match_status],
+  qualification_status:
+    row.reference?.state === "historical_reference"
+      ? "historical_reference"
+      : row.reference?.state === "exploratory_reference"
+        ? "exploratory_reference"
+        : row.reference
+          ? "baseline_reference_only"
+          : qualification[row.match_status],
   condition_states: row.condition_states.map((condition) => ({
     ...condition,
     condition_state:
@@ -228,11 +263,14 @@ const publicPath = (row: BoundPathway) => ({
           ? "not_evaluated"
           : condition.status,
   })),
-  next_actions: row.missing_fields.length
-    ? [{ action: "fill_profile_fields", fields: row.missing_fields }]
-    : row.source_references.length
+  next_actions:
+    row.reference?.state === "historical_reference"
       ? [{ action: "view_sources" }]
-      : [{ action: "view_pathway" }],
+      : row.missing_fields.length
+        ? [{ action: "fill_profile_fields", fields: row.missing_fields }]
+        : row.source_references.length
+          ? [{ action: "view_sources" }]
+          : [{ action: "view_pathway" }],
 });
 
 type BoundToolResult = {
@@ -450,6 +488,7 @@ export class UserAgentWorkflow {
           previously_asked_fields: questionsPreviouslyAsked,
           conversation_language: language,
           field_value_schemas: userAgentValueSchemas,
+          canonical_destination_labels: COUNTRY_EN,
         },
         async (_name, args) => {
           try {
@@ -686,8 +725,13 @@ export class UserAgentWorkflow {
             results: "Review the paths and their modeled conditions.",
           }
     )[kind];
+    const publicReferenceMessage = rows.some((row) => row.reference)
+      ? language === "zh"
+        ? "您可以查看与画像相关的参考路径。基线筛选仅供规划，当前申请资格和开放情况仍需向主管机构核实。"
+        : "Explore the pathways relevant to your profile. Reference screening supports planning. Verify current eligibility and availability with the issuing authority."
+      : display;
     await record(
-      display,
+      publicReferenceMessage,
       kind === "insufficient_information" || kind === "conditional_results",
     );
     return {
@@ -695,7 +739,7 @@ export class UserAgentWorkflow {
       kind,
       provenance: result.provenance,
       warnings: result.warnings,
-      display_message: display,
+      display_message: publicReferenceMessage,
       answer,
       pending_patch: snapshot.pending_patch,
       results: rows,

@@ -9,12 +9,41 @@ export type Scope = {
   pathway_ids?: string[];
   filters?: { destinations?: string[]; types?: string[] };
 };
-export type Provenance = {
+export type RecommendationPolicy = { version: string; sha256: string };
+export type Recommendation = {
+  recommendation_authority?: "reviewed_policy" | "owner_authorized_reference";
+  reference?: {
+    state:
+      "baseline_reference" | "exploratory_reference" | "historical_reference";
+    availability: "unknown" | "scoped_closed";
+    findings: string[];
+    assessed_on?: string;
+    research_sources?: string[];
+    baseline_alignment?:
+      | "some_factors_match"
+      | "needs_information"
+      | "baseline_conflict"
+      | "not_evaluated";
+    next_steps: string[];
+    closures: {
+      status: string;
+      scope: string;
+      observed_on: string;
+      source_url: string;
+      effective_on: string | null;
+      ends_on: string | null;
+    }[];
+  };
+};
+export type RuleVersion = {
+  release_id: string | null;
+  release_hash: string | null;
+  recommendation_policy?: RecommendationPolicy;
+};
+export type Provenance = RuleVersion & {
   data_mode: "published_only" | "baseline_replay";
   baseline_commit: string;
   baseline_manifest_sha256: string;
-  release_id: string | null;
-  release_hash: string | null;
   as_of: string;
   profile_revision_id: string;
   engine_version: string;
@@ -64,6 +93,7 @@ export type Session = {
 export type Config = {
   provider: "mock" | "deepseek";
   replay: boolean;
+  recommendation_policy?: RecommendationPolicy;
   durable_execution?: boolean;
   destinations: { value: string; label: string }[];
 };
@@ -75,6 +105,8 @@ export type Condition = {
   condition_state?: string;
   source_review_state: string;
   text_original?: string | null;
+  label_original?: string | null;
+  kind?: string;
   unit?: string;
   evidence_ids: string[];
 };
@@ -94,7 +126,7 @@ export type Source = {
   snapshot_sha256?: string;
   source?: { source_file: string; source_blob: string; selector: string };
 };
-export type Pathway = {
+export type Pathway = Recommendation & {
   pathway_id: string;
   module: string;
   title: string;
@@ -105,6 +137,7 @@ export type Pathway = {
   match_status?: string;
   missing_fields?: UserAgentFieldId[];
   condition_states?: Condition[];
+  mapping_gaps?: { field: UserAgentFieldId; reason: string }[];
   unmodeled_conditions?: string[];
   source_review_state?: string;
   reviewed_at?: string | null;
@@ -141,7 +174,7 @@ export type Catalogue = {
   total: number;
   next_cursor: string | null;
 };
-export type Evidence = {
+export type Evidence = Recommendation & {
   pathway_id: string;
   provenance: Provenance;
   rules: Condition[];
@@ -164,15 +197,17 @@ export type Comparison = {
   run_id: string;
   provenance: Provenance;
   warnings: string[];
-  columns: {
+  columns: (Recommendation & {
     pathway_id: string;
     title: string;
     destination: string;
+    destination_label?: string;
+    module?: string;
     opportunity_kind: string;
     missing_fields: UserAgentFieldId[];
     source_review_state: string;
     unmodeled_conditions?: string[];
-  }[];
+  })[];
   rows: {
     dimension: string;
     values: {

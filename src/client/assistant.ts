@@ -26,6 +26,8 @@ import {
   type Evidence,
   type Pathway,
   type Provenance,
+  type Recommendation,
+  type RuleVersion,
   type Scope,
   type Session,
   type Source,
@@ -69,7 +71,7 @@ const state = {
   selected: new Set<string>(),
   detailEpoch: 0,
   finishingTask: false,
-  offeredRelease: null as { release_id: string; release_hash: string } | null,
+  offeredRelease: null as RuleVersion | null,
   updatedRules: false,
 };
 type Action = "message" | "continue" | "show_conditional_results";
@@ -123,12 +125,16 @@ function button(
 }
 const isBusy = () => state.busy || Boolean(state.turnId);
 const path = () => "/sessions/" + state.session!.session_id;
-const modeText = () =>
+const modeText = (p?: Provenance) =>
   state.config
     ? `${state.config.provider === "mock" ? "Mock model" : "DeepSeek"} · ${
         state.config.replay
           ? "Synthetic inputs only · Unreviewed baseline · For evaluation only"
-          : "Published rules only"
+          : (p ? p.recommendation_policy : state.config.recommendation_policy)
+            ? "Full catalogue · Review status varies by pathway"
+            : p
+              ? "Published rules only"
+              : "Pathway planning"
       }`
     : "Model and rules mode unavailable";
 const storage = {
@@ -207,10 +213,11 @@ function renderButtons() {
 }
 
 function updateMode(provenance?: Provenance) {
-  const label = modeText();
-  get("mode").textContent = provenance
-    ? `${label} · ${provenance.release_id ?? "Baseline " + provenance.baseline_commit.slice(0, 7)} · As of ${provenance.as_of}`
-    : label;
+  const label = modeText(provenance);
+  get("mode").textContent =
+    provenance && !provenance.recommendation_policy
+      ? `${label} · ${provenance.release_id ?? "Baseline " + provenance.baseline_commit.slice(0, 7)} · As of ${provenance.as_of}`
+      : label;
 }
 function renderConversation() {
   const list = get("messages");
@@ -406,6 +413,7 @@ function useTurn(turn: Turn) {
   state.nextCursor = turn.result.pagination?.next_cursor ?? null;
 }
 function resultLabel(pathway: Pathway) {
+  if (isReference(pathway)) return authorityLabel(pathway);
   const labels: Record<string, string> = {
     meets_modeled_conditions: "Meets modeled conditions",
     conditional_match: "Conditional match",
@@ -417,6 +425,150 @@ function resultLabel(pathway: Pathway) {
     labels[pathway.qualification_status ?? ""] ??
     (pathway.match_status ? titleFor(pathway.match_status) : "Catalogue entry")
   );
+}
+function isReference(row: Recommendation) {
+  return (
+    row.recommendation_authority === "owner_authorized_reference" ||
+    !!row.reference
+  );
+}
+function authorityLabel(row: Recommendation) {
+  if (isReference(row)) {
+    switch (row.reference?.state) {
+      case "exploratory_reference":
+        return "Exploratory reference · No eligibility assessment";
+      case "historical_reference":
+        return "Historical reference · Current eligibility unverified";
+      default:
+        return "Baseline reference · Current eligibility unverified";
+    }
+  }
+  return row.recommendation_authority === "reviewed_policy"
+    ? "Reviewed policy · Only the listed checks were assessed"
+    : "";
+}
+function addAuthority(root: HTMLElement, row: Recommendation) {
+  const text = authorityLabel(row);
+  if (text) root.append(el("p", text, "status-label"));
+}
+function addReferenceNotes(
+  root: HTMLElement,
+  row: Recommendation,
+  brief = false,
+) {
+  if (!isReference(row)) return;
+  const ref = row.reference;
+  if (ref?.availability === "scoped_closed") {
+    root.append(
+      el(
+        "p",
+        "Applications closed within the following scope.",
+        "status-label",
+      ),
+    );
+    for (const closure of ref.closures) {
+      const text = [
+        titleFor(closure.status),
+        closure.scope,
+        closure.effective_on && `From ${closure.effective_on}`,
+        closure.ends_on && `Until ${closure.ends_on}`,
+        closure.observed_on && `Observed ${closure.observed_on}`,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      root.append(el("p", text, "muted"));
+      const href = linkFor(closure.source_url);
+      if (!brief && href) {
+        const link = el("a", "Source for this restriction");
+        link.href = href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        root.append(link);
+      }
+    }
+  } else if (!brief) {
+    root.append(el("p", "Current availability unknown.", "muted"));
+  }
+  if (!ref) return;
+  const findings = [...new Set(ref.findings)];
+  for (const text of brief ? findings.slice(0, 1) : findings)
+    root.append(el("p", text, "muted"));
+  if (!brief && ref.next_steps.length) {
+    root.append(el("h4", "What to check next"));
+    const list = el("ul", undefined, "condition-list");
+    for (const text of new Set(ref.next_steps)) list.append(el("li", text));
+    root.append(list);
+  }
+  if (!brief && ref.research_sources?.length) {
+    const sources = el("details");
+    sources.append(el("summary", "Research links · Awaiting policy review"));
+    if (ref.assessed_on)
+      sources.append(el("p", `Research date · ${ref.assessed_on}`, "muted"));
+    for (const raw of new Set(ref.research_sources)) {
+      const url = linkFor(raw);
+      if (!url) continue;
+      const entry = el("p");
+      const link = el("a", raw);
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      entry.append(link);
+      sources.append(entry);
+    }
+    root.append(sources);
+  }
+}
+function pathwayContext(row: {
+  destination_label?: string;
+  destination?: string;
+  opportunity_kind: string;
+  module?: string;
+}) {
+  const module =
+    row.module === "hk"
+      ? "HK schemes"
+      : row.module === "student"
+        ? "Student opportunities"
+        : row.module === "main"
+          ? "Main catalogue"
+          : "";
+  return [
+    row.destination_label ?? row.destination,
+    titleFor(row.opportunity_kind),
+    module,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+const conditionName = (condition: Condition) =>
+  condition.rule_id === maltaOfferRule &&
+  condition.fields?.includes("employmentOfferJurisdiction")
+    ? "Offer from a company registered and operating in Malta"
+    : condition.fields?.length
+      ? condition.fields.map(nameFor).join(", ")
+      : condition.label_original ||
+        titleFor(condition.dimension ?? "Condition");
+
+function referenceFit(root: HTMLElement, pathway: Pathway) {
+  if (pathway.reference?.state !== "baseline_reference") return;
+  const conditions =
+    pathway.condition_states?.filter((c) => c.kind !== "informational") ?? [];
+  for (const [heading, status] of [
+    ["Matches the baseline", "met"],
+    ["Differs from the baseline", "unmet"],
+  ]) {
+    const names = [
+      ...new Set(
+        conditions.filter((c) => c.status === status).map(conditionName),
+      ),
+    ];
+    if (names.length)
+      root.append(el("p", heading + " · " + names.join(", "), "muted"));
+  }
+  if (!conditions.some((c) => ["met", "unmet"].includes(c.status)))
+    root.append(
+      el("p", "Insufficient information for a baseline match.", "muted"),
+    );
 }
 function sourceState(value?: string) {
   const labels: Record<string, string> = {
@@ -436,19 +588,20 @@ function reviewStatus(value?: string, reviewedAt?: string | null) {
       : "Reviewed · Review date unavailable";
   return sourceState(value);
 }
-function conditionList(conditions: Condition[]) {
+function conditionList(conditions: Condition[], reference = false) {
   const list = el("ul", undefined, "condition-list");
   for (const condition of conditions) {
     const item = el("li");
-    const label =
-      condition.rule_id === maltaOfferRule &&
-      condition.fields?.includes("employmentOfferJurisdiction")
-        ? "Offer from a company registered and operating in Malta"
-        : condition.fields?.length
-          ? condition.fields.map(nameFor).join(", ")
-          : titleFor(condition.dimension ?? "Condition");
+    const label = conditionName(condition);
     const current = condition.condition_state ?? condition.status;
-    const labelState = current === "unmet" ? "Not met" : titleFor(current);
+    const labelState =
+      reference && current === "met"
+        ? "Matches baseline"
+        : reference && ["not_met", "unmet"].includes(current)
+          ? "Differs from baseline"
+          : current === "unmet"
+            ? "Not met"
+            : titleFor(current);
     item.append(el("strong", `${label}: ${labelState}`));
     if (condition.unit)
       item.append(el("div", `Unit: ${titleFor(condition.unit)}`, "muted"));
@@ -623,7 +776,7 @@ function renderResults() {
     results: "Review the conditions and sources for these pathways.",
   };
   root.append(el("p", caption[data.kind] ?? "Screening complete."));
-  if (data.provenance) {
+  if (data.provenance && !data.provenance.recommendation_policy) {
     const p = data.provenance;
     root.append(
       el(
@@ -647,30 +800,38 @@ function renderResults() {
     const card = el("article", undefined, "result-card");
     card.append(
       el("h3", pathway.title),
-      el(
-        "p",
-        `${pathway.destination_label} · ${titleFor(pathway.opportunity_kind)}`,
-        "muted",
-      ),
+      el("p", pathwayContext(pathway), "muted"),
     );
     card.append(el("p", resultLabel(pathway), "status-label"));
-    card.append(
-      el(
-        "p",
-        reviewStatus(pathway.source_review_state, pathway.reviewed_at),
-        "muted",
-      ),
-    );
-    if (pathway.missing_fields?.length)
+    if (!isReference(pathway)) addAuthority(card, pathway);
+    if (!isReference(pathway) || pathway.source_review_state === "missing")
       card.append(
         el(
           "p",
-          "Still needed: " + pathway.missing_fields.map(nameFor).join(", "),
+          reviewStatus(pathway.source_review_state, pathway.reviewed_at),
+          "muted",
+        ),
+      );
+    referenceFit(card, pathway);
+    if (
+      pathway.missing_fields?.length &&
+      !["historical_reference", "exploratory_reference"].includes(
+        pathway.reference?.state ?? "",
+      )
+    )
+      card.append(
+        el(
+          "p",
+          (isReference(pathway)
+            ? "Unknown in baseline check · "
+            : "Still needed: ") +
+            pathway.missing_fields.map(nameFor).join(", "),
           "muted",
         ),
       );
     const limitations = scopeLimitations(pathway.unmodeled_conditions);
-    if (limitations) card.append(limitations);
+    if (isReference(pathway)) addReferenceNotes(card, pathway, true);
+    else if (limitations) card.append(limitations);
     const actions = el("div", undefined, "actions");
     const detail = button(
       "Pathway details",
@@ -846,7 +1007,7 @@ function renderRuleUpdate() {
         "secondary small",
       )
     : button(
-        "Check latest reviewed rules",
+        "Check latest rules",
         () => void checkRuleUpdate(),
         "secondary small",
       );
@@ -854,23 +1015,28 @@ function renderRuleUpdate() {
     isBusy() || Boolean(state.uncertain || state.session?.pending_patch);
   if (offered)
     box.append(
-      el("p", `Available rule version: ${offered.release_id}`, "hint"),
+      el(
+        "p",
+        `Available version · ${[offered.recommendation_policy?.version, offered.release_id].filter(Boolean).join(" · ")}`,
+        "hint",
+      ),
     );
   box.append(trigger);
 }
 async function checkRuleUpdate() {
   try {
-    const active = await fetchApi<{ release_id: string; release_hash: string }>(
-      "/releases/active",
-    );
+    const active = await fetchApi<RuleVersion>("/releases/active");
     const current = state.result?.result?.provenance;
     state.offeredRelease =
-      current?.release_hash === active.release_hash && !state.result?.stale
+      current?.release_hash === active.release_hash &&
+      current?.recommendation_policy?.sha256 ===
+        active.recommendation_policy?.sha256 &&
+      !state.result?.stale
         ? null
         : active;
     renderRuleUpdate();
     if (!state.offeredRelease)
-      notify("Your results already use the latest reviewed rules.");
+      notify("Your results already use the latest version.");
     else get("rule-update").querySelector("button")?.focus();
   } catch (error) {
     notify(messageFor(error));
@@ -1267,6 +1433,31 @@ async function moreResults() {
 function provenanceBlock(p: Provenance) {
   const box = el("section");
   const list = el("dl", undefined, "facts");
+  if (p.recommendation_policy) {
+    const versionDetails = el("details");
+    versionDetails.append(el("summary", "Version details"), list);
+    if (p.release_id) {
+      const release = el("dl", undefined, "facts");
+      release.append(
+        el("dt", "Reviewed rules in this session"),
+        el("dd", p.release_id),
+      );
+      box.append(release);
+    }
+    for (const [name, value] of [
+      ["Catalogue commit", p.baseline_commit],
+      ["Catalogue hash", p.baseline_manifest_sha256],
+      ["Recommendation policy", p.recommendation_policy.version],
+      ["Recommendation policy hash", p.recommendation_policy.sha256],
+      ["Reviewed release hash", p.release_hash ?? "No reviewed release"],
+      ["Evaluation date", p.as_of],
+      ["Profile revision", p.profile_revision_id],
+      ["Rule engine", p.engine_version],
+    ])
+      list.append(el("dt", name), el("dd", value));
+    box.append(versionDetails);
+    return box;
+  }
   const facts = [
     ["Data version", p.release_id ?? p.baseline_commit],
     ["Version hash", p.release_hash ?? p.baseline_manifest_sha256],
@@ -1335,6 +1526,13 @@ function sourceCard(source: Source) {
     el("summary", "Source record"),
     el("p", `Evidence ID: ${source.evidence_id}`, "muted"),
   );
+  for (const [label, date] of [
+    ["Retrieved", source.retrieved_at],
+    ["Published", source.published_at],
+    ["Effective", source.effective_on],
+    ["Human review date", source.reviewed_at],
+  ])
+    if (!date) provenance.append(el("p", `${label} · Unknown`, "muted"));
   if (source.source) {
     provenance.append(
       el("p", `Original file: ${source.source.source_file}`, "muted"),
@@ -1352,7 +1550,8 @@ function sourceCard(source: Source) {
   return entry;
 }
 function renderEvidence(evidence: Evidence, root: HTMLElement) {
-  root.append(provenanceBlock(evidence.provenance));
+  addAuthority(root, evidence);
+  addReferenceNotes(root, evidence);
   if (evidence.upstream_date_label?.value)
     root.append(
       el(
@@ -1361,6 +1560,8 @@ function renderEvidence(evidence: Evidence, root: HTMLElement) {
         "muted",
       ),
     );
+  else if (isReference(evidence))
+    root.append(el("p", "Original source date unknown.", "muted"));
   if (evidence.rules.length) {
     root.append(el("h3", "Rule-to-source mapping"));
     const mapping = el("ul", undefined, "condition-list");
@@ -1399,6 +1600,7 @@ function renderEvidence(evidence: Evidence, root: HTMLElement) {
     root.append(
       el("p", "No stored source is available for this selection.", "empty"),
     );
+  root.append(provenanceBlock(evidence.provenance));
 }
 async function showPathway(
   pathway: Pathway,
@@ -1434,6 +1636,8 @@ async function showPathway(
         original.lang = "zh";
         root.append(original);
       }
+      addAuthority(root, catalogue);
+      addReferenceNotes(root, catalogue);
       root.append(el("p", sourceState(catalogue.source_review_state), "muted"));
       if (catalogue.source_references?.length)
         root.append(...catalogue.source_references.map(sourceCard));
@@ -1443,7 +1647,10 @@ async function showPathway(
     if (evidenceOnly) {
       const evidence = await fetchApi<Evidence>(route + "/evidence");
       if (epoch !== state.detailEpoch) return;
-      root.replaceChildren(el("h3", pathway.title));
+      root.replaceChildren(
+        el("h3", pathway.title),
+        el("p", pathwayContext(pathway), "muted"),
+      );
       const limitations = scopeLimitations(pathway.unmodeled_conditions);
       if (limitations) root.append(limitations);
       renderEvidence(evidence, root);
@@ -1453,19 +1660,33 @@ async function showPathway(
     if (epoch !== state.detailEpoch) return;
     root.replaceChildren(
       el("h3", pathway.title),
+      el("p", pathwayContext(pathway), "muted"),
       el("p", resultLabel(details.result), "status-label"),
-      provenanceBlock(details.provenance),
     );
+    const reference = isReference(details.result);
+    if (!reference) addAuthority(root, details.result);
+    addReferenceNotes(root, details.result);
     if (details.result.condition_states?.length)
       root.append(
-        el("h3", "Conditions"),
-        conditionList(details.result.condition_states),
+        el("h3", reference ? "Baseline factors" : "Conditions"),
+        conditionList(details.result.condition_states, reference),
       );
     else
       root.append(el("p", "This record has no modeled conditions.", "empty"));
     const limitations = scopeLimitations(details.result.unmodeled_conditions);
     if (limitations)
       root.append(el("h3", "Scope and limitations"), limitations);
+    const gaps = details.result.mapping_gaps?.filter(({ reason }) =>
+      reason.startsWith("unsupported"),
+    );
+    if (reference && gaps?.length) {
+      const list = el("ul", undefined, "condition-list");
+      for (const gap of gaps)
+        list.append(
+          el("li", `${nameFor(gap.field)} · ${titleFor(gap.reason)}`),
+        );
+      root.append(el("h3", "Profile values outside the baseline model"), list);
+    }
     for (const [name, fact] of [
       ["Duration", details.facts?.duration],
       ["Work rights", details.facts?.work_rights],
@@ -1473,10 +1694,19 @@ async function showPathway(
       if (!fact) continue;
       const original = el("p", fact.text_original);
       original.lang = fact.source_language;
-      root.append(el("h3", name), original);
+      root.append(
+        el(
+          "h3",
+          details.provenance.recommendation_policy
+            ? `${name} in the original catalogue`
+            : name,
+        ),
+        original,
+      );
     }
     root.append(
       button("View policy evidence", () => void showPathway(pathway, true)),
+      provenanceBlock(details.provenance),
     );
   } catch (error) {
     if (epoch !== state.detailEpoch) return;
@@ -1509,7 +1739,7 @@ const languageLabel = (language: string) =>
   language === "zh" ? "Chinese" : language === "en" ? "English" : language;
 function renderComparison(data: Comparison) {
   const root = get("resource-body");
-  root.replaceChildren(provenanceBlock(data.provenance));
+  root.replaceChildren();
   const table = el("table", undefined, "comparison");
   const header = el("thead");
   const headerRow = el("tr");
@@ -1519,10 +1749,28 @@ function renderComparison(data: Comparison) {
   for (const column of data.columns) {
     const heading = el("th", column.title);
     heading.scope = "col";
-    heading.append(
-      el("p", titleFor(column.opportunity_kind), "muted"),
-      el("p", sourceState(column.source_review_state), "muted"),
-    );
+    heading.append(el("p", pathwayContext(column), "muted"));
+    addAuthority(heading, column);
+    if (!isReference(column))
+      heading.append(el("p", sourceState(column.source_review_state), "muted"));
+    else if (column.reference?.availability === "scoped_closed")
+      addReferenceNotes(heading, column, true);
+    if (data.provenance.recommendation_policy)
+      heading.append(
+        button(
+          "View evidence",
+          () =>
+            void showPathway(
+              {
+                ...column,
+                module: "",
+                destination_label:
+                  column.destination_label ?? column.destination,
+              },
+              true,
+            ),
+        ),
+      );
     headerRow.append(heading);
   }
   header.append(headerRow);
@@ -1537,16 +1785,24 @@ function renderComparison(data: Comparison) {
     tr.append(cellTitle);
     for (const value of row.values) {
       const cell = el("td");
+      const column = data.columns.find(
+        ({ pathway_id }) => pathway_id === value.pathway_id,
+      );
+      const reference = !!column && isReference(column);
       cell.append(
         el(
           "strong",
-          comparisonStates[value.state] ?? titleFor(value.state),
+          value.state === "available" &&
+            (reference || (value.fact && data.provenance.recommendation_policy))
+            ? "Baseline data"
+            : (comparisonStates[value.state] ?? titleFor(value.state)),
           "status-label",
         ),
       );
       if (value.units.length)
         cell.append(el("p", value.units.map(titleFor).join(" · "), "muted"));
-      if (value.conditions.length) cell.append(conditionList(value.conditions));
+      if (value.conditions.length)
+        cell.append(conditionList(value.conditions, reference));
       if (value.fact) {
         const original = el("p", value.fact.text_original);
         original.lang = value.fact.source_language;
@@ -1560,10 +1816,11 @@ function renderComparison(data: Comparison) {
           ),
         );
       }
-      const column = data.columns.find(
-        ({ pathway_id }) => pathway_id === value.pathway_id,
-      );
-      if (column && value.evidence_ids.length) {
+      if (
+        column &&
+        value.evidence_ids.length &&
+        !data.provenance.recommendation_policy
+      ) {
         cell.append(
           button(
             "View evidence",
@@ -1595,9 +1852,14 @@ function renderComparison(data: Comparison) {
   scopes.append(scopeHeading);
   for (const column of data.columns) {
     const limitations = scopeLimitations(column.unmodeled_conditions);
-    if (limitations) scopes.append(el("h4", column.title), limitations);
+    if (limitations || isReference(column)) {
+      scopes.append(el("h4", column.title));
+      if (limitations) scopes.append(limitations);
+      addReferenceNotes(scopes, column);
+    }
   }
   if (scopes.childElementCount > 1) root.append(scopes);
+  root.append(provenanceBlock(data.provenance));
   addTaskCompletion(
     root,
     !state.latest || state.latest.state === "succeeded"

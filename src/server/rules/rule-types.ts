@@ -6,6 +6,7 @@ import type {
   RuleRequirement,
 } from "../adapters/module-adapters.js";
 import type { ReviewedEvidence, ruleCompatibility } from "./release-reader.js";
+import type { ReferenceRecommendation } from "./reference-policy.js";
 
 export type RulePin = {
   data_mode: "baseline_replay" | "published_only";
@@ -16,6 +17,7 @@ export type RulePin = {
   engine_sha256?: string;
   adapter_sha256?: string;
   overlay_schema_sha256?: string;
+  recommendation_policy?: { version: string; sha256: string };
   as_of: string;
   baseline_commit: string;
   baseline_manifest_sha256: string;
@@ -51,5 +53,8 @@ export type BoundPathway = Omit<
   branches: BoundBranch[];
   source_references: readonly RuleSource[];
   source_review_state: "unreviewed_baseline" | "missing" | "reviewed";
-  recommendation_state: "not_approved" | "reviewed_rule_scope";
+  recommendation_state:
+    "not_approved" | "reviewed_rule_scope" | "owner_authorized_reference";
+  recommendation_authority?: "reviewed_policy" | "owner_authorized_reference";
+  reference?: ReferenceRecommendation;
 };

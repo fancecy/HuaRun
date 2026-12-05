@@ -9,11 +9,14 @@ const { values } = parseArgs({
   options: {
     port: { type: "string", default: "3100" },
     "published-only": { type: "boolean", default: false },
+    "catalogue-references": { type: "boolean", default: false },
   },
 });
 const port = Number(values.port);
 if (!Number.isInteger(port) || port < 1024 || port > 65535)
   throw new Error("Choose a local port between 1024 and 65535.");
+if (values["catalogue-references"] && !values["published-only"])
+  throw new Error("Catalogue references require --published-only.");
 
 const privateRoot = path.resolve(".runtime");
 mkdirSync(privateRoot, { recursive: true, mode: 0o700 });
@@ -43,6 +46,7 @@ const child = spawn(process.execPath, ["dist/server/server/index.js"], {
     PORT: String(port),
     RUNTIME_DATA_DIR: path.join(runDir, "data"),
     DATA_MODE: values["published-only"] ? "published_only" : "baseline_replay",
+    PUBLIC_CATALOGUE_RECOMMENDATIONS: String(values["catalogue-references"]),
     ENABLE_BASELINE_REPLAY: values["published-only"] ? "false" : "true",
     ...(values["published-only"] ? {} : { RULE_REPLAY_FIXTURES_FILE: replay }),
     LLM_PROVIDER: "mock",

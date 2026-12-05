@@ -1,5 +1,11 @@
 import { modeledNote } from "../policy/packages.js";
 import {
+  asReference,
+  rankRecommendations,
+  recommendationPolicy,
+  referenceSummary,
+} from "./reference-policy.js";
+import {
   currentOfferFields,
   maltaJobsplusRule,
   maltaOfferContract,
@@ -87,7 +93,8 @@ type ComparisonData = ReturnType<typeof buildComparison> & {
   provenance: RuleProvenance;
   created_at: string;
   warnings: string[];
-  recommendation_state: "not_approved" | "reviewed_rule_scope";
+  recommendation_state:
+    "not_approved" | "reviewed_rule_scope" | "owner_authorized_reference";
 };
 type ComparisonRow = {
   id: string;
@@ -293,22 +300,30 @@ export class UserAgentRules {
   }
 
   async activeRelease() {
-    const release = await this.release(utcDate(this.now()));
+    const release = this.config.catalogueRecommendations
+      ? await this.catalogueReview()
+      : await this.release(utcDate(this.now()));
     return {
-      release_id: release.release_id,
-      release_hash: release.release_hash,
-      published_at: release.published_at,
-      as_of_from: release.as_of_from,
-      as_of_through: release.as_of_through,
-      recommendable_pathway_count: release.recommendable.size,
-      compatibility: release.compatibility,
+      release_id: release?.release_id ?? null,
+      release_hash: release?.release_hash ?? null,
+      published_at: release?.published_at ?? null,
+      as_of_from: release?.as_of_from ?? null,
+      as_of_through: release?.as_of_through ?? null,
+      recommendable_pathway_count: release?.recommendable.size ?? 0,
+      compatibility: release?.compatibility ?? null,
+      ...(this.config.catalogueRecommendations
+        ? {
+            recommendation_policy: recommendationPolicy,
+            catalogue_candidate_count: 190,
+          }
+        : {}),
     };
   }
 
-  async catalogueReview() {
+  async catalogueReview(asOf = utcDate(this.now())) {
     if (this.config.dataMode !== "published_only") return null;
     try {
-      return await this.release(utcDate(this.now()));
+      return await this.release(asOf);
     } catch (error) {
       if (
         error instanceof AppError &&
@@ -350,14 +365,27 @@ export class UserAgentRules {
     if (pin && pin.data_mode !== mode) throw versionConflict();
     let release: PublishedRuleSet | null = null;
     const asOf = pin?.as_of ?? utcDate(this.now());
+    const references =
+      mode === "published_only" &&
+      (pin
+        ? Boolean(pin.recommendation_policy)
+        : this.config.catalogueRecommendations);
+    if (
+      pin?.recommendation_policy &&
+      (!references || !same(pin.recommendation_policy, recommendationPolicy))
+    )
+      throw versionConflict();
     if (mode === "baseline_replay")
       requireReplayFixture(this.config, session.profile, access);
-    else release = await this.release(asOf, pin ?? undefined);
+    else if (!references || pin?.release_id)
+      release = await this.release(asOf, pin ?? undefined);
+    else if (!pin) release = await this.catalogueReview(asOf);
 
     const effective: RulePin = {
       data_mode: mode,
       release_id: release?.release_id ?? null,
       release_hash: release?.release_hash ?? null,
+      ...(references ? { recommendation_policy: recommendationPolicy } : {}),
       ...(release?.compatibility.rule_semantics !== "compiled_baseline" &&
       release?.compatibility &&
       "engine_sha256" in release.compatibility
@@ -442,9 +470,14 @@ export class UserAgentRules {
     };
   }
 
-  private requirePath(release: PublishedRuleSet | null, path: PathwayId) {
+  private requirePath(resolved: ResolvedContext, path: PathwayId) {
+    const { release, provenance } = resolved;
     const details = getBaselinePathwayDetails(path, release?.overlays);
-    if (release && !release.recommendable.has(path))
+    if (
+      release &&
+      !release.recommendable.has(path) &&
+      !provenance.recommendation_policy
+    )
       throw new AppError("PATHWAY_NOT_RELEASED", 409);
     return hasMaltaContract(release, path)
       ? {
@@ -459,14 +492,17 @@ export class UserAgentRules {
   }
 
   private evaluate(resolved: ResolvedContext, scope: unknown) {
+    const references = Boolean(resolved.provenance.recommendation_policy);
     const scoped = listBaselinePathways(scope);
     const allowed = scoped.filter(
       (path) =>
+        references ||
         !resolved.release ||
         resolved.release.recommendable.has(path.pathway_id),
     );
     const request = requireObject(scope, ["modules", "filters", "pathway_ids"]);
     if (
+      !references &&
       resolved.release &&
       Array.isArray(request.pathway_ids) &&
       request.pathway_ids.some((id) => !resolved.release?.recommendable.has(id))
@@ -478,19 +514,35 @@ export class UserAgentRules {
         : request,
       resolved.session.profile,
       resolved.release?.overlays,
-      resolved.release?.namespace === "genuine",
+      resolved.release?.namespace === "genuine" &&
+        resolved.release.recommendable.has("main:se-work"),
     );
     const profile = resolved.offerReplacementPending
       ? { ...resolved.session.profile }
       : resolved.session.profile;
     if (resolved.offerReplacementPending)
       for (const field of currentOfferFields) delete profile[field];
+    const rows = raw.results.map((result): BoundPathway => {
+      if (resolved.release?.recommendable.has(result.pathway_id)) {
+        const reviewed = bindPathway(result, resolved.release, profile);
+        return references
+          ? { ...reviewed, recommendation_authority: "reviewed_policy" }
+          : reviewed;
+      }
+      return references
+        ? asReference(result, resolved.provenance.as_of)
+        : result;
+    });
     return {
       provenance: resolved.provenance,
-      warnings: resolved.release ? [] : baselineWarnings,
-      results: raw.results.map((result) =>
-        bindPathway(result, resolved.release, profile),
-      ),
+      warnings: references
+        ? rows.some(({ reference }) => reference)
+          ? ["CURRENT_ELIGIBILITY_UNVERIFIED"]
+          : []
+        : resolved.release
+          ? []
+          : baselineWarnings,
+      results: references ? rankRecommendations(rows, profile) : rows,
       excluded: raw.excluded,
       unresolved_exclusions: raw.unresolved_exclusions,
     };
@@ -568,13 +620,52 @@ export class UserAgentRules {
 
   async profileRequirements(context: BoundContext, scope: unknown) {
     return await this.store.transaction(async () => {
-      const current = this.evaluate(await this.resolve(context), scope);
+      const resolved = await this.resolve(context);
+      const selection = requireObject(scope, [
+        "modules",
+        "filters",
+        "pathway_ids",
+      ]);
+      const profile = resolved.session.profile;
+      const references = Boolean(resolved.provenance.recommendation_policy);
+      const focused =
+        Array.isArray(selection.pathway_ids) ||
+        Boolean(selection.filters) ||
+        (Array.isArray(selection.modules) && selection.modules.length < 3) ||
+        profile.employmentGoal?.state === "known" ||
+        profile.goals?.state === "known" ||
+        profile.studentGoals?.state === "known";
+      if (references && !focused) {
+        const planning_fields = (
+          ["destinationPreferences", "employmentGoal"] as const
+        ).filter(
+          (field) => !profile[field] || profile[field]?.state === "unknown",
+        );
+        if (planning_fields.length)
+          return {
+            provenance: resolved.provenance,
+            warnings: ["CURRENT_ELIGIBILITY_UNVERIFIED"],
+            candidates: [],
+            planning_fields,
+          };
+      }
+      const current = this.evaluate(resolved, scope);
       // A branch-aware preflight supplies dependencies only. No ranking,
       // recommendations, result rows or tool trace are produced at this stage.
       return {
         provenance: current.provenance,
         warnings: current.warnings,
-        candidates: current.results
+        candidates: (references
+          ? current.results
+              .filter(
+                ({ reference }) =>
+                  !reference ||
+                  (reference.state === "baseline_reference" &&
+                    reference.baseline_alignment !== "baseline_conflict"),
+              )
+              .slice(0, 6)
+          : current.results
+        )
           .filter(
             (row) =>
               row.match_status !== "unmet" &&
@@ -606,7 +697,11 @@ export class UserAgentRules {
     }, "read");
   }
 
-  private evidence(resolved: ResolvedContext, args: unknown) {
+  private evidence(
+    resolved: ResolvedContext,
+    args: unknown,
+    evaluated?: BoundPathway,
+  ) {
     const body = requireObject(args, [
       "pathway_id",
       "rule_ids",
@@ -615,7 +710,7 @@ export class UserAgentRules {
     const id = pathwayId(body.pathway_id);
     const ruleIds = selection(body.rule_ids);
     const evidenceIds = selection(body.evidence_ids);
-    const detail = this.requirePath(resolved.release, id);
+    const detail = this.requirePath(resolved, id);
     if (
       ruleIds?.some(
         (key) => !detail.rule_requirements.some((rule) => rule.rule_id === key),
@@ -625,7 +720,21 @@ export class UserAgentRules {
     const requirements = detail.rule_requirements.filter(
       (rule) => !ruleIds || ruleIds.includes(rule.rule_id),
     );
-    const release = resolved.release;
+    const release = resolved.release?.recommendable.has(id)
+      ? resolved.release
+      : null;
+    const publicReference = Boolean(
+      resolved.provenance.recommendation_policy && !release,
+    );
+    const referenceResult = publicReference
+      ? (evaluated ??
+        this.evaluate(resolved, { modules: [detail.module], pathway_ids: [id] })
+          .results[0])
+      : undefined;
+    const reference = publicReference
+      ? (referenceResult?.reference ??
+        referenceSummary(detail, resolved.provenance.as_of))
+      : undefined;
     const rules = release
       ? requirements.map((rule) => bindRequirement(rule, release, id))
       : requirements;
@@ -655,7 +764,22 @@ export class UserAgentRules {
       upstream_date_label: detail.upstream_date_label,
       source_review_state: release ? "reviewed" : detail.source_review_state,
       reviewed_at: null,
-      warnings: release ? [] : baselineWarnings,
+      warnings: release
+        ? []
+        : publicReference
+          ? ["CURRENT_ELIGIBILITY_UNVERIFIED"]
+          : baselineWarnings,
+      ...(resolved.provenance.recommendation_policy
+        ? {
+            recommendation_authority: release
+              ? ("reviewed_policy" as const)
+              : ("owner_authorized_reference" as const),
+            ...(reference ? { reference } : {}),
+            ...(referenceResult
+              ? { unmodeled_conditions: referenceResult.unmodeled_conditions }
+              : {}),
+          }
+        : {}),
       rules,
       reviewed_sources: reviewed.filter(
         (source) =>
@@ -683,7 +807,7 @@ export class UserAgentRules {
     return await this.store.transaction(async () => {
       const resolved = await this.resolve(context);
       const id = pathwayId(path);
-      const detail = this.requirePath(resolved.release, id);
+      const detail = this.requirePath(resolved, id);
       if (
         branchId &&
         !detail.rule_requirements.some((rule) => rule.branch_id === branchId)
@@ -693,9 +817,10 @@ export class UserAgentRules {
         modules: [detail.module],
         pathway_ids: [id],
       });
-      const facts = resolved.release
-        ? null
-        : nativeFacts(detail.native_record, detail.module);
+      const facts =
+        !resolved.release && !resolved.provenance.recommendation_policy
+          ? nativeFacts(detail.native_record, detail.module)
+          : null;
       return {
         result: evaluated.results[0],
         facts,
@@ -704,7 +829,11 @@ export class UserAgentRules {
               (branch) => branch.branch_id === branchId,
             ) ?? null)
           : null,
-        evidence: this.evidence(resolved, { pathway_id: id }),
+        evidence: this.evidence(
+          resolved,
+          { pathway_id: id },
+          evaluated.results[0],
+        ),
         provenance: resolved.provenance,
         warnings: evaluated.warnings,
       };
@@ -747,10 +876,10 @@ export class UserAgentRules {
         input.pathway_ids,
       );
     const selected = input.pathway_ids.map((id) =>
-      this.requirePath(resolved.release, id),
+      this.requirePath(resolved, id),
     );
     const facts = new Map<PathwayId, PathwayFacts>();
-    if (!resolved.release)
+    if (!resolved.release && !resolved.provenance.recommendation_policy)
       for (const pathway of selected)
         facts.set(
           pathway.pathway_id,
@@ -768,9 +897,11 @@ export class UserAgentRules {
       ...buildComparison(outcomes, input.dimensions, facts),
       provenance: resolved.provenance,
       warnings: evaluated.warnings,
-      recommendation_state: resolved.release
-        ? ("reviewed_rule_scope" as const)
-        : ("not_approved" as const),
+      recommendation_state: outcomes.some(({ reference }) => reference)
+        ? ("owner_authorized_reference" as const)
+        : resolved.release
+          ? ("reviewed_rule_scope" as const)
+          : ("not_approved" as const),
     };
   }
 
