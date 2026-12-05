@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { comparisonPages } from "../../client/assistant-compare.js";
+import {
+  comparisonPageInput,
+  comparisonPages,
+} from "../../client/assistant-compare.js";
 import type { UserAgentProfile } from "../../shared/user-agent-profile.js";
 import {
   evaluateBaselinePathways,
@@ -415,6 +418,15 @@ test("normal owned status pages preserve all group memberships and maintain one 
     ),
   );
   const triageById = new Map<string, unknown>();
+  const destinations = Object.fromEntries(
+    listBaselinePathways(wholeCatalogue).map(
+      ({ pathway_id, destination, destination_label }) => [
+        pathway_id,
+        { code: destination, label: destination_label },
+      ],
+    ),
+  );
+  assert.deepEqual(completed.result.comparison_destinations, destinations);
   const firstByGroup = [];
   const levels: number[] = [];
   const expectedMembers: Record<string, string[]> = {
@@ -432,6 +444,7 @@ test("normal owned status pages preserve all group memberships and maintain one 
       assert.equal(page.statusCode, 200, page.body);
       const result = page.json().data.result;
       assert.deepEqual(result.triage, triage);
+      assert.deepEqual(result.comparison_destinations, destinations);
       assert.deepEqual(
         result.comparison_members,
         completed.result.comparison_members,
@@ -483,8 +496,9 @@ test("normal owned status pages preserve all group memberships and maintain one 
     const evidence = await app.inject({ url: url + "/evidence", headers });
     assert.deepEqual(evidence.json().data.triage, row.triage);
   }
-  for (const page of comparisonPages([...triageById.keys()])) {
-    const compared = await app.inject({
+  const ids = [...triageById.keys()];
+  const compare = (fields: Record<string, unknown>) =>
+    app.inject({
       method: "POST",
       url: base + "/comparisons",
       headers: {
@@ -494,10 +508,12 @@ test("normal owned status pages preserve all group memberships and maintain one 
       },
       payload: {
         profile_revision_id: revision.profile_revision_id,
-        pathway_ids: page,
         source_turn_ids: [turn.turn_id],
+        ...fields,
       },
     });
+  for (const page of [...comparisonPages(ids), [ids[ids.length - 1]]]) {
+    const compared = await compare(comparisonPageInput(page, ids));
     assert.equal(compared.statusCode, 201, compared.body);
     const response = await app.inject({
       url: "/api/v1/comparisons/" + compared.json().data.run_id,
@@ -514,7 +530,50 @@ test("normal owned status pages preserve all group memberships and maintain one 
       result.columns.map(({ triage }: any) => triage),
       page.map((id) => triageById.get(id)),
     );
+    for (const row of result.rows)
+      assert.deepEqual(
+        row.values.map(({ pathway_id }: any) => pathway_id),
+        page,
+      );
+    if (page.length === 1) {
+      assert.ok(
+        result.rows.every(({ values }: any) => values[0].state !== "incomparable"),
+      );
+      const url = base + "/experiment/events";
+      const logged = await app.inject({
+        method: "POST",
+        url,
+        headers: { ...headers, "if-match": String(revision.revision) },
+        payload: { event_type: "comparison_shown", run_id: result.run_id },
+      });
+      assert.equal(logged.statusCode, 200, logged.body);
+      const events = (await app.inject({ url, headers })).json().data.events;
+      const event = events.find(
+        ({ event_type, payload }: any) =>
+          event_type === "comparison_shown" && payload.run_id === result.run_id,
+      );
+      assert.deepEqual(
+        event.payload.pathways.map(({ pathway_id }: any) => pathway_id),
+        page,
+      );
+    }
   }
+  for (const fields of [
+    { pathway_ids: ids.slice(0, 1) },
+    { pathway_ids: ids.slice(0, 7) },
+    { pathway_ids: ids.slice(0, 2), display_pathway_id: ids[2] },
+    {
+      pathway_ids: ids.slice(0, 2),
+      display_pathway_id: ids[0],
+      source_turn_ids: undefined,
+    },
+  ])
+    assert.equal((await compare(fields)).statusCode, 422);
+  const extraneous = await compare({
+    pathway_ids: [ids[0], "main:outside"],
+    display_pathway_id: ids[0],
+  });
+  assert.equal(extraneous.statusCode, 409);
   const stale = await app.inject({
     url: `${turn.status_url}?group=ready_now&pagination_identity=${"a".repeat(64)}`,
     headers,
@@ -535,6 +594,7 @@ test("normal owned status pages preserve all group memberships and maintain one 
   // it should neither trigger another plan nor rewrite the stored evidence.
   const original = (await store.turn(turn.turn_id))!.result;
   assert.equal(original.comparison_members, undefined);
+  assert.equal(original.comparison_destinations, undefined);
   const legacy = structuredClone(original);
   legacy.triage.schema_version = legacyTriageVersion;
   legacy.triage.pagination_identity = "b".repeat(64);
@@ -559,6 +619,7 @@ test("normal owned status pages preserve all group memberships and maintain one 
     assert.equal(data.result.triage.schema_version, triageVersion);
     assert.deepEqual(data.result.triage, original.triage);
     assert.deepEqual(data.result.comparison_members, expectedMembers);
+    assert.deepEqual(data.result.comparison_destinations, destinations);
     assert.deepEqual(data.result.results, original.results.slice(0, 100));
     assert.deepEqual(data.trace, completed.trace);
     assert.deepEqual((await store.turn(turn.turn_id))!.result, legacy);

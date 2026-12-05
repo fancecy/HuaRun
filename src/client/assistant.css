@@ -464,6 +464,53 @@ textarea {
   min-width: 33rem;
   border-collapse: collapse;
 }
+.comparison.single-pathway {
+  min-width: 0;
+  width: 100%;
+}
+.comparison.single-pathway th,
+.comparison.single-pathway td {
+  min-width: 0;
+}
+.comparison-destinations {
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.comparison-destinations summary {
+  font-weight: 640;
+  cursor: pointer;
+  padding-block: 0.45rem;
+}
+.comparison-destinations summary span {
+  margin-inline-start: 0.6rem;
+  color: var(--quiet);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+.destination-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 0.15rem 0.5rem;
+  max-height: min(14rem, 36dvh);
+  overflow: auto;
+  margin-block: 0.45rem;
+}
+.destination-choices label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .destination-choices label {
+    min-height: 2.75rem;
+  }
+}
+.comparison-content > :is(section, .actions, button) {
+  margin-top: 0.65rem;
+}
 .comparison th,
 .comparison td {
   text-align: left;

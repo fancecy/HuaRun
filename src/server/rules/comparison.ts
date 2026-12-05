@@ -16,6 +16,7 @@ type Dimension = (typeof comparisonDimensions)[number];
 type ComparisonRequest = {
   profile_revision_id: string;
   pathway_ids: PathwayId[];
+  display_pathway_id?: PathwayId;
   dimensions?: Dimension[];
   source_turn_ids?: string[];
 };
@@ -27,6 +28,7 @@ const validate = ajv.compile<ComparisonRequest>({
   type: "object",
   properties: {
     profile_revision_id: uuid,
+    display_pathway_id: { type: "string" },
     pathway_ids: {
       type: "array",
       minItems: 2,
@@ -58,6 +60,12 @@ const validate = ajv.compile<ComparisonRequest>({
 });
 export function parseComparison(input: unknown) {
   if (!validate(input)) throw new AppError("VALIDATION_ERROR", 422);
+  if (
+    input.display_pathway_id !== undefined &&
+    (input.source_turn_ids?.length !== 1 ||
+      !input.pathway_ids.includes(input.display_pathway_id))
+  )
+    throw new AppError("VALIDATION_ERROR", 422);
   return input;
 }
 

@@ -968,7 +968,7 @@ export function projectStoredTriage(
   return { results, triage: summarizeTriage(scope, provenance, results) };
 }
 
-export function comparisonMembersFor(rows: BoundPathway[]) {
+export function comparisonMetadataFor(rows: BoundPathway[]) {
   const members: Record<PreparationDifficulty["level"] | "other", string[]> = {
     easy: [],
     moderate: [],
@@ -976,14 +976,16 @@ export function comparisonMembersFor(rows: BoundPathway[]) {
     not_rated: [],
     other: [],
   };
-  for (const { pathway_id, triage } of rows) {
+  const destinations: Record<string, { code: string; label: string }> = {};
+  for (const { pathway_id, triage, destination, destination_label } of rows) {
     const level =
       triage?.category === "preparation_needed"
         ? (triage.preparation_difficulty?.level ?? "not_rated")
         : "other";
     members[level].push(pathway_id);
+    destinations[pathway_id] = { code: destination, label: destination_label };
   }
-  return members;
+  return { comparison_members: members, comparison_destinations: destinations };
 }
 
 export function summarizeTriage(

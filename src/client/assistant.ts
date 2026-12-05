@@ -9,6 +9,9 @@ import "./assistant.css";
 import "./assistant-questions.css";
 import {
   CompareSelection,
+  comparisonDestinations,
+  filterComparisonIds,
+  comparisonPageInput,
   comparisonPages,
   type CompareTarget,
 } from "./assistant-compare.js";
@@ -2423,10 +2426,10 @@ const comparisonStates: Record<string, string> = {
 };
 const languageLabel = (language: string) =>
   language === "zh" ? "Chinese" : language === "en" ? "English" : language;
-function renderComparison(data: Comparison) {
-  const root = get("resource-body");
+function renderComparison(root: HTMLElement, data: Comparison) {
   root.replaceChildren();
   const table = el("table", undefined, "comparison");
+  if (data.columns.length === 1) table.classList.add("single-pathway");
   const header = el("thead");
   const headerRow = el("tr");
   const label = el("th", "Dimension");
@@ -2576,26 +2579,81 @@ async function compareSelected() {
   const session = state.session;
   const turn = state.result;
   const selected = [...state.selected];
-  const pages = comparisonPages(selected);
-  const keys = pages.map(() => crypto.randomUUID());
-  const runIds = new Map<number, string>();
-  const controller = new AbortController();
-  const { signal } = controller;
-  resource.addEventListener("close", () => controller.abort(), { once: true });
-  const root = get("resource-body");
+  const destinations = turn.result?.comparison_destinations ?? {};
+  const choices = comparisonDestinations(selected, destinations);
+  const countries = new Set<string>();
+  let visible = selected;
+  let pages = comparisonPages(selected);
+  const keys = new Map<string, string>();
+  const runIds = new Map<string, string>();
+  let controller: AbortController;
+  resource.addEventListener("close", () => controller?.abort(), { once: true });
+  const root = el("div", undefined, "comparison-content");
+  const drawer = get("resource-body");
   get("resource-title").textContent = "Compare pathways";
-  root.replaceChildren();
+  drawer.replaceChildren();
+  if (choices.length) {
+    const filter = el("details", undefined, "comparison-destinations");
+    const heading = el("summary", "Destinations");
+    heading.setAttribute("aria-label", "Destinations");
+    const scope = el("span", "All destinations");
+    scope.id = "comparison-destination-scope";
+    scope.setAttribute("role", "status");
+    heading.setAttribute("aria-describedby", scope.id);
+    heading.append(scope);
+    const list = el("div", undefined, "destination-choices");
+    list.setAttribute("role", "group");
+    list.setAttribute("aria-label", "Countries and regions");
+    const reset = button("All destinations", () => {
+      if (!countries.size) return;
+      countries.clear();
+      for (const checkbox of list.querySelectorAll("input"))
+        checkbox.checked = false;
+      filterChanged();
+    });
+    reset.setAttribute("aria-pressed", "true");
+    function filterChanged() {
+      visible = filterComparisonIds(selected, destinations, countries);
+      pages = comparisonPages(visible);
+      reset.setAttribute("aria-pressed", String(countries.size === 0));
+      const labels = choices
+        .filter((d) => countries.has(d.code))
+        .map((d) => d.label);
+      const names =
+        labels.length > 2 ? `${labels.length} destinations` : labels.join(", ");
+      scope.textContent = labels.length
+        ? `${names} · ${visible.length} of ${selected.length} pathways`
+        : "All destinations";
+      void send(0, false, true);
+    }
+    for (const { code, label } of choices) {
+      const item = el("label");
+      const checkbox = el("input");
+      checkbox.type = "checkbox";
+      checkbox.value = code;
+      checkbox.onchange = () => {
+        if (checkbox.checked) countries.add(code);
+        else countries.delete(code);
+        filterChanged();
+      };
+      item.append(checkbox, label);
+      list.append(item);
+    }
+    filter.append(heading, reset, list);
+    drawer.append(filter);
+  }
+  drawer.append(root);
   openDialog(resource);
 
   function navigation(page: number, focus: boolean) {
     if (pages.length < 2) return;
     const nav = el("nav", undefined, "comparison-pages");
     nav.setAttribute("aria-label", "Comparison pages");
-    const first = selected.indexOf(pages[page][0]) + 1;
+    const first = visible.indexOf(pages[page][0]) + 1;
     const last = first + pages[page].length - 1;
     const range = el(
       "span",
-      `Pathways ${first}–${last} of ${selected.length} · Page ${page + 1} of ${pages.length}`,
+      `Pathways ${first}–${last} of ${visible.length} · Page ${page + 1} of ${pages.length}`,
     );
     range.tabIndex = -1;
     const previous = button("Previous", () => void send(page - 1, true));
@@ -2607,29 +2665,50 @@ async function compareSelected() {
     if (focus) range.focus();
   }
 
-  async function send(page: number, focus: boolean) {
+  async function send(page: number, focus: boolean, debounce = false) {
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
     const epoch = ++state.detailEpoch;
     const active = () =>
-      epoch === state.detailEpoch && resource.open && !signal.aborted;
+      epoch === state.detailEpoch &&
+      resource.open &&
+      root.isConnected &&
+      !signal.aborted;
     const loading = el("p", "Comparing pathways…", "empty");
     loading.setAttribute("role", "status");
     root.replaceChildren(loading);
     const pathwayIds = pages[page];
+    if (!pathwayIds?.length) {
+      root.replaceChildren(
+        el("p", "No selected pathways in these destinations.", "empty"),
+      );
+      return;
+    }
+    const signature = JSON.stringify(pathwayIds);
+    if (debounce) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      if (!active()) return;
+    }
     try {
-      let runId = runIds.get(page);
+      let runId = runIds.get(signature);
       if (!runId) {
         const input = {
-          pathway_ids: pathwayIds,
+          ...comparisonPageInput(pathwayIds, selected),
           profile_revision_id: session.profile_revision_id,
           source_turn_ids: [turn.turn_id],
         };
         const request = body("POST", input, session, true);
+        if (!keys.has(signature)) keys.set(signature, crypto.randomUUID());
         const accepted = await fetchApi<Comparison>(
           `/sessions/${session.session_id}/comparisons`,
           {
             ...request,
             signal,
-            headers: { ...request.headers, "Idempotency-Key": keys[page] },
+            headers: {
+              ...request.headers,
+              "Idempotency-Key": keys.get(signature)!,
+            },
           },
         );
         if (!active()) return;
@@ -2641,7 +2720,7 @@ async function compareSelected() {
             true,
           );
         runId = accepted.run_id;
-        runIds.set(page, runId);
+        runIds.set(signature, runId);
       }
       const comparison = await fetchApi<Comparison>("/comparisons/" + runId, {
         signal,
@@ -2683,7 +2762,7 @@ async function compareSelected() {
           0,
           true,
         );
-      renderComparison(comparison);
+      renderComparison(root, comparison);
       navigation(page, focus);
     } catch (error) {
       if (!active()) return;

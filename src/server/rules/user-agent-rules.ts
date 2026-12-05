@@ -977,9 +977,12 @@ export class UserAgentRules {
         input.source_turn_ids,
         input.pathway_ids,
       );
-    const selected = input.pathway_ids.map((id) =>
-      this.requirePath(resolved, id),
-    );
+    // Validate the source selection above, then compute every dimension from
+    // exactly the displayed paths, including the funding unit comparison.
+    const visible = input.display_pathway_id
+      ? [input.display_pathway_id]
+      : input.pathway_ids;
+    const selected = visible.map((id) => this.requirePath(resolved, id));
     const facts = new Map<PathwayId, PathwayFacts>();
     if (!resolved.release && !resolved.provenance.recommendation_policy)
       for (const pathway of selected)
@@ -989,12 +992,12 @@ export class UserAgentRules {
         );
     const evaluated = this.evaluate(resolved, {
       modules: [...new Set(selected.map((pathway) => pathway.module))],
-      pathway_ids: input.pathway_ids,
+      pathway_ids: visible,
     });
     const rows = new Map(
       evaluated.results.map((pathway) => [pathway.pathway_id, pathway]),
     );
-    const outcomes = input.pathway_ids.map((pathway) => rows.get(pathway)!);
+    const outcomes = visible.map((pathway) => rows.get(pathway)!);
     return {
       ...buildComparison(outcomes, input.dimensions, facts),
       provenance: resolved.provenance,

@@ -38,6 +38,8 @@ export type CompareMembers = Record<
   NonNullable<Triage["preparation_difficulty"]>["level"] | "other",
   string[]
 >;
+export type ComparisonDestination = { code: string; label: string };
+export type ComparisonDestinations = Record<string, ComparisonDestination>;
 export type TriageSummary = {
   schema_version: "pathway-triage-1" | "pathway-triage-2";
   scope: Scope;
@@ -189,6 +191,7 @@ export type Pathway = Recommendation & {
 };
 export type Result = {
   comparison_members?: CompareMembers;
+  comparison_destinations?: ComparisonDestinations;
   display_message?: string;
   follow_up_policy_version?: string;
   conversation_language?: ConversationLanguage;

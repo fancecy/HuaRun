@@ -1,4 +1,8 @@
-import type { CompareMembers } from "./assistant-api.js";
+import type {
+  CompareMembers,
+  ComparisonDestination,
+  ComparisonDestinations,
+} from "./assistant-api.js";
 
 export type { CompareMembers };
 export type CompareTarget =
@@ -9,13 +13,51 @@ const storageKey = "huarun.assistant.pathwayCandidates";
 
 export function comparisonPages(ids: readonly string[]) {
   const pages: string[][] = [];
-  if (ids.length < 2) return pages;
   for (let offset = 0; offset < ids.length;) {
     const size = ids.length - offset === 7 ? 5 : 6;
     pages.push(ids.slice(offset, offset + size));
     offset += size;
   }
   return pages;
+}
+
+export function comparisonPageInput(
+  pageIds: string[],
+  selectedIds: readonly string[],
+) {
+  if (pageIds.length !== 1) return { pathway_ids: pageIds };
+  const [target] = pageIds;
+  const second = selectedIds.find((id) => id !== target);
+  if (!second || !selectedIds.includes(target))
+    throw new Error("A comparison needs two paths from the current selection.");
+  return { pathway_ids: [target, second], display_pathway_id: target };
+}
+
+export function comparisonDestinations(
+  selectedIds: readonly string[],
+  destinations?: ComparisonDestinations,
+): ComparisonDestination[] {
+  const unique = new Map<string, ComparisonDestination>();
+  for (const id of selectedIds) {
+    const destination = destinations?.[id];
+    if (!destination?.code || !destination.label) return [];
+    unique.set(destination.code, destination);
+  }
+  return [...unique.values()].sort((a, b) =>
+    a.label.localeCompare(b.label, "en"),
+  );
+}
+
+export function filterComparisonIds(
+  selectedIds: readonly string[],
+  destinations: ComparisonDestinations | undefined,
+  codes: ReadonlySet<string>,
+) {
+  if (codes.size === 0) return [...selectedIds];
+  return selectedIds.filter((id) => {
+    const destination = destinations?.[id];
+    return destination && codes.has(destination.code);
+  });
 }
 
 function tabStorage() {

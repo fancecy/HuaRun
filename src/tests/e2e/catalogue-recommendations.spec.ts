@@ -524,6 +524,128 @@ test("seven checked paths compare in pages of five and two even after their grou
   await expect(open).toBeFocused();
 });
 
+test("filtering a comparison uses destinations from its complete selection before pagination", async ({
+  page,
+  publicUrl,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await plan(
+    page,
+    publicUrl,
+    "I am 28 years old. I have a bachelor's degree.",
+    ["Age"],
+    "en",
+  );
+  await expandSelection(page, 190);
+  // Record the visible destination names and IDs independently of the filter.
+  const paths = await page.locator(".result-card").evaluateAll((cards) =>
+    cards.map((card) => ({
+      id: card.getAttribute("data-pathway-id")!,
+      label: card.querySelector("h4 + p")!.textContent!.split(" · ")[0],
+    })),
+  );
+  const labels = [...new Set(paths.map((p) => p.label))];
+  const same = labels.find(
+    (label) => paths.filter((p) => p.label === label).length >= 7,
+  )!;
+  expect(same).toBeTruthy();
+  const group = paths.filter((p) => p.label === same).slice(0, 7);
+  const lone = paths.find((p) => p.label !== same)!;
+  const third = paths.find((p) => p.label !== same && p.label !== lone.label)!;
+  const selected = [...group, lone, third];
+  for (const path of selected)
+    await page.locator(`[data-compare-pathway="${path.id}"]`).check();
+  const less = page
+    .locator("#results")
+    .getByRole("button", { name: "Show less" });
+  while (await less.count()) await less.first().click();
+  let newTurns = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/turns"))
+      newTurns++;
+  });
+  const compare = page.getByRole("button", {
+    name: "Compare selected pathways (9)",
+  });
+  await compare.click();
+  const dialog = page.getByRole("dialog", { name: "Compare pathways" });
+  const summary = dialog.locator(".comparison-destinations summary");
+  const choice = (name: string) =>
+    dialog.getByRole("checkbox", { name, exact: true });
+  const reset = dialog.getByRole("button", {
+    name: "All destinations",
+    exact: true,
+  });
+  const nav = dialog.getByRole("navigation", { name: "Comparison pages" });
+  const next = nav.getByRole("button", { name: "Next" });
+  const columns = async (expected: typeof paths) => {
+    await expect
+      .poll(() =>
+        dialog
+          .locator("thead th[data-pathway-id]")
+          .evaluateAll((nodes) =>
+            nodes.map((n) => n.getAttribute("data-pathway-id")),
+          ),
+      )
+      .toEqual(expected.map((p) => p.id));
+  };
+  await columns(selected.slice(0, 6));
+  await expect(summary).toContainText("All destinations");
+  await next.click();
+  await columns(selected.slice(6));
+  await summary.click();
+  await expect(dialog.getByRole("checkbox")).toHaveCount(3);
+  let failed = false;
+  await page.route(/\/sessions\/[^/]+\/comparisons$/, async (route) => {
+    if (
+      !failed &&
+      route.request().postDataJSON()?.display_pathway_id === lone.id
+    ) {
+      failed = true;
+      return route.fulfill({
+        status: 503,
+        json: { error: { code: "SERVICE_UNAVAILABLE", message: "Try again." } },
+      });
+    }
+    return route.fallback();
+  });
+  await choice(lone.label).focus();
+  await page.keyboard.press("Space");
+  await expect(choice(lone.label)).toBeFocused();
+  await dialog.getByRole("button", { name: "Retry comparison" }).click();
+  await columns([lone]);
+  await expect(nav).toHaveCount(0);
+  await expect(
+    dialog.getByRole("rowheader", { name: "Language", exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "View evidence" }),
+  ).toHaveCount(1);
+  await expect(dialog.getByRole("checkbox")).toHaveCount(3);
+  await choice(third.label).check();
+  await columns([lone, third]);
+  await reset.click();
+  await columns(selected.slice(0, 6));
+  await choice(same).check();
+  await columns(group.slice(0, 5));
+  await expect(nav).toContainText("of 7 · Page 1 of 2");
+  await next.click();
+  await columns(group.slice(5));
+  await choice(same).uncheck();
+  await columns(selected.slice(0, 6));
+  await choice(third.label).check();
+  await columns([third]);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await page.keyboard.press("Escape");
+  await expect(compare).toBeFocused();
+  await compare.click();
+  await expect(summary).toContainText("All destinations");
+  await columns(selected.slice(0, 6));
+  expect(newTurns).toBe(0);
+});
+
 test("catalogue expansion can be collapsed and resumed within the active filter", async ({
   page,
   publicUrl,

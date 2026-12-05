@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   CompareSelection,
+  comparisonDestinations,
+  comparisonPageInput,
   comparisonPages,
+  filterComparisonIds,
 } from "../../client/assistant-compare.js";
 
 const tiers = ["easy", "moderate", "hard"] as const;
@@ -147,12 +150,12 @@ test("an open tab can compare paths checked before the single-selection update",
   assert.deepEqual([...selection], members.hard);
 });
 
-test("all selection sizes through the full catalogue form complete ordered 2–6 item pages", () => {
+test("all filtered sizes through the full catalogue form complete ordered pages", () => {
   for (let count = 0; count <= 190; count++) {
     const ids = Array.from({ length: count }, (_, i) => String(i));
     const pages = comparisonPages(ids);
-    if (count < 2) {
-      assert.deepEqual(pages, []);
+    if (count === 1) {
+      assert.deepEqual(pages, [ids]);
       continue;
     }
     assert.equal(pages.length, Math.ceil(count / 6));
@@ -163,4 +166,42 @@ test("all selection sizes through the full catalogue form complete ordered 2–6
       assert.equal(pages.at(-1)?.length, 2);
     }
   }
+});
+
+test("only selected destinations are listed and their union filters before pagination", () => {
+  const first = { code: "中国香港", label: "Hong Kong" };
+  const later = { code: "加拿大", label: "Canada" };
+  const aggregate = { code: "欧盟", label: "European Union (aggregate)" };
+  const ids = Array.from({ length: 9 }, (_, i) => String(i));
+  const destinations = Object.fromEntries(ids.map((id) => [id, first]));
+  destinations["6"] = aggregate;
+  destinations["8"] = later;
+  destinations.outside = { code: "瑞典", label: "Sweden" };
+  assert.deepEqual(comparisonDestinations(ids, destinations), [
+    later,
+    aggregate,
+    first,
+  ]);
+  const filter = (...codes: string[]) =>
+    filterComparisonIds(ids, destinations, new Set(codes));
+  assert.deepEqual(filter(later.code), ["8"]);
+  assert.deepEqual(filter(later.code, aggregate.code), ["6", "8"]);
+  assert.deepEqual(comparisonPages(filter(first.code)), [
+    ["0", "1", "2", "3", "4"],
+    ["5", "7"],
+  ]);
+  assert.deepEqual(filter(), ids);
+  assert.deepEqual(comparisonPageInput(["8"], ids), {
+    pathway_ids: ["8", "0"],
+    display_pathway_id: "8",
+  });
+  assert.deepEqual(comparisonPageInput(["0"], ids), {
+    pathway_ids: ["0", "1"],
+    display_pathway_id: "0",
+  });
+  assert.deepEqual(comparisonPageInput(["6", "8"], ids), {
+    pathway_ids: ["6", "8"],
+  });
+  assert.throws(() => comparisonPageInput(["outside"], ids));
+  assert.throws(() => comparisonPageInput(["8"], ["8"]));
 });
