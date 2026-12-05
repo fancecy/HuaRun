@@ -467,6 +467,11 @@ textarea {
 .comparison.single-pathway {
   min-width: 0;
   width: 100%;
+  table-layout: fixed;
+}
+.comparison.single-pathway th:first-child {
+  width: 7rem;
+  overflow-wrap: normal;
 }
 .comparison.single-pathway th,
 .comparison.single-pathway td {
