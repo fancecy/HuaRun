@@ -16,7 +16,12 @@ import type {
   WorkflowQueue,
 } from "../storage/workflow-queue.js";
 import { evidenceAssertionVersion } from "./affirmative-evidence.js";
-import { sourceById, type PolicyIntake } from "./intake.js";
+import type { PolicyIntake } from "./intake.js";
+import type {
+  CoverageAssessment,
+  CoverageIdentity,
+  CoverageTarget,
+} from "./coverage.js";
 import {
   containsInstruction,
   deterministicDraft,
@@ -40,13 +45,19 @@ export type Proposal = {
   proposal_hash: string;
   evidence_assertion_version: typeof evidenceAssertionVersion;
   namespace: RuleNamespace;
-  kind: "analysis" | "bootstrap";
+  kind: "analysis" | "bootstrap" | "coverage_addition";
   created_at: string;
   parent: Parent;
   draft: SemanticDraft | null;
   pathways: PathwayId[];
   evidence: RuleEvidence[];
   registration_hash: string;
+  coverage?: {
+    identity: CoverageIdentity;
+    targets: CoverageTarget[];
+    assessments: CoverageAssessment[];
+    evidence_hash: string;
+  };
   provider: {
     kind: "mock" | "deepseek" | "none";
     prompt_version: string;
@@ -157,7 +168,7 @@ export class PolicyAnalysis {
     const existing = await this.prior(key, requestHash);
     if (existing) return existing;
     const { diff, after } = await this.intake.context(diffId);
-    const source = sourceById(diff.source_id);
+    const source = await this.intake.source(diff.source_id);
     const registered =
       diff.namespace === "genuine"
         ? await this.intake.requireRegistration(source.source_id)

@@ -1,6 +1,11 @@
 import { modeledNote } from "../policy/packages.js";
+import { asmtpOfferRule } from "../policy/coverage.js";
 import { AppError } from "../../shared/types.js";
 import { requireObject } from "../../shared/schema.js";
+import type {
+  UserAgentFieldId,
+  UserAgentProfile,
+} from "../../shared/user-agent-profile.js";
 import type { ExperimentActivity } from "../../shared/experiment-events.js";
 import type { DisplayedPathway } from "../storage/experiment-events.js";
 import {
@@ -121,6 +126,15 @@ function bindRequirement<T extends RuleRequirement>(
     ...(path === "main:se-work" && rule.rule_id === "main:se-work/req.jobOffer"
       ? { fields: ["swedenSignedEmploymentAgreement" as const] }
       : {}),
+    ...(rule.rule_id === asmtpOfferRule && release.namespace === "genuine"
+      ? {
+          fields: [
+            "hkHasOffer" as const,
+            "nationality" as const,
+            "currentResidence" as const,
+          ],
+        }
+      : {}),
     evidence_ids: [...links],
     source_review_state: "reviewed",
     reviewed_at: null,
@@ -139,8 +153,57 @@ function sourcesFor(
 function bindPathway(
   result: ReturnType<typeof evaluateBaselinePathways>["results"][number],
   release: PublishedRuleSet | null,
+  profile: UserAgentProfile,
 ): BoundPathway {
   if (!release) return result;
+  if (
+    result.pathway_id === "hk:asmtp" &&
+    release.namespace === "genuine" &&
+    release.recommendable.has(result.pathway_id)
+  ) {
+    const confirmedNationality = profile.nationality?.state === "known";
+    const confirmedResidence = profile.currentResidence?.state === "known";
+    const conflictingScopeAnswers =
+      (profile.nationality?.state === "known" &&
+        !profile.nationality.value.includes("CN")) ||
+      (profile.currentResidence?.state === "known" &&
+        profile.currentResidence.value !== "CN");
+    const missing: UserAgentFieldId[] = [];
+    if (!confirmedNationality) missing.push("nationality");
+    if (!confirmedResidence) missing.push("currentResidence");
+    const conditions = result.condition_states.map((condition) => {
+      if (condition.rule_id !== asmtpOfferRule) return condition;
+      if (conflictingScopeAnswers || missing.length) {
+        return {
+          ...condition,
+          status: "unknown" as const,
+          missing_fields: [...condition.missing_fields, ...missing],
+        };
+      }
+      return condition;
+    });
+    result = {
+      ...result,
+      condition_states: conditions,
+      branches: result.branches.map((branch) => ({
+        ...branch,
+        native_passed: null,
+        conditions,
+        hard_gaps:
+          conflictingScopeAnswers || missing.length ? [] : branch.hard_gaps,
+      })),
+      native_status: null,
+      match_status:
+        conflictingScopeAnswers || missing.length
+          ? "insufficient_information"
+          : result.match_status === "matched"
+            ? "conditional"
+            : result.match_status,
+      missing_fields: [...new Set([...result.missing_fields, ...missing])],
+      hard_gaps:
+        conflictingScopeAnswers || missing.length ? [] : result.hard_gaps,
+    };
+  }
   const note = modeledNote(result.pathway_id);
   return {
     ...result,
@@ -371,7 +434,7 @@ export class UserAgentRules {
       provenance: resolved.provenance,
       warnings: resolved.release ? [] : baselineWarnings,
       results: raw.results.map((result) =>
-        bindPathway(result, resolved.release),
+        bindPathway(result, resolved.release, resolved.session.profile),
       ),
       excluded: raw.excluded,
       unresolved_exclusions: raw.unresolved_exclusions,

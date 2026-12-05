@@ -49,6 +49,8 @@ export const chineseQuestionLabels: Partial<Record<UserAgentFieldId, string>> =
     passiveIncome: "您能确认的月度被动收入区间",
     primaryIncomeCountry: "您的主要收入来自哪个国家或地区",
     hasOffer: "您是否已有相关的录用通知或合同",
+    nationality: "您的国籍是什么",
+    currentResidence: "您目前在哪个国家或地区居住",
     swedenSignedEmploymentAgreement: "您和雇主是否都已签署在瑞典工作的雇佣合同",
     langs: "您能确认的相关语言能力",
     skills: "您能确认的相关职业技能",

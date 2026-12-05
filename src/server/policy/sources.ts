@@ -1,7 +1,31 @@
 import {
   getBaselinePathwayDetails,
   type PathwayId,
+  type RuleRequirement,
+  type SourceLocator,
 } from "../adapters/module-adapters.js";
+
+export type SourceScope = {
+  authority: "government" | "program_organizer";
+  jurisdiction: string;
+  applicability: string;
+};
+export type PolicySource = {
+  source_id: string;
+  destination: string;
+  title: string;
+  publisher: string;
+  url: string;
+  host: string;
+  path: string;
+  paths: readonly PathwayId[];
+  mappings: {
+    pathway_id: PathwayId;
+    origin: SourceLocator;
+    rules: RuleRequirement[];
+  }[];
+  scope?: SourceScope;
+};
 
 const sourceSpecs = [
   {
@@ -46,21 +70,20 @@ const sourceSpecs = [
   },
 ] as const;
 
-export const policySources = sourceSpecs.map((item) => {
+export function describeSource(
+  item: Omit<PolicySource, "host" | "path" | "mappings">,
+): PolicySource {
   const url = new URL(item.url);
   const mappings = item.paths.map((pathway_id) => {
     const pathway = getBaselinePathwayDetails(pathway_id);
     const rules = pathway.rule_requirements.filter(
       (entry) => entry.kind !== "informational",
     );
-    if (!rules.length) throw new Error("POLICY_MAPPING_UNAVAILABLE");
     return { pathway_id, origin: pathway.origin, rules };
   });
   return { ...item, host: url.hostname, path: url.pathname, mappings };
-});
-export type PolicySource = Omit<(typeof policySources)[number], "url"> & {
-  url: string;
-};
+}
+export const policySources = sourceSpecs.map(describeSource);
 export const findPolicySource = (id: string) =>
   policySources.find((item) => item.source_id === id);
 export const toPathwayId = (id: string): PathwayId => id as PathwayId;

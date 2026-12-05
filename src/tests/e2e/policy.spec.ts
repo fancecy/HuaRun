@@ -7,6 +7,189 @@ test.skip(
   "Start the isolated local Mock demo and supply its generated reviewer passphrase file.",
 );
 
+test("reviewer registers a source and adds one evidence-bound pathway from the mobile workspace", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/policy");
+  await page
+    .getByLabel("Reviewer passphrase")
+    .fill(readFileSync(passphraseFile!, "utf8").trim());
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Official sources" }),
+  ).toBeVisible();
+  const api = "/api/v1/internal/policy";
+  const access = (await (await page.request.get(`${api}/me`)).json()).data;
+  const origin = new URL(page.url()).origin;
+  const post = async (path: string, data: object, key?: string) => {
+    const response = await page.request.post(api + path, {
+      data,
+      headers: {
+        origin,
+        "X-CSRF-Token": access.csrf_token,
+        ...(key ? { "Idempotency-Key": key } : {}),
+      },
+    });
+    expect(response.ok(), await response.text()).toBe(true);
+    return (await response.json()).data;
+  };
+  const bindings = [];
+  for (const [source, url, rule_id, excerpt] of [
+    [
+      "hk-ttps-official",
+      "https://www.immd.gov.hk/eng/services/visas/TTPS.html",
+      "hk:ttps-a/branch.eligibility/check.income",
+      "Isolated browser fixture for the existing reviewed Hong Kong income condition.",
+    ],
+    [
+      "se-work-official",
+      "https://www.migrationsverket.se/en/you-want-to-apply/work/employee-or-self-employed/employees.html",
+      "main:se-work/req.jobOffer",
+      "The employment contract must be signed by both you and your employer.",
+    ],
+  ]) {
+    await post(`/sources/${source}/register`, { url, rule_ids: [rule_id] });
+    const { snapshot } = await post(`/sources/${source}/import`, {
+      url,
+      kind: "real_current",
+      text: excerpt,
+      language: "en",
+      source_locator: "Private browser fixture",
+    });
+    bindings.push({
+      rule_id,
+      locators: [
+        {
+          snapshot_id: snapshot.snapshot_id,
+          paragraph_id: snapshot.paragraphs[0].id,
+          excerpt,
+        },
+      ],
+    });
+  }
+  const baseline = await post("/bootstrap", {
+    pathway_ids: ["hk:ttps-a", "main:se-work"],
+    bindings,
+  });
+  const baselinePath = `/proposals/${baseline.proposal_id}`;
+  const baselineHash = { proposal_hash: baseline.proposal_hash };
+  await post(baselinePath + "/review-start", baselineHash);
+  await post(baselinePath + "/decision", {
+    ...baselineHash,
+    decision: "approve",
+    reason: "Private browser setup approval",
+  });
+  expect((await post(baselinePath + "/validate", baselineHash)).status).toBe(
+    "passed",
+  );
+  const parent = await post(
+    baselinePath + "/publish",
+    baselineHash,
+    "coverage-browser-setup",
+  );
+  await page.reload();
+
+  const offerRule = "hk:asmtp/branch.eligibility/check.hasOffer";
+  const sourceTitle = "Admission Scheme for Mainland Talents and Professionals";
+  const sourceForm = page.locator("#additional-source");
+  await sourceForm
+    .getByText("Register an additional source", { exact: true })
+    .click();
+  await sourceForm.getByLabel("Source ID").fill("immd-asmtp-browser");
+  await sourceForm.getByLabel("Source title").fill(sourceTitle);
+  await sourceForm.getByLabel("Publisher").fill("Immigration Department");
+  await sourceForm
+    .getByLabel("Exact HTTPS URL")
+    .fill("https://www.immd.gov.hk/eng/services/visas/ASMTP.html");
+  await sourceForm.getByLabel("Mapped pathway").selectOption("hk:asmtp");
+  await sourceForm.getByRole("checkbox", { name: offerRule }).check();
+  await sourceForm
+    .getByRole("button", { name: "Register additional source" })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Source registered.");
+
+  const source = page
+    .locator("#source-list article")
+    .filter({ has: page.getByRole("heading", { name: sourceTitle }) });
+  await source.getByText("Import original text", { exact: true }).click();
+  const offer = "the applicant has a confirmed offer of employment";
+  const offerLine =
+    offer +
+    " and is employed in a job relevant to their academic qualifications or work experience that cannot be readily taken up by the local work force; and";
+  const original = [
+    sourceTitle,
+    "Chinese residents of the Mainland who possess the specified experience may apply to come to work under the ASMTP.",
+    offerLine,
+  ].join("\n\n");
+  await source
+    .getByLabel("Original document or section locator")
+    .fill("Private browser evidence fixture");
+  await source.getByLabel("Exact source text").fill(original);
+  await source.getByRole("button", { name: "Import snapshot" }).click();
+  await expect(page.getByRole("status")).toContainText("Snapshot imported");
+
+  const coverage = page.locator("#coverage-review");
+  await coverage
+    .getByText("Prepare an incremental coverage review", { exact: true })
+    .click();
+  await coverage.getByLabel("Catalogue pathway").selectOption("hk:asmtp");
+  await coverage
+    .getByRole("button", { name: "Add pathway to proposal" })
+    .click();
+  await coverage
+    .getByLabel("Reason and limitations")
+    .fill(
+      "Review the confirmed Hong Kong offer condition only. Mainland residence status and other requirements remain unverified.",
+    );
+  await coverage
+    .getByRole("combobox", { name: "Snapshot", exact: true })
+    .selectOption({ index: 1 });
+  const passage = coverage.getByRole("combobox", {
+    name: "Paragraph",
+    exact: true,
+  });
+  await expect(passage.locator("option")).toHaveCount(4);
+  await passage.selectOption({ index: 3 });
+  await expect(coverage.getByLabel("Exact excerpt")).toHaveValue(offerLine);
+  await coverage.getByLabel("Exact excerpt").fill(offer);
+  await coverage
+    .getByRole("button", { name: "Prepare coverage proposal" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Incremental coverage proposal" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.getByRole("button", { name: "Start review" }).click();
+  await page
+    .getByLabel("Decision reason")
+    .fill("Private browser review of a single source-bound condition.");
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await page.getByRole("button", { name: "Validate candidate" }).click();
+  await page.getByRole("button", { name: "Publish validated version" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Publish", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toHaveText("Rule version published.");
+  const refreshed = (await (await page.request.get(`${api}/coverage`)).json())
+    .data;
+  expect(refreshed.parent.generation).toBe(parent.generation + 1);
+  expect(
+    refreshed.pathways.filter(
+      (path: { recommendable: boolean }) => path.recommendable,
+    ),
+  ).toHaveLength(3);
+  expect((await page.request.get("/api/v1/course-demo")).ok()).toBe(true);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  expect((await page.request.get(`${api}/coverage`)).status()).toBe(401);
+});
+
 test("workspace mode preserves planning state and routes through server-authenticated review", async ({
   page,
 }) => {

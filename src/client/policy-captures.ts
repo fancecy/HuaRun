@@ -19,7 +19,7 @@ import {
   title,
 } from "./policy-ui.js";
 
-type Actions = {
+export type Actions = {
   run: (work: () => Promise<void>, trigger?: HTMLElement) => void;
   write: <T>(path: string, value: unknown, key?: string) => Promise<T>;
   refresh: () => Promise<void>;
@@ -34,6 +34,8 @@ export function snapshotInfo(snapshot: Snapshot) {
     facts([
       ["Snapshot", snapshot.snapshot_id],
       ["Provenance", title(snapshot.kind)],
+      ["Publisher", snapshot.publisher],
+      ["Registration SHA-256", snapshot.registration_sha256],
       ["Language", snapshot.language],
       ["Retrieved", snapshot.retrieved_at],
       ["Published", snapshot.published_at],
@@ -118,12 +120,28 @@ function sourceRegistration(source: Source, actions: Actions) {
   form.onsubmit = (event) => {
     event.preventDefault();
     actions.run(async () => {
-      await actions.write(`/sources/${source.source_id}/register`, {
-        url: url.value,
-        rule_ids: selectors
-          .filter(({ checked }) => checked)
-          .map(({ value }) => value),
-      });
+      await actions.write(
+        source.scope
+          ? "/sources/register"
+          : `/sources/${source.source_id}/register`,
+        {
+          url: url.value,
+          rule_ids: selectors
+            .filter(({ checked }) => checked)
+            .map(({ value }) => value),
+          ...(source.scope
+            ? {
+                source_id: source.source_id,
+                title: source.title,
+                publisher: source.publisher,
+                scope: source.scope,
+                pathway_ids: source.mappings.map(
+                  ({ pathway_id }) => pathway_id,
+                ),
+              }
+            : {}),
+        },
+      );
       await actions.refresh();
       actions.notify("Registration saved.");
     }, save);
@@ -213,7 +231,23 @@ export function sourceList(state: PolicyState, actions: Actions) {
     );
     const url = URL.parse(source.url);
     if (url?.protocol === "https:")
-      row.append(link("Official source", url.href, true));
+      row.append(
+        link(
+          source.scope?.authority === "program_organizer"
+            ? "Organizer source"
+            : "Official source",
+          url.href,
+          true,
+        ),
+      );
+    if (source.scope)
+      row.append(
+        facts([
+          ["Authority", title(source.scope.authority)],
+          ["Jurisdiction", source.scope.jurisdiction],
+          ["Applicability", title(source.scope.applicability)],
+        ]),
+      );
     if (source.last_attempt)
       row.append(
         node(

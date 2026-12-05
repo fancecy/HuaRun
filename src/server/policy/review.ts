@@ -16,7 +16,18 @@ import { canonicalJson } from "../rules/replay-fixtures.js";
 import { id, type Store } from "../storage/store.js";
 import type { RuleNamespace } from "../storage/rule-packages.js";
 import type { Reviewer } from "./access.js";
-import { activePackage, makeProposal, type Proposal } from "./analysis.js";
+import {
+  activePackage,
+  makeProposal,
+  type Parent,
+  type Proposal,
+} from "./analysis.js";
+import {
+  coverageIdentity,
+  coverageInventory,
+  CoverageReview,
+  type CoverageTarget,
+} from "./coverage.js";
 import {
   courseLabels,
   courseProfiles,
@@ -107,11 +118,14 @@ function releaseId(proposal: Proposal) {
 }
 
 export class PolicyReview {
+  private readonly coverage: CoverageReview;
   constructor(
     private readonly store: Store,
     private readonly data: PolicyStorage,
     private readonly intake: PolicyIntake,
-  ) {}
+  ) {
+    this.coverage = new CoverageReview(data, intake);
+  }
 
   private async reviewerActive(reviewer: Reviewer) {
     if (
@@ -147,7 +161,7 @@ export class PolicyReview {
       ? await this.intake.context(proposal.draft.diff_id)
       : null;
     const bootstrapSnapshots =
-      proposal.kind === "bootstrap"
+      proposal.kind === "bootstrap" || proposal.kind === "coverage_addition"
         ? await Promise.all(
             [
               ...new Set(
@@ -183,6 +197,118 @@ export class PolicyReview {
       inspection,
       bootstrap_snapshots: bootstrapSnapshots,
     };
+  }
+  async coverageCatalogue() {
+    return this.store.transaction(async () => {
+      const { parent, release } = await activePackage(
+        this.store,
+        "genuine",
+      ).catch(async (error: unknown) => {
+        if (
+          !(error instanceof AppError) ||
+          !["NO_PUBLISHED_RELEASE", "RELEASE_REVOKED"].includes(error.code)
+        )
+          throw error;
+        const active = await this.store.rules.active("genuine");
+        if (!active) throw error;
+        return {
+          parent: {
+            generation: active.generation,
+            release_id: active.release_id,
+            release_hash: active.release_hash,
+          },
+          release: null,
+        };
+      });
+      return {
+        parent,
+        can_propose: Boolean(release),
+        identity: coverageIdentity,
+        pathways: coverageInventory(new Set(release?.recommendable.keys())),
+      };
+    }, "read");
+  }
+
+  async proposeCoverage(
+    reviewer: Reviewer,
+    expected: Parent,
+    requested: CoverageTarget[],
+    key: unknown,
+  ) {
+    const operation = operationKey(key, "coverage", "genuine");
+    const pathways = requested.map(({ pathway_id }) => pathway_id);
+    if (new Set(pathways).size !== pathways.length) throw invalid();
+    return this.store.transaction(async () => {
+      await this.reviewerActive(reviewer);
+      const prior = await this.data.read<Proposal>(
+        "genuine",
+        "proposal",
+        "p-" + operation,
+      );
+      if (prior) {
+        if (
+          !same(prior.parent, expected) ||
+          !same(prior.coverage?.targets, requested)
+        )
+          throw new AppError("IDEMPOTENCY_CONFLICT", 409);
+        return prior;
+      }
+      const { parent, release } = await activePackage(this.store, "genuine");
+      if (
+        !release ||
+        !same(parent, expected) ||
+        pathways.some((path) => release.recommendable.has(path))
+      )
+        throw conflict();
+      const checked = await this.coverage.inspect(requested);
+      const proposal = makeProposal({
+        proposal_id: "p-" + operation,
+        parent,
+        kind: "coverage_addition",
+        namespace: "genuine",
+        created_at: date(),
+        provider: null,
+        draft: null,
+        pathways,
+        evidence: requested.flatMap(({ bindings }) => bindings),
+        registration_hash: checked.registration_hash,
+        coverage: {
+          identity: coverageIdentity,
+          targets: requested,
+          assessments: checked.assessments,
+          evidence_hash: checked.evidence_hash,
+        },
+      });
+      await this.data.insert(
+        "genuine",
+        "proposal",
+        proposal.proposal_id,
+        proposal,
+      );
+      return proposal;
+    });
+  }
+
+  private async checkedCoverage(
+    proposal: Proposal,
+    reviewedAt: string | null = null,
+  ) {
+    if (
+      !proposal.coverage ||
+      !same(proposal.coverage.identity, coverageIdentity)
+    )
+      throw conflict();
+    const checked = await this.coverage.inspect(
+      proposal.coverage.targets,
+      reviewedAt,
+    );
+    if (
+      checked.registration_hash !== proposal.registration_hash ||
+      checked.evidence_hash !== proposal.coverage.evidence_hash ||
+      !same(checked.assessments, proposal.coverage.assessments)
+    )
+      throw conflict();
+    return checked;
   }
   async state() {
     const sections = await Promise.all(
@@ -435,6 +561,8 @@ export class PolicyReview {
       );
       if (!start || start.proposal_hash !== proposal.proposal_hash)
         throw new AppError("POLICY_REVIEW_REQUIRED", 409);
+      if (proposal.kind === "coverage_addition")
+        await this.checkedCoverage(proposal);
       const ended_at = date();
       const uninterrupted =
         start.reviewer_session_hash === reviewer.session_hash;
@@ -464,6 +592,44 @@ export class PolicyReview {
   ) {
     const { namespace } = proposal,
       reviewedAt = namespace === "genuine" ? decision.ended_at : null;
+    if (proposal.kind === "coverage_addition") {
+      if (namespace !== "genuine" || !release) throw validationRequired();
+      const checked = await this.checkedCoverage(proposal, reviewedAt);
+      if (
+        checked.assessments.some(({ blockers }) => blockers.length) ||
+        proposal.pathways.some((id) => release.recommendable.has(id))
+      )
+        throw evidenceIncomplete();
+      const evidence = new Map(release.evidence);
+      for (const [id, source] of checked.evidence) evidence.set(id, source);
+      const bindings = new Map<string, readonly string[]>(checked.bindings);
+      for (const rules of release.recommendable.values())
+        for (const [rule, ids] of rules) bindings.set(rule, ids);
+      const bundle = createBundle(
+        namespace,
+        releaseId(proposal),
+        [...release.recommendable.keys(), ...proposal.pathways],
+        bindings,
+        release.overlays,
+        evidence.values(),
+        now,
+      );
+      const compiled = verifyBundle(bundle, now).parsed;
+      if (
+        !same(compiled.overlays, release.overlays) ||
+        compiled.recommendable.size !==
+          release.recommendable.size + proposal.pathways.length ||
+        [...release.recommendable].some(
+          ([id, rules]) =>
+            !same([...rules], [...(compiled.recommendable.get(id) ?? [])]),
+        ) ||
+        [...release.evidence].some(
+          ([id, source]) => !same(compiled.evidence.get(id), source),
+        )
+      )
+        throw conflict();
+      return bundle;
+    }
     if (proposal.kind === "bootstrap") {
       if (
         proposal.registration_hash !==
@@ -638,6 +804,8 @@ export class PolicyReview {
         throw validationRequired();
       const current = await activePackage(this.store, namespace);
       if (!same(current.parent, proposal.parent)) throw conflict();
+      if (proposal.kind === "coverage_addition")
+        await this.checkedCoverage(proposal);
       const prior = await this.data.read<Validation>(
         namespace,
         "validation",

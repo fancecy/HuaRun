@@ -141,6 +141,28 @@ function swedishAgreement(text: string, sentence: string) {
   return true;
 }
 
+function hongKongOffer(text: string, sentence: string) {
+  const hkEmployer =
+    /香港(?:的)?(?:雇主|僱主|公司)|(?:hong kong|hk) (?:employer|company)|employer (?:based |located )?in hong kong/iu;
+  const offer = /录用|錄用|聘用|聘书|聘書|\boffer(?:ed)?\b/iu;
+  const personal =
+    /(?:我|本人)[^，,。.!?]{0,20}(?:收到|拿到|获得|獲得|接受|(?:已)?有|被录用|被錄用|被聘用)|(?:给|給|发给|發給|录用了|錄用了|聘用了)我|\bi (?:have|got|received|accepted|was given|don't have|do not have|haven't received|have not received)\b|\boffered me\b/iu;
+  const tentative =
+    /\b(?:if|might|may|planning|interview|pending|possible|unconfirmed)\b|面试|面試|未确认|未確認/iu;
+  const denied =
+    /尚未|还没|還沒|没有|沒有|\b(?:do not|don't|did not|didn't|no|never)\b/iu;
+  if (
+    !hkEmployer.test(text) ||
+    !offer.test(text) ||
+    !personal.test(text) ||
+    uncertain.test(sentence) ||
+    tentative.test(sentence)
+  )
+    return undefined;
+  if (denied.test(text)) return "no";
+  return denied.test(sentence) ? undefined : "yes";
+}
+
 export function groundProfileEvidence<T extends Suggestion>(
   message: string,
   changes: readonly T[],
@@ -149,6 +171,16 @@ export function groundProfileEvidence<T extends Suggestion>(
   return changes.map((change) => {
     const { field, proposed } = change;
     let span = locateQuote(message, change.span);
+    if (
+      field === "hkHasOffer" &&
+      proposed.state === "known" &&
+      hongKongOffer(
+        span.text,
+        containingSpan(message, span, sentenceEnd).text,
+      ) !== proposed.value
+    ) {
+      throw new AppError("VALIDATION_ERROR", 422);
+    }
     if (!containsChinese || proposed.state !== "known") {
       return { ...change, span };
     }

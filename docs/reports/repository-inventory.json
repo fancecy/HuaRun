@@ -1,0 +1,5221 @@
+{
+  "commit": "29ce96e5cbf0f702e697bf7381fd7d3244fd7194",
+  "policyAccuracyValidated": false,
+  "manifestFileCount": 24,
+  "modules": {
+    "main": {
+      "count": 171,
+      "countryLabels": 52,
+      "countriesExcludingAggregate": 51,
+      "fields": {
+        "id": 171,
+        "country": 171,
+        "flag": 171,
+        "name": 171,
+        "nameEn": 171,
+        "type": 171,
+        "duration": 171,
+        "pr": 171,
+        "req": 171,
+        "quota": 171,
+        "cost": 171,
+        "difficulty": 171,
+        "notes": 171,
+        "official": 171,
+        "detail": 5,
+        "costUSD": 7
+      },
+      "requirementFields": {
+        "age": 40,
+        "minDeg": 95,
+        "minEng": 89,
+        "fundsUSD": 52,
+        "allowCurrentStudent": 1,
+        "studyInAny": 1,
+        "uniRank": 4,
+        "gradWithin": 4,
+        "ugRank": 1,
+        "studyIn": 18,
+        "workExp": 11,
+        "skills": 18,
+        "minFrench": 2,
+        "jobOffer": 63,
+        "otherLang": 3,
+        "income": 24,
+        "degOrWorkExp": 6
+      },
+      "types": {
+        "workholiday": 3,
+        "soft": 1,
+        "jobseek": 16,
+        "talent": 9,
+        "study": 13,
+        "skilled": 6,
+        "work": 57,
+        "vocational": 4,
+        "nomad": 26,
+        "invest": 36
+      }
+    },
+    "nomad": {
+      "count": 26,
+      "independentRecords": false
+    },
+    "student": {
+      "count": 14,
+      "branches": 15,
+      "questionIds": [
+        "stage",
+        "education",
+        "age",
+        "english",
+        "japanese",
+        "german",
+        "cash",
+        "tuition",
+        "study",
+        "offer",
+        "goals",
+        "limits"
+      ],
+      "fields": {
+        "id": 14,
+        "country": 14,
+        "flag": 14,
+        "region": 14,
+        "title": 14,
+        "officialName": 14,
+        "type": 14,
+        "legalNature": 14,
+        "tags": 14,
+        "summary": 14,
+        "requirements": 14,
+        "costs": 14,
+        "timeline": 14,
+        "workRights": 14,
+        "workRestrictions": 14,
+        "followOn": 14,
+        "quota": 14,
+        "officialLinks": 14,
+        "secondaryLinks": 14,
+        "verifiedAt": 14,
+        "confidence": 14,
+        "branches": 14,
+        "steps": 14,
+        "documents": 14,
+        "pitfalls": 14,
+        "faq": 14,
+        "attribution": 14
+      },
+      "types": {
+        "education": 3,
+        "training": 1,
+        "workholiday": 3,
+        "internship": 1,
+        "aupair": 1,
+        "employment": 1,
+        "longStay": 2,
+        "platform": 2
+      },
+      "confidence": {
+        "review": 11,
+        "needs-confirmation": 3
+      },
+      "countries": {
+        "日本": 1,
+        "加拿大": 1,
+        "德国": 1,
+        "澳大利亚": 2,
+        "新西兰": 1,
+        "爱尔兰": 1,
+        "美国": 1,
+        "荷兰": 1,
+        "全球 / 多国": 3,
+        "格鲁吉亚": 1,
+        "泰国": 1
+      },
+      "guideDates": {
+        "2024-10-01": 1,
+        "2026-05-29": 5,
+        "2024-08-20": 1,
+        "2024-09-01": 1,
+        "not-in-source-sitemap": 1,
+        "2026-05-31": 5
+      }
+    },
+    "hk": {
+      "count": 5,
+      "fields": {
+        "id": 5,
+        "group": 5,
+        "name": 5,
+        "nameEn": 5,
+        "tag": 5,
+        "facts": 5,
+        "verified": 5,
+        "official": 5,
+        "topTier": 1
+      },
+      "questionIds": [
+        "degreeLoc",
+        "fullTime",
+        "gradYears",
+        "workExp",
+        "income",
+        "hasOffer",
+        "hadTtps"
+      ],
+      "uncertain": [
+        {
+          "t": "「只能获批一次」的确切范围",
+          "d": "入境处原文是「首次逗留期只会获批一次」。坊间常把它解读为「断签后终身不能再申请高才通」，但官网并未如此表述。若你已获批过、正考虑续签或重新申请，务必以入境处答复为准。"
+        },
+        {
+          "t": "C 类年度配额的具体数字",
+          "d": "整理资料给出每年 10,000 个（B/C 共用）。入境处页面确认配额存在且先到先得，但未在该页列出具体数字，本页因此不显示该数值。"
+        },
+        {
+          "t": "续签的年期步长",
+          "d": "整理资料里有 2+2+2 与 2+3+3 两种互相冲突的说法。入境处给的是规则而非固定步长（每次不超过 3 年，或至合约届满），本页采用官网表述。"
+        }
+      ]
+    }
+  },
+  "coverage": [
+    {
+      "country": "中国香港",
+      "region": "asia",
+      "aggregate": false,
+      "main": 3,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 5
+    },
+    {
+      "country": "丹麦",
+      "region": "eu",
+      "aggregate": false,
+      "main": 3,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "乌拉圭",
+      "region": "latam",
+      "aggregate": false,
+      "main": 1,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "保加利亚",
+      "region": "eu",
+      "aggregate": false,
+      "main": 3,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "克罗地亚",
+      "region": "eu",
+      "aggregate": false,
+      "main": 3,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "加拿大",
+      "region": "na",
+      "aggregate": false,
+      "main": 6,
+      "nomadSubset": 0,
+      "student": 1,
+      "hk": 0
+    },
+    {
+      "country": "匈牙利",
+      "region": "eu",
+      "aggregate": false,
+      "main": 4,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "卢森堡",
+      "region": "eu",
+      "aggregate": false,
+      "main": 2,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "厄瓜多尔",
+      "region": "latam",
+      "aggregate": false,
+      "main": 1,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "土耳其",
+      "region": "other",
+      "aggregate": false,
+      "main": 1,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "塞浦路斯",
+      "region": "eu",
+      "aggregate": false,
+      "main": 4,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "墨西哥",
+      "region": "latam",
+      "aggregate": false,
+      "main": 1,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "奥地利",
+      "region": "eu",
+      "aggregate": false,
+      "main": 3,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "安道尔",
+      "region": "eu",
+      "aggregate": false,
+      "main": 1,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "巴拿马",
+      "region": "latam",
+      "aggregate": false,
+      "main": 1,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "希腊",
+      "region": "eu",
+      "aggregate": false,
+      "main": 5,
+      "nomadSubset": 2,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "德国",
+      "region": "eu",
+      "aggregate": false,
+      "main": 7,
+      "nomadSubset": 0,
+      "student": 1,
+      "hk": 0
+    },
+    {
+      "country": "意大利",
+      "region": "eu",
+      "aggregate": false,
+      "main": 6,
+      "nomadSubset": 2,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "拉脱维亚",
+      "region": "eu",
+      "aggregate": false,
+      "main": 4,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "挪威",
+      "region": "eu",
+      "aggregate": false,
+      "main": 2,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "捷克",
+      "region": "eu",
+      "aggregate": false,
+      "main": 2,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "斯洛伐克",
+      "region": "eu",
+      "aggregate": false,
+      "main": 3,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "斯洛文尼亚",
+      "region": "eu",
+      "aggregate": false,
+      "main": 3,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "新加坡",
+      "region": "asia",
+      "aggregate": false,
+      "main": 4,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "新西兰",
+      "region": "oc",
+      "aggregate": false,
+      "main": 5,
+      "nomadSubset": 0,
+      "student": 1,
+      "hk": 0
+    },
+    {
+      "country": "日本",
+      "region": "asia",
+      "aggregate": false,
+      "main": 7,
+      "nomadSubset": 0,
+      "student": 1,
+      "hk": 0
+    },
+    {
+      "country": "格鲁吉亚",
+      "region": "other",
+      "aggregate": false,
+      "main": 1,
+      "nomadSubset": 0,
+      "student": 1,
+      "hk": 0
+    },
+    {
+      "country": "欧盟",
+      "region": "eu",
+      "aggregate": true,
+      "main": 2,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "比利时",
+      "region": "eu",
+      "aggregate": false,
+      "main": 4,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "法国",
+      "region": "eu",
+      "aggregate": false,
+      "main": 4,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "波兰",
+      "region": "eu",
+      "aggregate": false,
+      "main": 4,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "泰国",
+      "region": "asia",
+      "aggregate": false,
+      "main": 2,
+      "nomadSubset": 2,
+      "student": 1,
+      "hk": 0
+    },
+    {
+      "country": "澳大利亚",
+      "region": "oc",
+      "aggregate": false,
+      "main": 4,
+      "nomadSubset": 0,
+      "student": 2,
+      "hk": 0
+    },
+    {
+      "country": "爱尔兰",
+      "region": "eu",
+      "aggregate": false,
+      "main": 4,
+      "nomadSubset": 0,
+      "student": 1,
+      "hk": 0
+    },
+    {
+      "country": "爱沙尼亚",
+      "region": "eu",
+      "aggregate": false,
+      "main": 4,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "瑞典",
+      "region": "eu",
+      "aggregate": false,
+      "main": 4,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "瑞士",
+      "region": "eu",
+      "aggregate": false,
+      "main": 1,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "立陶宛",
+      "region": "eu",
+      "aggregate": false,
+      "main": 3,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "罗马尼亚",
+      "region": "eu",
+      "aggregate": false,
+      "main": 3,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "美国",
+      "region": "na",
+      "aggregate": false,
+      "main": 6,
+      "nomadSubset": 0,
+      "student": 1,
+      "hk": 0
+    },
+    {
+      "country": "芬兰",
+      "region": "eu",
+      "aggregate": false,
+      "main": 5,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "英国",
+      "region": "eu",
+      "aggregate": false,
+      "main": 5,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "荷兰",
+      "region": "eu",
+      "aggregate": false,
+      "main": 4,
+      "nomadSubset": 0,
+      "student": 1,
+      "hk": 0
+    },
+    {
+      "country": "菲律宾",
+      "region": "asia",
+      "aggregate": false,
+      "main": 2,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "葡萄牙",
+      "region": "eu",
+      "aggregate": false,
+      "main": 6,
+      "nomadSubset": 2,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "西班牙",
+      "region": "eu",
+      "aggregate": false,
+      "main": 3,
+      "nomadSubset": 2,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "阿尔巴尼亚",
+      "region": "eu",
+      "aggregate": false,
+      "main": 1,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "阿联酋",
+      "region": "other",
+      "aggregate": false,
+      "main": 1,
+      "nomadSubset": 0,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "韩国",
+      "region": "asia",
+      "aggregate": false,
+      "main": 3,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "马来西亚",
+      "region": "asia",
+      "aggregate": false,
+      "main": 2,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "马耳他",
+      "region": "eu",
+      "aggregate": false,
+      "main": 7,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    },
+    {
+      "country": "黑山",
+      "region": "eu",
+      "aggregate": false,
+      "main": 1,
+      "nomadSubset": 1,
+      "student": 0,
+      "hk": 0
+    }
+  ],
+  "aggregateStudentLabelsOutsideMain": [
+    "全球 / 多国"
+  ],
+  "validators": {
+    "main": [],
+    "student": [],
+    "hk": []
+  },
+  "updateEntries": 1,
+  "records": [
+    {
+      "module": "main",
+      "id": "nz-whv",
+      "country": "新西兰",
+      "title": "打工度假签证 (WHV)",
+      "type": "workholiday",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 246,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/china-special-work-visa",
+          "host": "www.immigration.govt.nz",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "au-whv462",
+      "country": "澳大利亚",
+      "title": "打工度假签证 (462)",
+      "type": "workholiday",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 260,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-462",
+          "host": "immi.homeaffairs.gov.au",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "sg-whp",
+      "country": "新加坡",
+      "title": "打工度假通行证 (WHP)",
+      "type": "workholiday",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 274,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.mom.gov.sg/passes-and-permits/work-holiday-programme/eligibility/",
+          "host": "www.mom.gov.sg",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ge-visafree",
+      "country": "格鲁吉亚",
+      "title": "免签停留 1 年",
+      "type": "soft",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 293,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://geoconsul.gov.ge/en/visaInformation",
+          "host": "geoconsul.gov.ge",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "uk-hpi",
+      "country": "英国",
+      "title": "高潜力人才签证 (HPI)",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 309,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.gov.uk/high-potential-individual-visa",
+          "host": "www.gov.uk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "jp-jfind",
+      "country": "日本",
+      "title": "J-Find 未来创造人才",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 323,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.moj.go.jp/isa/publications/materials/nyuukokukanri07_00212.html",
+          "host": "www.moj.go.jp",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "detail.links[0].u",
+          "url": "https://www.moj.go.jp/isa/",
+          "host": "www.moj.go.jp",
+          "upstreamRole": "supplementary-link",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "nl-orientation",
+      "country": "荷兰",
+      "title": "找工作年签证 (Zoekjaar)",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 361,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://ind.nl/en/residence-permits/work/orientation-year-highly-educated-persons",
+          "host": "ind.nl",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "hk-ttps",
+      "country": "中国香港",
+      "title": "高端人才通行证 (高才通)",
+      "type": "talent",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 375,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.immd.gov.hk/eng/services/visas/TTPS.html",
+          "host": "www.immd.gov.hk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "detail.links[0].u",
+          "url": "https://www.immd.gov.hk/eng/services/visas/TTPS.html",
+          "host": "www.immd.gov.hk",
+          "upstreamRole": "supplementary-link",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "detail.links[1].u",
+          "url": "https://www.immd.gov.hk/eng/services/e-services.html",
+          "host": "www.immd.gov.hk",
+          "upstreamRole": "supplementary-link",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "hk-qmas",
+      "country": "中国香港",
+      "title": "优秀人才入境计划 (优才)",
+      "type": "talent",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 418,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.immd.gov.hk/eng/services/visas/quality_migrant_admission_scheme.html",
+          "host": "www.immd.gov.hk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "kr-d10",
+      "country": "韩国",
+      "title": "D-10 求职签证",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 432,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.visa.go.kr/",
+          "host": "www.visa.go.kr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "de-chancenkarte",
+      "country": "德国",
+      "title": "机会卡 (Chancenkarte)",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 446,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.make-it-in-germany.com/en/visa-residence/types/opportunity-card",
+          "host": "www.make-it-in-germany.com",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "fr-rece",
+      "country": "法国",
+      "title": "毕业生找工作居留 (RECE)",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 460,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.service-public.fr/particuliers/vosdroits/F16922",
+          "host": "www.service-public.fr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "de-jobsearch",
+      "country": "德国",
+      "title": "毕业后找工作居留",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 476,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.make-it-in-germany.com/en/visa-residence/types/jobseekers",
+          "host": "www.make-it-in-germany.com",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "fi-jobsearch",
+      "country": "芬兰",
+      "title": "毕业后求职居留",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 488,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://migri.fi/en/residence-permit-to-look-for-work",
+          "host": "migri.fi",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "se-jobsearch",
+      "country": "瑞典",
+      "title": "毕业后找工作居留",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 500,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.migrationsverket.se/en/you-want-to-apply/work/find-a-job.html",
+          "host": "www.migrationsverket.se",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "dk-establishment",
+      "country": "丹麦",
+      "title": "创业 / 求职卡",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 512,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work/Establishment%20card",
+          "host": "www.nyidanmark.dk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "be-searchyear",
+      "country": "比利时",
+      "title": "找工作年居留",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 524,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://dofi.ibz.be/en",
+          "host": "dofi.ibz.be",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "at-jobseeker",
+      "country": "奥地利",
+      "title": "红白红卡 / 求职签证",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 536,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/",
+          "host": "www.migration.gv.at",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "it-attesa",
+      "country": "意大利",
+      "title": "待业居留",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 548,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.portaleimmigrazione.it/",
+          "host": "www.portaleimmigrazione.it",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "es-jobseeker",
+      "country": "西班牙",
+      "title": "毕业生求职签证",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 560,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.inclusion.gob.es/web/migraciones/home",
+          "host": "www.inclusion.gob.es",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "no-jobseeker",
+      "country": "挪威",
+      "title": "技术人才求职居留",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 572,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.udi.no/en/want-to-apply/work-immigration/job-seekers/",
+          "host": "www.udi.no",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "jp-tokutei-katsudo",
+      "country": "日本",
+      "title": "特定活动（毕业后找工作）",
+      "type": "jobseek",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 584,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.moj.go.jp/isa/applications/status/designatedactivities.html",
+          "host": "www.moj.go.jp",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "us-opt",
+      "country": "美国",
+      "title": "OPT 实习工作许可",
+      "type": "study",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 596,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+          "host": "www.uscis.gov",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "sg-ltvp",
+      "country": "新加坡",
+      "title": "毕业生长期探访准证 (LTVP)",
+      "type": "study",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 608,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.ica.gov.sg/enter-transit-depart/for-foreigners/long-term-pass",
+          "host": "www.ica.gov.sg",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ca-ee",
+      "country": "加拿大",
+      "title": "快速通道 (Express Entry)",
+      "type": "skilled",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 622,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry.html",
+          "host": "www.canada.ca",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ca-ee-french",
+      "country": "加拿大",
+      "title": "Express Entry 法语类别定向邀请",
+      "type": "skilled",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 636,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/submit-profile/rounds-invitations/category-based-selection.html",
+          "host": "www.canada.ca",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "detail.links[0].u",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/submit-profile/rounds-invitations/category-based-selection.html",
+          "host": "www.canada.ca",
+          "upstreamRole": "supplementary-link",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "detail.links[1].u",
+          "url": "https://www.cic.gc.ca/english/immigrate/skilled/crs-tool.asp",
+          "host": "www.cic.gc.ca",
+          "upstreamRole": "supplementary-link",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "detail.links[2].u",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/submit-profile/rounds-invitations.html",
+          "host": "www.canada.ca",
+          "upstreamRole": "supplementary-link",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "au-skilled",
+      "country": "澳大利亚",
+      "title": "技术移民 189 / 190 / 491",
+      "type": "skilled",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 682,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://immi.homeaffairs.gov.au/visas/working-in-australia/skillselect",
+          "host": "immi.homeaffairs.gov.au",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "nz-smc",
+      "country": "新西兰",
+      "title": "技术移民 (SMC)",
+      "type": "skilled",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 696,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/skilled-migrant-category-resident-visa",
+          "host": "www.immigration.govt.nz",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "jp-gijinkoku",
+      "country": "日本",
+      "title": "技术・人文知识・国际业务（技人国）",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 710,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.moj.go.jp/isa/applications/status/gijinkoku.html",
+          "host": "www.moj.go.jp",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "jp-ssw",
+      "country": "日本",
+      "title": "特定技能",
+      "type": "vocational",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 724,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.moj.go.jp/isa/policies/ssw/index.html",
+          "host": "www.moj.go.jp",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "jp-hsp",
+      "country": "日本",
+      "title": "高度专门职 (高度人才)",
+      "type": "skilled",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 738,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.moj.go.jp/isa/applications/status/highly_skilled.html",
+          "host": "www.moj.go.jp",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "nl-hsm",
+      "country": "荷兰",
+      "title": "高技术移民 (Kennismigrant)",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 754,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://ind.nl/en/residence-permits/work/highly-skilled-migrant",
+          "host": "ind.nl",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "uk-skilled",
+      "country": "英国",
+      "title": "技术工签 (Skilled Worker)",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 768,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.gov.uk/skilled-worker-visa",
+          "host": "www.gov.uk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "uk-globaltalent",
+      "country": "英国",
+      "title": "全球人才签证",
+      "type": "talent",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 782,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.gov.uk/global-talent",
+          "host": "www.gov.uk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "sg-ep",
+      "country": "新加坡",
+      "title": "就业准证 (EP)",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 796,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.mom.gov.sg/passes-and-permits/employment-pass",
+          "host": "www.mom.gov.sg",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "sg-onepass",
+      "country": "新加坡",
+      "title": "顶级专才准证 (ONE Pass)",
+      "type": "talent",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 810,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.mom.gov.sg/passes-and-permits/overseas-networks-expertise-pass",
+          "host": "www.mom.gov.sg",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ie-critical",
+      "country": "爱尔兰",
+      "title": "关键技能工签",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 824,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/permit-types/critical-skills-employment-permit/",
+          "host": "enterprise.gov.ie",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "us-h1b",
+      "country": "美国",
+      "title": "H-1B 工作签证",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 838,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations",
+          "host": "www.uscis.gov",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "us-niw",
+      "country": "美国",
+      "title": "EB-2 NIW 国家利益豁免",
+      "type": "talent",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 852,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.uscis.gov/working-in-the-united-states/permanent-workers/employment-based-immigration-second-preference-eb-2",
+          "host": "www.uscis.gov",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "us-o1",
+      "country": "美国",
+      "title": "O-1 杰出人才签证",
+      "type": "talent",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 867,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.uscis.gov/working-in-the-united-states/temporary-workers/o-1-visa-individuals-with-extraordinary-ability-or-achievement",
+          "host": "www.uscis.gov",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "uk-graduate",
+      "country": "英国",
+      "title": "毕业生签证 (PSW)",
+      "type": "study",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 884,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.gov.uk/graduate-visa",
+          "host": "www.gov.uk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ca-pgwp",
+      "country": "加拿大",
+      "title": "毕业工签 (PGWP)",
+      "type": "study",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 898,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/after-graduation/about.html",
+          "host": "www.canada.ca",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ca-peq",
+      "country": "加拿大",
+      "title": "魁北克经验计划 (PEQ)",
+      "type": "vocational",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 912,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.quebec.ca/en/immigration/permanent/quebec-experience-program",
+          "host": "www.quebec.ca",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "nz-psw",
+      "country": "新西兰",
+      "title": "毕业后开放工签 (PSW)",
+      "type": "study",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 926,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/post-study-work-visa",
+          "host": "www.immigration.govt.nz",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ie-graduate",
+      "country": "爱尔兰",
+      "title": "毕业生计划 (Stamp 1G)",
+      "type": "study",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 940,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.irishimmigration.ie/my-situation-has-changed-since-i-arrived-in-ireland/third-level-graduate-programme/",
+          "host": "www.irishimmigration.ie",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "hk-iang",
+      "country": "中国香港",
+      "title": "IANG 毕业生留港",
+      "type": "study",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 954,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.immd.gov.hk/eng/services/visas/IANG.html",
+          "host": "www.immd.gov.hk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ie-language",
+      "country": "爱尔兰",
+      "title": "语言学校留学 (Stamp 2)",
+      "type": "study",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 968,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.irishimmigration.ie/coming-to-study-in-ireland/",
+          "host": "www.irishimmigration.ie",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "dk-positivelist",
+      "country": "丹麦",
+      "title": "正面清单工签 / 薪资门槛计划",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 982,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work",
+          "host": "www.nyidanmark.dk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "it-study",
+      "country": "意大利",
+      "title": "公立大学留学",
+      "type": "study",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 996,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.studiare-in-italia.it/studentistranieri/",
+          "host": "www.studiare-in-italia.it",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "jp-language-school",
+      "country": "日本",
+      "title": "语言学校留学",
+      "type": "study",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1010,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.studyinjapan.go.jp/en/",
+          "host": "www.studyinjapan.go.jp",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "eu-erasmus",
+      "country": "欧盟",
+      "title": "Erasmus Mundus 全额奖学金",
+      "type": "study",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1024,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://erasmus-plus.ec.europa.eu/opportunities/opportunities-for-individuals/students/erasmus-mundus-joint-masters-scholarships",
+          "host": "erasmus-plus.ec.europa.eu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "de-study",
+      "country": "德国",
+      "title": "留学 + 毕业找工签",
+      "type": "study",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1038,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.study-in-germany.de/",
+          "host": "www.study-in-germany.de",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "de-ausbildung",
+      "country": "德国",
+      "title": "双元制职业培训 (Ausbildung)",
+      "type": "vocational",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1054,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.make-it-in-germany.com/en/study-training/training",
+          "host": "www.make-it-in-germany.com",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "detail.links[0].u",
+          "url": "https://www.arbeitsagentur.de/jobsuche/",
+          "host": "www.arbeitsagentur.de",
+          "upstreamRole": "supplementary-link",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "detail.links[1].u",
+          "url": "https://anabin.kmk.org/",
+          "host": "anabin.kmk.org",
+          "upstreamRole": "supplementary-link",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "detail.links[2].u",
+          "url": "https://www.make-it-in-germany.com/en/",
+          "host": "www.make-it-in-germany.com",
+          "upstreamRole": "supplementary-link",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "fi-vet",
+      "country": "芬兰",
+      "title": "职业教育 (VET)",
+      "type": "vocational",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1100,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.oph.fi/en/education-system/vocational-education-and-training-finland",
+          "host": "www.oph.fi",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "pt-d8",
+      "country": "葡萄牙",
+      "title": "D8 数字游民签证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1116,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.vistos.mne.gov.pt/en/national-visas/necessary-documentation/remote-work-visa",
+          "host": "www.vistos.mne.gov.pt",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "pt-d7",
+      "country": "葡萄牙",
+      "title": "D7 被动收入签证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1130,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.vistos.mne.gov.pt/en/national-visas/general-information/types-of-visa",
+          "host": "www.vistos.mne.gov.pt",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "es-dnv",
+      "country": "西班牙",
+      "title": "数字游民签证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1144,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.exteriores.gob.es/",
+          "host": "www.exteriores.gob.es",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "th-dtv",
+      "country": "泰国",
+      "title": "DTV 目的地泰国签证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1158,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.thaievisa.go.th/",
+          "host": "www.thaievisa.go.th",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "my-derantau",
+      "country": "马来西亚",
+      "title": "DE Rantau 游民通行证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1172,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://mdec.my/derantau",
+          "host": "mdec.my",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "no-selfemployed",
+      "country": "挪威",
+      "title": "自雇 / 独立承包人居留",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1187,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.udi.no/en/want-to-apply/work-immigration/self-employed-person/",
+          "host": "www.udi.no",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "hr-nomad",
+      "country": "克罗地亚",
+      "title": "数字游民居留",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1201,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://mup.gov.hr/aliens-281621/stay-and-work/temporary-stay-of-digital-nomads/286833",
+          "host": "mup.gov.hr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "si-nomad",
+      "country": "斯洛文尼亚",
+      "title": "数字游民签证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1215,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.gov.si/en/topics/digital-nomads/",
+          "host": "www.gov.si",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "eu-seasonal",
+      "country": "欧盟",
+      "title": "季节性工作许可",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1237,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://eures.europa.eu/index_en",
+          "host": "eures.europa.eu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "pl-study",
+      "country": "波兰",
+      "title": "低成本留学",
+      "type": "study",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1251,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://study.gov.pl/",
+          "host": "study.gov.pl",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "uy-rentista",
+      "country": "乌拉圭",
+      "title": "自主经济能力居留",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1265,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.gub.uy/ministerio-relaciones-exteriores/",
+          "host": "www.gub.uy",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "nz-seasonal",
+      "country": "新西兰",
+      "title": "季节性工作签证",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1279,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.immigration.govt.nz/new-zealand-visas",
+          "host": "www.immigration.govt.nz",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ec-deposit",
+      "country": "厄瓜多尔",
+      "title": "存款 / 购房居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1293,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.cancilleria.gob.ec/",
+          "host": "www.cancilleria.gob.ec",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ca-suv",
+      "country": "加拿大",
+      "title": "创业签证 (SUV)",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1309,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/start-visa.html",
+          "host": "www.canada.ca",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "uk-innovator",
+      "country": "英国",
+      "title": "创新创始人签证",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1324,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.gov.uk/innovator-founder-visa",
+          "host": "www.gov.uk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "jp-business",
+      "country": "日本",
+      "title": "经营管理签证",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1338,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.moj.go.jp/isa/applications/status/business-manager.html",
+          "host": "www.moj.go.jp",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "us-eb5",
+      "country": "美国",
+      "title": "EB-5 投资移民",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1352,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.uscis.gov/working-in-the-united-states/permanent-workers/eb-5-immigrant-investor-program",
+          "host": "www.uscis.gov",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "detail.links[0].u",
+          "url": "https://www.uscis.gov/working-in-the-united-states/permanent-workers/eb-5-immigrant-investor-program",
+          "host": "www.uscis.gov",
+          "upstreamRole": "supplementary-link",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "detail.links[1].u",
+          "url": "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html",
+          "host": "travel.state.gov",
+          "upstreamRole": "supplementary-link",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ae-golden",
+      "country": "阿联酋",
+      "title": "黄金签证",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1396,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://u.ae/en/information-and-services/visa-and-emirates-id/residence-visas/golden-visa",
+          "host": "u.ae",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "al-nomad",
+      "country": "阿尔巴尼亚",
+      "title": "数字游民统一许可",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1411,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://mb.gov.al/en/procedura-dhe-dokumentacioni-per-pajisjen-me-leje-qendrimi-dhe-leje-unike-residence-unique-permit-al-en/",
+          "host": "mb.gov.al",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ad-passive",
+      "country": "安道尔",
+      "title": "被动居留（不工作）",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1425,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.govern.ad/ca/tematiques/immigracio/residencia/residencia-sense-treball-autoritzacio-inicial",
+          "host": "www.govern.ad",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "at-bluecard",
+      "country": "奥地利",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1440,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/eubluecard/",
+          "host": "www.migration.gv.at",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "at-selfemployed",
+      "country": "奥地利",
+      "title": "自雇关键工作者 / 初创创始人",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1454,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/start-up-founders/",
+          "host": "www.migration.gv.at",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "be-bluecard",
+      "country": "比利时",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1468,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-belgium_en",
+          "host": "home-affairs.ec.europa.eu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "be-singlepermit",
+      "country": "比利时",
+      "title": "单一许可（普通工作许可）",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1482,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.workinginbelgium.fgov.be/en/home.html",
+          "host": "www.workinginbelgium.fgov.be",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "be-profcard",
+      "country": "比利时",
+      "title": "专业卡（自雇）",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1496,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://dofi.ibz.be/en/themes/ressortissants-dun-pays-tiers/travail/professional-card",
+          "host": "dofi.ibz.be",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "bg-bluecard",
+      "country": "保加利亚",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1510,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.mlsp.government.bg/sinya-karta-na-es",
+          "host": "www.mlsp.government.bg",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "bg-singlepermit",
+      "country": "保加利亚",
+      "title": "单一居留和工作许可",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1524,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.mlsp.government.bg/obshch-rezhim-za-rabota-na-grazhdani-na-treti-drzhavi-v-blgariya",
+          "host": "www.mlsp.government.bg",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "bg-startup",
+      "country": "保加利亚",
+      "title": "创新创业项目证书（Startup Visa）",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1538,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.mig.government.bg/3263-issuance-of-a-sertificate-for-a-high-tech-and-or-innovative-project-startup-visa/?lang=en",
+          "host": "www.mig.government.bg",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "hr-bluecard",
+      "country": "克罗地亚",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1552,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://mup.gov.hr/aliens-281621/stay-and-work/highly-qualified-third-country-nationals/281803",
+          "host": "mup.gov.hr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "hr-work",
+      "country": "克罗地亚",
+      "title": "居留和工作许可",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1566,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://mup.gov.hr/aliens-281621/stay-and-work/stay-and-work-of-third-country-nationals/281802",
+          "host": "mup.gov.hr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "cy-nomad",
+      "country": "塞浦路斯",
+      "title": "数字游民签证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1580,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.gov.cy/mip-md/en/documents/digital-nomads-and-family-members/",
+          "host": "www.gov.cy",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "cy-bluecard",
+      "country": "塞浦路斯",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1594,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.gov.cy/mip-md/en/documents/application-for-eu-blue-card-eubc/",
+          "host": "www.gov.cy",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "cy-singlepermit",
+      "country": "塞浦路斯",
+      "title": "受雇工作单一许可",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1608,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.gov.cy/mip-md/en/documents/remunerated-employment-single-permit-gen/",
+          "host": "www.gov.cy",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "cy-invest-pr",
+      "country": "塞浦路斯",
+      "title": "投资永久居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1622,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.gov.cy/mip-md/en/documents/immigration-permits-for-investors-ip/",
+          "host": "www.gov.cy",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "cz-employeecard",
+      "country": "捷克",
+      "title": "雇员卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1636,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://ipc.gov.cz/en/visa-and-residence-permit-types/third-country-nationals/long-term-residence-permits/employee-card/",
+          "host": "ipc.gov.cz",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "cz-bluecard",
+      "country": "捷克",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1650,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://ipc.gov.cz/en/visa-and-residence-permit-types/third-country-nationals/long-term-residence-permits/blue-card/",
+          "host": "ipc.gov.cz",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "dk-startup",
+      "country": "丹麦",
+      "title": "Startup Denmark 创业居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1664,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work/Start-up-Denmark/",
+          "host": "www.nyidanmark.dk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ee-nomad",
+      "country": "爱沙尼亚",
+      "title": "数字游民签证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1678,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://vm.ee/en/consular-visa-and-travel-information/visa-information/application-long-stay-d-visa",
+          "host": "vm.ee",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ee-bluecard",
+      "country": "爱沙尼亚",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1692,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/highly-qualified-worker-estonia_en",
+          "host": "home-affairs.ec.europa.eu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ee-employment",
+      "country": "爱沙尼亚",
+      "title": "就业居留许可",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1706,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/employed-worker-estonia_en",
+          "host": "home-affairs.ec.europa.eu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ee-startup",
+      "country": "爱沙尼亚",
+      "title": "创业签证",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1720,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://startupestonia.ee/startup-visa/",
+          "host": "startupestonia.ee",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "fi-bluecard",
+      "country": "芬兰",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1734,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://migri.fi/en/eu-blue-card",
+          "host": "migri.fi",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "fi-specialist",
+      "country": "芬兰",
+      "title": "专家居留许可",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1748,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://migri.fi/en/specialist",
+          "host": "migri.fi",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "fi-entrepreneur",
+      "country": "芬兰",
+      "title": "企业家 / 初创企业家居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1762,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://migri.fi/en/start-up-entrepreneur",
+          "host": "migri.fi",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "fr-bluecard",
+      "country": "法国",
+      "title": "人才护照 · 欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1776,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F16922?lang=en",
+          "host": "www.service-public.gouv.fr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "fr-talent-employee",
+      "country": "法国",
+      "title": "人才护照 · 合格员工",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1790,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://france-visas.gouv.fr/en/web/france-visas/talents-internationaux-et-attractivite-economique",
+          "host": "france-visas.gouv.fr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "fr-entrepreneur",
+      "country": "法国",
+      "title": "创业者 / 自由职业居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1804,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.france-visas.gouv.fr/en/activite-non-salariee-ou-liberale",
+          "host": "www.france-visas.gouv.fr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "de-bluecard",
+      "country": "德国",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1818,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.make-it-in-germany.com/en/visa-residence/types/eu-blue-card",
+          "host": "www.make-it-in-germany.com",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "de-skilled",
+      "country": "德国",
+      "title": "技术工人居留（§18a / §18b）",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1832,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.make-it-in-germany.com/en/visa-residence/types/work-qualified-professionals",
+          "host": "www.make-it-in-germany.com",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "de-freelance",
+      "country": "德国",
+      "title": "自由职业 / 自雇居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1846,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.make-it-in-germany.com/en/visa-residence/types/other/self-employment",
+          "host": "www.make-it-in-germany.com",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "gr-nomad",
+      "country": "希腊",
+      "title": "数字游民签证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1861,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.mfa.gr/en/services/working-in-greece-as-a-digital-nomad/",
+          "host": "www.mfa.gr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "gr-employment",
+      "country": "希腊",
+      "title": "受雇工作居留（E.4）",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1875,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://ypergasias.gov.gr/en/labour-relations/individual-employment-relations/work-for-third-country-nationals-in-greece/",
+          "host": "ypergasias.gov.gr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "gr-bluecard",
+      "country": "希腊",
+      "title": "欧盟蓝卡（E.1）",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1889,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-greece_en",
+          "host": "home-affairs.ec.europa.eu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "gr-fip",
+      "country": "希腊",
+      "title": "财务独立人士居留（FIP）",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1903,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://migration.gov.gr/en/",
+          "host": "migration.gov.gr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "gr-golden",
+      "country": "希腊",
+      "title": "黄金签证（购房居留）",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1917,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://migration.gov.gr/en/golden-visa/",
+          "host": "migration.gov.gr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "hu-whitecard",
+      "country": "匈牙利",
+      "title": "白卡（数字游民）",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1931,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://oif.gov.hu/factsheets/white-card-residency-for-digital-nomads",
+          "host": "oif.gov.hu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "hu-bluecard",
+      "country": "匈牙利",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1945,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.oif.gov.hu/factsheets/eu-blue-card",
+          "host": "www.oif.gov.hu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "hu-card",
+      "country": "匈牙利",
+      "title": "匈牙利卡（国家技术工作许可）",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1959,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://oif.gov.hu/factsheets/residence-permit-for-hungarian-card",
+          "host": "oif.gov.hu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "hu-guestinvestor",
+      "country": "匈牙利",
+      "title": "客座投资者居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1973,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.oif.gov.hu/factsheets/residence-permit-for-guest-investor",
+          "host": "www.oif.gov.hu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ie-step",
+      "country": "爱尔兰",
+      "title": "创业者计划（STEP）",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 1987,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.irishimmigration.ie/coming-to-work-in-ireland/what-are-my-options-for-working-in-ireland/coming-to-work-for-more-than-90-days/start-up-entrepreneur-programme-step/",
+          "host": "www.irishimmigration.ie",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "it-nomad",
+      "country": "意大利",
+      "title": "数字游民 / 远程工作者签证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2001,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.integrazionemigranti.gov.it/en-gb/Ricerca-news/Dettaglio-news/id/3835/Who-are-the-digital-nomads-How-can-they-enter-Italy-",
+          "host": "www.integrazionemigranti.gov.it",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "it-bluecard",
+      "country": "意大利",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2015,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.integrazionemigranti.gov.it/it-it/Ricerca-news/Dettaglio-news/id/1978/Cose-e-come-si-richiede-la-carta-blue-Ue",
+          "host": "www.integrazionemigranti.gov.it",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "it-elective",
+      "country": "意大利",
+      "title": "选择性居留（不工作）",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2029,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://vistoperitalia.esteri.it/home.aspx",
+          "host": "vistoperitalia.esteri.it",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "it-investor",
+      "country": "意大利",
+      "title": "投资者签证",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2043,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://investorvisa.mise.gov.it/index.php/en/home-en/",
+          "host": "investorvisa.mise.gov.it",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "lv-remote",
+      "country": "拉脱维亚",
+      "title": "远程工作签证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2057,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.pmlp.gov.lv/en/receiving-long-term-visa-remote-work",
+          "host": "www.pmlp.gov.lv",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "lv-bluecard",
+      "country": "拉脱维亚",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2071,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.pmlp.gov.lv/en/eu-blue-card",
+          "host": "www.pmlp.gov.lv",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "lv-employment",
+      "country": "拉脱维亚",
+      "title": "就业居留许可",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2085,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.pmlp.gov.lv/en/employment-foreigners",
+          "host": "www.pmlp.gov.lv",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "lv-investor",
+      "country": "拉脱维亚",
+      "title": "投资者居留（公司注资）",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2099,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.pmlp.gov.lv/en/share-capital-investor",
+          "host": "www.pmlp.gov.lv",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "lt-bluecard",
+      "country": "立陶宛",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2114,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-lithuania_en",
+          "host": "home-affairs.ec.europa.eu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "lt-employment",
+      "country": "立陶宛",
+      "title": "就业居留许可",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2128,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/employed-worker-lithuania_en",
+          "host": "home-affairs.ec.europa.eu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "lt-startup",
+      "country": "立陶宛",
+      "title": "创业签证",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2142,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.startuplithuania.com/entry-to-lithuania/",
+          "host": "www.startuplithuania.com",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "lu-bluecard",
+      "country": "卢森堡",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2156,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://guichet.public.lu/en/citoyens/immigration/vivre/non-luxembourg/immigration/pays-tiers/hautement-qualifie/salarie-hautement-qualifie.html",
+          "host": "guichet.public.lu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "lu-selfemployed",
+      "country": "卢森堡",
+      "title": "自雇工作者居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2170,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://guichet.public.lu/en/citoyens/immigration/vivre/non-luxembourg/immigration/pays-tiers/travailleur-independant/independant.html",
+          "host": "guichet.public.lu",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "mt-nomad",
+      "country": "马耳他",
+      "title": "数字游民居留",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2184,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://nomad.residencymalta.gov.mt/",
+          "host": "nomad.residencymalta.gov.mt",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "mt-bluecard",
+      "country": "马耳他",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2198,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/blue-card/",
+          "host": "identita.gov.mt",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "mt-kei",
+      "country": "马耳他",
+      "title": "关键员工计划（KEI）",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2212,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/key-employee-initiative/",
+          "host": "identita.gov.mt",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "mt-sei",
+      "country": "马耳他",
+      "title": "专业员工计划（SEI）",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2226,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/specialist-employee-initiative/",
+          "host": "identita.gov.mt",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "mt-singlepermit",
+      "country": "马耳他",
+      "title": "单一许可（普通工作许可）",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2240,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/single-permit/",
+          "host": "identita.gov.mt",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "mt-mprp",
+      "country": "马耳他",
+      "title": "永久居留计划（MPRP）",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2254,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://residencymalta.gov.mt/legal-framework-mprp-2/",
+          "host": "residencymalta.gov.mt",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "mt-grp",
+      "country": "马耳他",
+      "title": "全球居留计划（GRP）",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2269,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://cfr.gov.mt/en/individuals/Pages/Tax-Residence.aspx",
+          "host": "cfr.gov.mt",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "me-nomad",
+      "country": "黑山",
+      "title": "数字游民居留",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2284,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://digitalnomads.gov.me/article/legal-status-for-nomads",
+          "host": "digitalnomads.gov.me",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "nl-bluecard",
+      "country": "荷兰",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2298,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://ind.nl/en/residence-permits/work/european-blue-card-residence-permit",
+          "host": "ind.nl",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "nl-selfemployed",
+      "country": "荷兰",
+      "title": "自雇 / 初创居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2312,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://ind.nl/en/residence-permits/work/residence-permit-self-employed-person",
+          "host": "ind.nl",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "pl-bluecard",
+      "country": "波兰",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2326,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/work/blue-card/requirements/",
+          "host": "www.mos.cudzoziemcy.gov.pl",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "pl-work",
+      "country": "波兰",
+      "title": "临时居留和工作许可",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2340,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/work/permit-uniform/introduction/",
+          "host": "www.mos.cudzoziemcy.gov.pl",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "pl-business",
+      "country": "波兰",
+      "title": "经营活动临时居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2354,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/activity-business/",
+          "host": "www.mos.cudzoziemcy.gov.pl",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "pt-bluecard",
+      "country": "葡萄牙",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2369,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://aima.gov.pt/pt/viver/concessao-de-cartao-azul-ue-e-autorizacao-de-residencia-para-titulares-de-cartao-azul-ue-noutro-estado-membro-art-121-o-a-e-segu",
+          "host": "aima.gov.pt",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "pt-highlyqualified",
+      "country": "葡萄牙",
+      "title": "高度合格活动居留（含 Tech Visa）",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2383,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://aima.gov.pt/pt/trabalhar/autorizacao-de-residencia-para-atividade-altamente-qualificada-art-90-o",
+          "host": "aima.gov.pt",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "pt-employment",
+      "country": "葡萄牙",
+      "title": "受雇工作居留",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2397,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://aima.gov.pt/pt/trabalhar/autorizacao-de-residencia-para-exercicio-de-atividade-profissional-subordinada-com-visto-de-residencia-art-88-o-n-o-1",
+          "host": "aima.gov.pt",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "pt-ari",
+      "country": "葡萄牙",
+      "title": "ARI 黄金签证（基金投资）",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2411,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://aima.gov.pt/pt/viver/autorizacao-de-residencia-para-investimento-art-90-o-a",
+          "host": "aima.gov.pt",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ro-nomad",
+      "country": "罗马尼亚",
+      "title": "数字游民签证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2425,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://eviza.mae.ro/home/TypeOfVisa",
+          "host": "eviza.mae.ro",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ro-bluecard",
+      "country": "罗马尼亚",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2439,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://workinromania.gov.ro/workinro/default/vize-si-sedere",
+          "host": "workinromania.gov.ro",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ro-work",
+      "country": "罗马尼亚",
+      "title": "工作签证和居留许可",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2453,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://workinromania.gov.ro/workinro/default/vize-si-sedere",
+          "host": "workinromania.gov.ro",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "sk-bluecard",
+      "country": "斯洛伐克",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2467,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://mic.iom.sk/en/residence/temporary-residence/236-modra-karta-eu-2.html",
+          "host": "mic.iom.sk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "sk-employment",
+      "country": "斯洛伐克",
+      "title": "就业临时居留",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2481,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://mic.iom.sk/en/residence/temporary-residence/983-temporary-residence-employment.html",
+          "host": "mic.iom.sk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "sk-business",
+      "country": "斯洛伐克",
+      "title": "经营活动临时居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2495,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.economy.gov.sk/podnikatelske-prostredie/cudzinci-foreigners/foreigners-running-a-business-in-the-slovak-republic",
+          "host": "www.economy.gov.sk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "si-bluecard",
+      "country": "斯洛文尼亚",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2509,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.ess.gov.si/delodajalci/zaposlovanje-tujcev-iz-tretjih-drzav/enotno-dovoljenje/modra-karta-eu/",
+          "host": "www.ess.gov.si",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "si-singlepermit",
+      "country": "斯洛文尼亚",
+      "title": "单一居留和工作许可",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2523,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.ess.gov.si/en/jobseekers/employment-of-non-eu-migrant-workers/work-in-slovenia/single-permit",
+          "host": "www.ess.gov.si",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "es-nlv",
+      "country": "西班牙",
+      "title": "非营利居留（不工作）",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2537,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2024-24099",
+          "host": "www.boe.es",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "se-bluecard",
+      "country": "瑞典",
+      "title": "欧盟蓝卡",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2551,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.migrationsverket.se/en/you-want-to-apply/work/employee-or-self-employed/eu-blue-cards.html",
+          "host": "www.migrationsverket.se",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "se-work",
+      "country": "瑞典",
+      "title": "工作许可",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2565,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.migrationsverket.se/en/you-want-to-apply/work/employee-or-self-employed/employees.html",
+          "host": "www.migrationsverket.se",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "se-selfemployed",
+      "country": "瑞典",
+      "title": "自雇居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2579,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.migrationsverket.se/en/you-want-to-apply/work/employee-or-self-employed/self-employed-people.html",
+          "host": "www.migrationsverket.se",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ch-selfemployed",
+      "country": "瑞士",
+      "title": "自雇工作许可",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2593,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.sem.admin.ch/sem/en/home/themen/arbeit/nicht-eu_efta-angehoerige/grundlagen_zur_arbeitsmarktzulassung.html",
+          "host": "www.sem.admin.ch",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "tr-cbi",
+      "country": "土耳其",
+      "title": "投资入籍",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2607,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.invest.gov.tr/en/investmentguide/pages/acquiring-property-and-citizenship.aspx",
+          "host": "www.invest.gov.tr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "au-sid482",
+      "country": "澳大利亚",
+      "title": "482 紧缺技能签证",
+      "type": "work",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2623,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482",
+          "host": "immi.homeaffairs.gov.au",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "au-858",
+      "country": "澳大利亚",
+      "title": "858 国家创新签证",
+      "type": "talent",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2637,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/national-innovation-visa-858",
+          "host": "immi.homeaffairs.gov.au",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ca-pnp",
+      "country": "加拿大",
+      "title": "省提名项目（PNP）",
+      "type": "skilled",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2651,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/provincial-nominees.html",
+          "host": "www.canada.ca",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "mx-temporary",
+      "country": "墨西哥",
+      "title": "经济能力临时居留",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2665,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.gob.mx/sre",
+          "host": "www.gob.mx",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "pa-investor",
+      "country": "巴拿马",
+      "title": "合格投资者居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2679,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.migracion.gob.pa/",
+          "host": "www.migracion.gob.pa",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "my-mm2h",
+      "country": "马来西亚",
+      "title": "MM2H 第二家园",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2693,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://mm2h.gov.my/",
+          "host": "mm2h.gov.my",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "nz-aip",
+      "country": "新西兰",
+      "title": "主动投资者 Plus",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2707,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.immigration.govt.nz/visas/active-investor-plus-visa/",
+          "host": "www.immigration.govt.nz",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ph-srrv",
+      "country": "菲律宾",
+      "title": "SRRV 特别退休居留",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2721,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://pra.gov.ph/",
+          "host": "pra.gov.ph",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "ph-sirv",
+      "country": "菲律宾",
+      "title": "SIRV 特别投资者居留",
+      "type": "invest",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2735,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://boi.gov.ph/",
+          "host": "boi.gov.ph",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "kr-f1d",
+      "country": "韩国",
+      "title": "F-1-D 数字游民签证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2749,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.hikorea.go.kr/",
+          "host": "www.hikorea.go.kr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "kr-toptier",
+      "country": "韩国",
+      "title": "Top-Tier 顶尖人才签证",
+      "type": "talent",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2763,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.hikorea.go.kr/",
+          "host": "www.hikorea.go.kr",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "th-ltr",
+      "country": "泰国",
+      "title": "LTR 长期居留签证",
+      "type": "nomad",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2777,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://ltr.boi.go.th/",
+          "host": "ltr.boi.go.th",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "main",
+      "id": "us-eb1a",
+      "country": "美国",
+      "title": "EB-1A 杰出人才绿卡",
+      "type": "talent",
+      "legalNature": null,
+      "sourceFile": "js/data.js",
+      "sourceLine": 2791,
+      "upstreamReviewDate": null,
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.uscis.gov/working-in-the-united-states/permanent-workers/employment-based-immigration-first-preference-eb-1",
+          "host": "www.uscis.gov",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "jp-language-school",
+      "country": "日本",
+      "title": "日本语言学校留学",
+      "type": "education",
+      "legalNature": "education",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 145,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "review",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "日本出入国在留管理厅：在留资格「留学」",
+          "url": "https://www.moj.go.jp/isa/applications/status/student.html",
+          "host": "www.moj.go.jp",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "officialLinks[1].url",
+          "label": "Study in Japan 官方信息",
+          "url": "https://www.studyinjapan.go.jp/en/",
+          "host": "www.studyinjapan.go.jp",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径页（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/japan-student-visa/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/japan-student-visa/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "ca-coop",
+      "country": "加拿大",
+      "title": "加拿大公立学院 + Co-op",
+      "type": "education",
+      "legalNature": "education",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 175,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "review",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "IRCC：学习期间工作",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/while-you-study.html",
+          "host": "www.canada.ca",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "officialLinks[1].url",
+          "label": "IRCC：毕业后工签 PGWP",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/after-graduation/about.html",
+          "host": "www.canada.ca",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径页（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/canada-coop/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/canada-coop/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "de-ausbildung",
+      "country": "德国",
+      "title": "德国双元制 Ausbildung",
+      "type": "training",
+      "legalNature": "training",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 206,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "review",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "Make it in Germany：职业培训",
+          "url": "https://www.make-it-in-germany.com/en/study-training/training",
+          "host": "www.make-it-in-germany.com",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "officialLinks[1].url",
+          "label": "德国联邦劳工局职位搜索",
+          "url": "https://www.arbeitsagentur.de/jobsuche/",
+          "host": "www.arbeitsagentur.de",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径页（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/germany-ausbildung/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/germany-ausbildung/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "au-whv-462",
+      "country": "澳大利亚",
+      "title": "澳大利亚 Work and Holiday 462",
+      "type": "workholiday",
+      "legalNature": "visa",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 235,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "review",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "澳大利亚内政部：462",
+          "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-462",
+          "host": "immi.homeaffairs.gov.au",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径页（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/australia-whv-462/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/australia-whv-462/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "nz-whv",
+      "country": "新西兰",
+      "title": "新西兰中国打工度假签",
+      "type": "workholiday",
+      "legalNature": "visa",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 260,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "review",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "新西兰移民局：中国打工度假签",
+          "url": "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/china-working-holiday-visa",
+          "host": "www.immigration.govt.nz",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径页（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/new-zealand-whv/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/new-zealand-whv/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "ie-whv",
+      "country": "爱尔兰",
+      "title": "爱尔兰 Working Holiday Authorisation",
+      "type": "workholiday",
+      "legalNature": "visa",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 283,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "review",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "爱尔兰外交部：Working Holiday",
+          "url": "https://www.ireland.ie/en/dfa/visas-for-ireland/working-holiday-authorisation/",
+          "host": "www.ireland.ie",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径页（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/ireland-whv/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/ireland-whv/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "au-vet",
+      "country": "澳大利亚",
+      "title": "澳大利亚 VET / TAFE 职业教育",
+      "type": "education",
+      "legalNature": "education",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 306,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "needs-confirmation",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "澳洲内政部：学生签证",
+          "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500",
+          "host": "immi.homeaffairs.gov.au",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "officialLinks[1].url",
+          "label": "Study Australia 官方",
+          "url": "https://www.studyaustralia.gov.au/",
+          "host": "www.studyaustralia.gov.au",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径目录（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/australia-vet-tafe/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "us-j1-itp",
+      "country": "美国",
+      "title": "美国 J-1 Intern / Trainee",
+      "type": "internship",
+      "legalNature": "internship",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 329,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "review",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "美国国务院：Intern",
+          "url": "https://j1visa.state.gov/programs/intern/",
+          "host": "j1visa.state.gov",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "officialLinks[1].url",
+          "label": "美国国务院：Trainee",
+          "url": "https://j1visa.state.gov/programs/trainee/",
+          "host": "j1visa.state.gov",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径页（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/usa-j1-itp/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/usa-j1-itp/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "nl-aupair",
+      "country": "荷兰",
+      "title": "荷兰 Au Pair 互惠生",
+      "type": "aupair",
+      "legalNature": "aupair",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 359,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "review",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "荷兰 IND：Au pair",
+          "url": "https://ind.nl/en/residence-permits/au-pair-and-exchange/au-pair",
+          "host": "ind.nl",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径页（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/netherlands-au-pair/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/netherlands-au-pair/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "ship-crew",
+      "country": "全球 / 多国",
+      "title": "国际船员 / 邮轮工作",
+      "type": "employment",
+      "legalNature": "employment",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 382,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "needs-confirmation",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "中国海事局",
+          "url": "https://www.msa.gov.cn/",
+          "host": "www.msa.gov.cn",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "officialLinks[1].url",
+          "label": "国际海事组织 IMO",
+          "url": "https://www.imo.org/",
+          "host": "www.imo.org",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径页（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/ship-crew/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/ship-crew/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "georgia-long-stay",
+      "country": "格鲁吉亚",
+      "title": "格鲁吉亚长期停留 / 落脚",
+      "type": "longStay",
+      "legalNature": "longStay",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 405,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "review",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "格鲁吉亚领事信息",
+          "url": "https://geoconsul.gov.ge/en/visaInformation",
+          "host": "geoconsul.gov.ge",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径页（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/georgia-slow/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/georgia-slow/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "thailand-long-stay",
+      "country": "泰国",
+      "title": "泰国低成本长期停留",
+      "type": "longStay",
+      "legalNature": "longStay",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 424,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "needs-confirmation",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "泰国电子签证官方平台",
+          "url": "https://www.thaievisa.go.th/",
+          "host": "www.thaievisa.go.th",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径页（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/thailand-slow/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/thailand-slow/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "wwoof-global",
+      "country": "全球 / 多国",
+      "title": "WWOOF 农场换宿",
+      "type": "platform",
+      "legalNature": "platform",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 443,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "review",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "WWOOF 官方",
+          "url": "https://wwoof.net/",
+          "host": "wwoof.net",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径页（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/wwoof-global/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/wwoof-global/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "student",
+      "id": "helpx-workaway",
+      "country": "全球 / 多国",
+      "title": "HelpX / Workaway 换宿平台",
+      "type": "platform",
+      "legalNature": "platform",
+      "sourceFile": "js/student-data.js",
+      "sourceLine": 462,
+      "upstreamReviewDate": "2026-09",
+      "confidence": "review",
+      "links": [
+        {
+          "field": "officialLinks[0].url",
+          "label": "HelpX",
+          "url": "https://www.helpx.net/",
+          "host": "www.helpx.net",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "officialLinks[1].url",
+          "label": "Workaway",
+          "url": "https://www.workaway.info/",
+          "host": "www.workaway.info",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "secondaryLinks[0].url",
+          "label": "参考路径页（海外路径）",
+          "url": "https://overseas-pathways.pages.dev/pathways/helpx-workaway/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        },
+        {
+          "field": "attribution.inspirationSource",
+          "url": "https://overseas-pathways.pages.dev/pathways/helpx-workaway/",
+          "host": "overseas-pathways.pages.dev",
+          "upstreamRole": "secondary-reference",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "hk",
+      "id": "ttps-a",
+      "country": "中国香港",
+      "title": "高才通 A 类",
+      "type": "ttps",
+      "legalNature": null,
+      "sourceFile": "js/hk-data.js",
+      "sourceLine": 85,
+      "upstreamReviewDate": "2026-08",
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.immd.gov.hk/eng/services/visas/TTPS.html",
+          "host": "www.immd.gov.hk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "hk",
+      "id": "ttps-b",
+      "country": "中国香港",
+      "title": "高才通 B 类",
+      "type": "ttps",
+      "legalNature": null,
+      "sourceFile": "js/hk-data.js",
+      "sourceLine": 99,
+      "upstreamReviewDate": "2026-08",
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.immd.gov.hk/eng/services/visas/TTPS.html",
+          "host": "www.immd.gov.hk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "hk",
+      "id": "ttps-c",
+      "country": "中国香港",
+      "title": "高才通 C 类",
+      "type": "ttps",
+      "legalNature": null,
+      "sourceFile": "js/hk-data.js",
+      "sourceLine": 114,
+      "upstreamReviewDate": "2026-08",
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.immd.gov.hk/eng/services/visas/TTPS.html",
+          "host": "www.immd.gov.hk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "hk",
+      "id": "iang",
+      "country": "中国香港",
+      "title": "IANG 毕业生留港",
+      "type": "iang",
+      "legalNature": null,
+      "sourceFile": "js/hk-data.js",
+      "sourceLine": 128,
+      "upstreamReviewDate": "2026-08",
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.immd.gov.hk/eng/services/visas/IANG.html",
+          "host": "www.immd.gov.hk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    },
+    {
+      "module": "hk",
+      "id": "asmtp",
+      "country": "中国香港",
+      "title": "输入内地人才计划（专才）",
+      "type": "asmtp",
+      "legalNature": null,
+      "sourceFile": "js/hk-data.js",
+      "sourceLine": 142,
+      "upstreamReviewDate": "2026-08",
+      "confidence": null,
+      "links": [
+        {
+          "field": "official",
+          "url": "https://www.immd.gov.hk/hks/services/visas/ASMTP.html",
+          "host": "www.immd.gov.hk",
+          "upstreamRole": "upstream-labelled-official",
+          "validation": "not-verified-by-this-inventory"
+        }
+      ]
+    }
+  ],
+  "sourceUrls": [
+    "https://aima.gov.pt/pt/trabalhar/autorizacao-de-residencia-para-atividade-altamente-qualificada-art-90-o",
+    "https://aima.gov.pt/pt/trabalhar/autorizacao-de-residencia-para-exercicio-de-atividade-profissional-subordinada-com-visto-de-residencia-art-88-o-n-o-1",
+    "https://aima.gov.pt/pt/viver/autorizacao-de-residencia-para-investimento-art-90-o-a",
+    "https://aima.gov.pt/pt/viver/concessao-de-cartao-azul-ue-e-autorizacao-de-residencia-para-titulares-de-cartao-azul-ue-noutro-estado-membro-art-121-o-a-e-segu",
+    "https://anabin.kmk.org/",
+    "https://boi.gov.ph/",
+    "https://cfr.gov.mt/en/individuals/Pages/Tax-Residence.aspx",
+    "https://digitalnomads.gov.me/article/legal-status-for-nomads",
+    "https://dofi.ibz.be/en",
+    "https://dofi.ibz.be/en/themes/ressortissants-dun-pays-tiers/travail/professional-card",
+    "https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/permit-types/critical-skills-employment-permit/",
+    "https://erasmus-plus.ec.europa.eu/opportunities/opportunities-for-individuals/students/erasmus-mundus-joint-masters-scholarships",
+    "https://eures.europa.eu/index_en",
+    "https://eviza.mae.ro/home/TypeOfVisa",
+    "https://france-visas.gouv.fr/en/web/france-visas/talents-internationaux-et-attractivite-economique",
+    "https://geoconsul.gov.ge/en/visaInformation",
+    "https://guichet.public.lu/en/citoyens/immigration/vivre/non-luxembourg/immigration/pays-tiers/hautement-qualifie/salarie-hautement-qualifie.html",
+    "https://guichet.public.lu/en/citoyens/immigration/vivre/non-luxembourg/immigration/pays-tiers/travailleur-independant/independant.html",
+    "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/employed-worker-estonia_en",
+    "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/employed-worker-lithuania_en",
+    "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-belgium_en",
+    "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-greece_en",
+    "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/eu-blue-card/eu-blue-card-lithuania_en",
+    "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/highly-qualified-worker-estonia_en",
+    "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/blue-card/",
+    "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/key-employee-initiative/",
+    "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/highly-qualified-individuals/specialist-employee-initiative/",
+    "https://identita.gov.mt/expatriates-unit-main-page/noneu-nationals/employment-related-permits/single-permit/",
+    "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/national-innovation-visa-858",
+    "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482",
+    "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500",
+    "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-462",
+    "https://immi.homeaffairs.gov.au/visas/working-in-australia/skillselect",
+    "https://ind.nl/en/residence-permits/au-pair-and-exchange/au-pair",
+    "https://ind.nl/en/residence-permits/work/european-blue-card-residence-permit",
+    "https://ind.nl/en/residence-permits/work/highly-skilled-migrant",
+    "https://ind.nl/en/residence-permits/work/orientation-year-highly-educated-persons",
+    "https://ind.nl/en/residence-permits/work/residence-permit-self-employed-person",
+    "https://investorvisa.mise.gov.it/index.php/en/home-en/",
+    "https://ipc.gov.cz/en/visa-and-residence-permit-types/third-country-nationals/long-term-residence-permits/blue-card/",
+    "https://ipc.gov.cz/en/visa-and-residence-permit-types/third-country-nationals/long-term-residence-permits/employee-card/",
+    "https://j1visa.state.gov/programs/intern/",
+    "https://j1visa.state.gov/programs/trainee/",
+    "https://ltr.boi.go.th/",
+    "https://mb.gov.al/en/procedura-dhe-dokumentacioni-per-pajisjen-me-leje-qendrimi-dhe-leje-unike-residence-unique-permit-al-en/",
+    "https://mdec.my/derantau",
+    "https://mic.iom.sk/en/residence/temporary-residence/236-modra-karta-eu-2.html",
+    "https://mic.iom.sk/en/residence/temporary-residence/983-temporary-residence-employment.html",
+    "https://migration.gov.gr/en/",
+    "https://migration.gov.gr/en/golden-visa/",
+    "https://migri.fi/en/eu-blue-card",
+    "https://migri.fi/en/residence-permit-to-look-for-work",
+    "https://migri.fi/en/specialist",
+    "https://migri.fi/en/start-up-entrepreneur",
+    "https://mm2h.gov.my/",
+    "https://mup.gov.hr/aliens-281621/stay-and-work/highly-qualified-third-country-nationals/281803",
+    "https://mup.gov.hr/aliens-281621/stay-and-work/stay-and-work-of-third-country-nationals/281802",
+    "https://mup.gov.hr/aliens-281621/stay-and-work/temporary-stay-of-digital-nomads/286833",
+    "https://nomad.residencymalta.gov.mt/",
+    "https://oif.gov.hu/factsheets/residence-permit-for-hungarian-card",
+    "https://oif.gov.hu/factsheets/white-card-residency-for-digital-nomads",
+    "https://overseas-pathways.pages.dev/pathways/",
+    "https://overseas-pathways.pages.dev/pathways/australia-vet-tafe/",
+    "https://overseas-pathways.pages.dev/pathways/australia-whv-462/",
+    "https://overseas-pathways.pages.dev/pathways/canada-coop/",
+    "https://overseas-pathways.pages.dev/pathways/georgia-slow/",
+    "https://overseas-pathways.pages.dev/pathways/germany-ausbildung/",
+    "https://overseas-pathways.pages.dev/pathways/helpx-workaway/",
+    "https://overseas-pathways.pages.dev/pathways/ireland-whv/",
+    "https://overseas-pathways.pages.dev/pathways/japan-student-visa/",
+    "https://overseas-pathways.pages.dev/pathways/netherlands-au-pair/",
+    "https://overseas-pathways.pages.dev/pathways/new-zealand-whv/",
+    "https://overseas-pathways.pages.dev/pathways/ship-crew/",
+    "https://overseas-pathways.pages.dev/pathways/thailand-slow/",
+    "https://overseas-pathways.pages.dev/pathways/usa-j1-itp/",
+    "https://overseas-pathways.pages.dev/pathways/wwoof-global/",
+    "https://pra.gov.ph/",
+    "https://residencymalta.gov.mt/legal-framework-mprp-2/",
+    "https://startupestonia.ee/startup-visa/",
+    "https://study.gov.pl/",
+    "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html",
+    "https://u.ae/en/information-and-services/visa-and-emirates-id/residence-visas/golden-visa",
+    "https://vistoperitalia.esteri.it/home.aspx",
+    "https://vm.ee/en/consular-visa-and-travel-information/visa-information/application-long-stay-d-visa",
+    "https://workinromania.gov.ro/workinro/default/vize-si-sedere",
+    "https://wwoof.net/",
+    "https://www.arbeitsagentur.de/jobsuche/",
+    "https://www.boe.es/buscar/act.php?id=BOE-A-2024-24099",
+    "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry.html",
+    "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/submit-profile/rounds-invitations.html",
+    "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/submit-profile/rounds-invitations/category-based-selection.html",
+    "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/provincial-nominees.html",
+    "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/start-visa.html",
+    "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/after-graduation/about.html",
+    "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/while-you-study.html",
+    "https://www.cancilleria.gob.ec/",
+    "https://www.cic.gc.ca/english/immigrate/skilled/crs-tool.asp",
+    "https://www.economy.gov.sk/podnikatelske-prostredie/cudzinci-foreigners/foreigners-running-a-business-in-the-slovak-republic",
+    "https://www.ess.gov.si/delodajalci/zaposlovanje-tujcev-iz-tretjih-drzav/enotno-dovoljenje/modra-karta-eu/",
+    "https://www.ess.gov.si/en/jobseekers/employment-of-non-eu-migrant-workers/work-in-slovenia/single-permit",
+    "https://www.exteriores.gob.es/",
+    "https://www.france-visas.gouv.fr/en/activite-non-salariee-ou-liberale",
+    "https://www.gob.mx/sre",
+    "https://www.gov.cy/mip-md/en/documents/application-for-eu-blue-card-eubc/",
+    "https://www.gov.cy/mip-md/en/documents/digital-nomads-and-family-members/",
+    "https://www.gov.cy/mip-md/en/documents/immigration-permits-for-investors-ip/",
+    "https://www.gov.cy/mip-md/en/documents/remunerated-employment-single-permit-gen/",
+    "https://www.gov.si/en/topics/digital-nomads/",
+    "https://www.gov.uk/global-talent",
+    "https://www.gov.uk/graduate-visa",
+    "https://www.gov.uk/high-potential-individual-visa",
+    "https://www.gov.uk/innovator-founder-visa",
+    "https://www.gov.uk/skilled-worker-visa",
+    "https://www.govern.ad/ca/tematiques/immigracio/residencia/residencia-sense-treball-autoritzacio-inicial",
+    "https://www.gub.uy/ministerio-relaciones-exteriores/",
+    "https://www.helpx.net/",
+    "https://www.hikorea.go.kr/",
+    "https://www.ica.gov.sg/enter-transit-depart/for-foreigners/long-term-pass",
+    "https://www.immd.gov.hk/eng/services/e-services.html",
+    "https://www.immd.gov.hk/eng/services/visas/IANG.html",
+    "https://www.immd.gov.hk/eng/services/visas/TTPS.html",
+    "https://www.immd.gov.hk/eng/services/visas/quality_migrant_admission_scheme.html",
+    "https://www.immd.gov.hk/hks/services/visas/ASMTP.html",
+    "https://www.immigration.govt.nz/new-zealand-visas",
+    "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/china-special-work-visa",
+    "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/china-working-holiday-visa",
+    "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/post-study-work-visa",
+    "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/skilled-migrant-category-resident-visa",
+    "https://www.immigration.govt.nz/visas/active-investor-plus-visa/",
+    "https://www.imo.org/",
+    "https://www.inclusion.gob.es/web/migraciones/home",
+    "https://www.integrazionemigranti.gov.it/en-gb/Ricerca-news/Dettaglio-news/id/3835/Who-are-the-digital-nomads-How-can-they-enter-Italy-",
+    "https://www.integrazionemigranti.gov.it/it-it/Ricerca-news/Dettaglio-news/id/1978/Cose-e-come-si-richiede-la-carta-blue-Ue",
+    "https://www.invest.gov.tr/en/investmentguide/pages/acquiring-property-and-citizenship.aspx",
+    "https://www.ireland.ie/en/dfa/visas-for-ireland/working-holiday-authorisation/",
+    "https://www.irishimmigration.ie/coming-to-study-in-ireland/",
+    "https://www.irishimmigration.ie/coming-to-work-in-ireland/what-are-my-options-for-working-in-ireland/coming-to-work-for-more-than-90-days/start-up-entrepreneur-programme-step/",
+    "https://www.irishimmigration.ie/my-situation-has-changed-since-i-arrived-in-ireland/third-level-graduate-programme/",
+    "https://www.make-it-in-germany.com/en/",
+    "https://www.make-it-in-germany.com/en/study-training/training",
+    "https://www.make-it-in-germany.com/en/visa-residence/types/eu-blue-card",
+    "https://www.make-it-in-germany.com/en/visa-residence/types/jobseekers",
+    "https://www.make-it-in-germany.com/en/visa-residence/types/opportunity-card",
+    "https://www.make-it-in-germany.com/en/visa-residence/types/other/self-employment",
+    "https://www.make-it-in-germany.com/en/visa-residence/types/work-qualified-professionals",
+    "https://www.mfa.gr/en/services/working-in-greece-as-a-digital-nomad/",
+    "https://www.mig.government.bg/3263-issuance-of-a-sertificate-for-a-high-tech-and-or-innovative-project-startup-visa/?lang=en",
+    "https://www.migracion.gob.pa/",
+    "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/",
+    "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/eubluecard/",
+    "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/start-up-founders/",
+    "https://www.migrationsverket.se/en/you-want-to-apply/work/employee-or-self-employed/employees.html",
+    "https://www.migrationsverket.se/en/you-want-to-apply/work/employee-or-self-employed/eu-blue-cards.html",
+    "https://www.migrationsverket.se/en/you-want-to-apply/work/employee-or-self-employed/self-employed-people.html",
+    "https://www.migrationsverket.se/en/you-want-to-apply/work/find-a-job.html",
+    "https://www.mlsp.government.bg/obshch-rezhim-za-rabota-na-grazhdani-na-treti-drzhavi-v-blgariya",
+    "https://www.mlsp.government.bg/sinya-karta-na-es",
+    "https://www.moj.go.jp/isa/",
+    "https://www.moj.go.jp/isa/applications/status/business-manager.html",
+    "https://www.moj.go.jp/isa/applications/status/designatedactivities.html",
+    "https://www.moj.go.jp/isa/applications/status/gijinkoku.html",
+    "https://www.moj.go.jp/isa/applications/status/highly_skilled.html",
+    "https://www.moj.go.jp/isa/applications/status/student.html",
+    "https://www.moj.go.jp/isa/policies/ssw/index.html",
+    "https://www.moj.go.jp/isa/publications/materials/nyuukokukanri07_00212.html",
+    "https://www.mom.gov.sg/passes-and-permits/employment-pass",
+    "https://www.mom.gov.sg/passes-and-permits/overseas-networks-expertise-pass",
+    "https://www.mom.gov.sg/passes-and-permits/work-holiday-programme/eligibility/",
+    "https://www.mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/activity-business/",
+    "https://www.mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/work/blue-card/requirements/",
+    "https://www.mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/work/permit-uniform/introduction/",
+    "https://www.msa.gov.cn/",
+    "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work",
+    "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work/Establishment%20card",
+    "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work/Start-up-Denmark/",
+    "https://www.oif.gov.hu/factsheets/eu-blue-card",
+    "https://www.oif.gov.hu/factsheets/residence-permit-for-guest-investor",
+    "https://www.oph.fi/en/education-system/vocational-education-and-training-finland",
+    "https://www.pmlp.gov.lv/en/employment-foreigners",
+    "https://www.pmlp.gov.lv/en/eu-blue-card",
+    "https://www.pmlp.gov.lv/en/receiving-long-term-visa-remote-work",
+    "https://www.pmlp.gov.lv/en/share-capital-investor",
+    "https://www.portaleimmigrazione.it/",
+    "https://www.quebec.ca/en/immigration/permanent/quebec-experience-program",
+    "https://www.sem.admin.ch/sem/en/home/themen/arbeit/nicht-eu_efta-angehoerige/grundlagen_zur_arbeitsmarktzulassung.html",
+    "https://www.service-public.fr/particuliers/vosdroits/F16922",
+    "https://www.service-public.gouv.fr/particuliers/vosdroits/F16922?lang=en",
+    "https://www.startuplithuania.com/entry-to-lithuania/",
+    "https://www.studiare-in-italia.it/studentistranieri/",
+    "https://www.study-in-germany.de/",
+    "https://www.studyaustralia.gov.au/",
+    "https://www.studyinjapan.go.jp/en/",
+    "https://www.thaievisa.go.th/",
+    "https://www.udi.no/en/want-to-apply/work-immigration/job-seekers/",
+    "https://www.udi.no/en/want-to-apply/work-immigration/self-employed-person/",
+    "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations",
+    "https://www.uscis.gov/working-in-the-united-states/permanent-workers/eb-5-immigrant-investor-program",
+    "https://www.uscis.gov/working-in-the-united-states/permanent-workers/employment-based-immigration-first-preference-eb-1",
+    "https://www.uscis.gov/working-in-the-united-states/permanent-workers/employment-based-immigration-second-preference-eb-2",
+    "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+    "https://www.uscis.gov/working-in-the-united-states/temporary-workers/o-1-visa-individuals-with-extraordinary-ability-or-achievement",
+    "https://www.visa.go.kr/",
+    "https://www.vistos.mne.gov.pt/en/national-visas/general-information/types-of-visa",
+    "https://www.vistos.mne.gov.pt/en/national-visas/necessary-documentation/remote-work-visa",
+    "https://www.workaway.info/",
+    "https://www.workinginbelgium.fgov.be/en/home.html",
+    "https://ypergasias.gov.gr/en/labour-relations/individual-employment-relations/work-for-third-country-nationals-in-greece/"
+  ]
+}

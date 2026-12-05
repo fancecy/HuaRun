@@ -31,6 +31,8 @@ export type Snapshot = SnapshotInput & {
   namespace: RuleNamespace;
   source_id: string;
   publisher: string;
+  source_title?: string;
+  registration_sha256?: string;
   method: "static_fetch" | "reviewer_import" | "fixture";
   retrieved_at: string;
   raw_sha256: string;
@@ -59,6 +61,7 @@ export function snapshot(
   method: Snapshot["method"],
   now: number,
   raw?: Buffer,
+  registrationSha256?: string,
 ): Snapshot {
   const text = input.text;
   if (
@@ -122,6 +125,7 @@ export function snapshot(
         input,
         raw_sha256,
         retrieved_at,
+        ...(registrationSha256 ? [registrationSha256] : []),
       ]),
     ).slice(0, 32);
   return {
@@ -130,6 +134,9 @@ export function snapshot(
     namespace,
     source_id: source.source_id,
     publisher: source.publisher,
+    ...(registrationSha256
+      ? { source_title: source.title, registration_sha256: registrationSha256 }
+      : {}),
     method,
     retrieved_at,
     raw_sha256,

@@ -54,6 +54,8 @@ const modeledNotes: Partial<Record<PathwayId, string>> = {
     "Recognized institution, full-time study, residence and citizenship conditions outside the modeled fields still require official verification.",
   "hk:ttps-a":
     "Category A considers taxable employment or business income of at least HKD 2.5 million, or its equivalent, in the year immediately before applying. Personal investment income and available savings do not establish that income. HuaRun does not verify documents, the applicable period or other admission requirements.",
+  "hk:asmtp":
+    "One modeled condition is checked: a confirmed Hong Kong employer offer for the ordinary ASMTP route. Mainland resident status, the genuineness and relevance of the job, qualifications or experience, local recruitment, market remuneration and other immigration criteria require official verification. The Technical Professionals Stream is separate.",
 };
 export const modeledNote = (id: PathwayId) =>
   modeledNotes[id] ??
@@ -72,7 +74,7 @@ export function evidenceEntry(
     evidence_id:
       "e-" + sha256(JSON.stringify([pathway, location])).slice(0, 40),
     pathway_id: pathway,
-    title_original: sourceById(source.source_id).title,
+    title_original: source.source_title ?? sourceById(source.source_id).title,
     url: source.url,
     source_language: source.language,
     snapshot_id: source.snapshot_id,

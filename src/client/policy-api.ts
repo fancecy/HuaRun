@@ -14,6 +14,9 @@ type Snapshot = {
   text: string;
   url: string;
   language: string;
+  publisher?: string;
+  source_title?: string;
+  registration_sha256?: string;
   text_sha256: string;
   retrieved_at: string;
   published_at: string | null;
@@ -40,10 +43,19 @@ type Proposal = {
   proposal_id: string;
   proposal_hash: string;
   namespace: RuleNamespace;
-  kind: "analysis" | "bootstrap";
-  parent: { release_id: string | null };
+  kind: "analysis" | "bootstrap" | "coverage_addition";
+  parent: {
+    release_id: string | null;
+    release_hash: string | null;
+    generation: number;
+  };
   provider: { kind: string } | null;
   evidence: { rule_id: string; locators: EvidenceLocator[] }[];
+  coverage?: {
+    identity: { descriptor_sha256: string };
+    targets: { pathway_id: string; disposition: string; reason: string }[];
+    assessments: { pathway_id: string; blockers: string[] }[];
+  };
   draft: {
     sample_id: string | null;
     source_id: string;
@@ -59,7 +71,14 @@ type Proposal = {
     }[];
   } | null;
 };
-type Rule = { rule_id: string; label_original: string | null };
+export type Rule = {
+  rule_id: string;
+  label_original: string | null;
+  kind: string;
+  fields: string[];
+  unit?: string;
+  native_value?: unknown;
+};
 type Mapping = { pathway_id: string; rules: Rule[] };
 export type Source = {
   source_id: string;
@@ -67,6 +86,7 @@ export type Source = {
   url: string;
   destination: string;
   publisher: string;
+  scope?: { authority: string; jurisdiction: string; applicability: string };
   state: string;
   registration: Registration | null;
   last_attempt: { status: string; attempted_at: string } | null;
@@ -126,6 +146,21 @@ export type PolicyState = {
   sources: Source[];
   samples: { id: string; kind: string; expected: string }[];
   sections: Section[];
+};
+export type CoverageCatalogue = {
+  parent: Proposal["parent"];
+  can_propose: boolean;
+  identity: { descriptor_sha256: string };
+  pathways: {
+    pathway_id: string;
+    title: string;
+    destination: string;
+    opportunity_kind: string;
+    evaluation_state: string;
+    recommendable: boolean;
+    release_contracts: string[];
+    rules: Rule[];
+  }[];
 };
 export type Selection = {
   tasks: { id: string; status: string; started_at: string }[];

@@ -8,7 +8,9 @@ import type { WorkflowQueue } from "../storage/workflow-queue.js";
 import type { PathwayId } from "../adapters/module-adapters.js";
 import type { RuleNamespace } from "../storage/rule-packages.js";
 import { ReviewerAccess, type Reviewer } from "./access.js";
-import { PolicyIntake } from "./intake.js";
+import { PolicyIntake, type SourceRegistration } from "./intake.js";
+import type { Parent } from "./analysis.js";
+import type { CoverageTarget } from "./coverage.js";
 import type { fetchPolicySource } from "./acquisition.js";
 import { PolicyAnalysis } from "./analysis.js";
 import { PolicyReview } from "./review.js";
@@ -24,11 +26,72 @@ const text = (maxLength: number) => ({
   type: "string",
   minLength: 1,
   maxLength,
+  pattern: "\\S",
 });
 const shape = (
   properties: Record<string, object>,
   required = Object.keys(properties),
 ) => ({ type: "object", properties, required, additionalProperties: false });
+const pathway = { ...text(100), pattern: "^(main|student|hk):[a-z0-9-]+$" };
+const ruleBinding = shape({
+  rule_id: text(160),
+  locators: { type: "array", minItems: 1, maxItems: 6, items: locatorSchema },
+});
+const coverageSchema = ajv.compile<{
+  parent: Parent;
+  targets: CoverageTarget[];
+}>(
+  shape({
+    parent: shape({
+      release_id: text(80),
+      release_hash: { type: "string", pattern: "^[a-f0-9]{64}$" },
+      generation: {
+        type: "integer",
+        minimum: 1,
+        maximum: Number.MAX_SAFE_INTEGER,
+      },
+    }),
+    targets: {
+      type: "array",
+      minItems: 1,
+      maxItems: 5,
+      items: shape({
+        pathway_id: pathway,
+        disposition: {
+          enum: ["add", "catalogue_only", "requires_code_change"],
+        },
+        reason: text(600),
+        bindings: { type: "array", maxItems: 70, items: ruleBinding },
+      }),
+    },
+  }),
+);
+const sourceSchema = ajv.compile<SourceRegistration>(
+  shape({
+    source_id: { type: "string", pattern: "^[a-z0-9][a-z0-9-]{2,62}$" },
+    title: text(240),
+    publisher: text(160),
+    url: text(2048),
+    scope: shape({
+      authority: { enum: ["government", "program_organizer"] },
+      jurisdiction: text(40),
+      applicability: text(240),
+    }),
+    pathway_ids: {
+      type: "array",
+      minItems: 1,
+      maxItems: 10,
+      uniqueItems: true,
+      items: pathway,
+    },
+    rule_ids: {
+      type: "array",
+      maxItems: 100,
+      uniqueItems: true,
+      items: text(160),
+    },
+  }),
+);
 const bootSchema = ajv.compile<{
   pathway_ids: PathwayId[];
   bindings: RuleEvidence[];
@@ -171,6 +234,23 @@ export function installPolicyRoutes(
     expires_at: new Date(actor.expires_at).toISOString(),
   }));
   internal("GET", "/state", async () => review.state());
+  internal("GET", "/coverage", async (r) => {
+    requireObject(r.query ?? {}, []);
+    return review.coverageCatalogue();
+  });
+  internal("POST", "/coverage/proposals", async (r, actor) => {
+    if (!coverageSchema(r.body)) throw invalid();
+    return review.proposeCoverage(
+      actor,
+      r.body.parent,
+      r.body.targets,
+      keyed(r),
+    );
+  });
+  internal("POST", "/sources/register", async (r, actor) => {
+    if (!sourceSchema(r.body)) throw invalid();
+    return intake.registerSource(r.body, actor.access_actor);
+  });
   internal("GET", "/experiment/selection", async (r) => {
     requireObject(r.query ?? {}, []);
     return research.selection();

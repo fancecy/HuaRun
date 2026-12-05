@@ -5,6 +5,7 @@ import {
   policy,
   policyAction,
   type Capture,
+  type CoverageCatalogue,
   type PolicyState,
   type ReviewRecord,
   type Reviewer,
@@ -19,6 +20,7 @@ import {
   snapshotInfo,
   sourceList,
 } from "./policy-captures.js";
+import { coverageForm, newSourceForm } from "./policy-coverage.js";
 import {
   byId,
   button,
@@ -61,6 +63,8 @@ function signedOut() {
   for (const id of [
     "source-list",
     "initial-review",
+    "additional-source",
+    "coverage-review",
     "review-list",
     "review-content",
     "release-list",
@@ -222,6 +226,16 @@ async function openProposal(id: string) {
       ["Proposal ID", proposal.proposal_id],
       ["Proposal hash", proposal.proposal_hash],
       ["Parent rule version", proposal.parent.release_id],
+      ...(proposal.coverage
+        ? ([
+            ["Parent hash", proposal.parent.release_hash],
+            ["Parent generation", proposal.parent.generation],
+            [
+              "Baseline descriptors",
+              proposal.coverage.identity.descriptor_sha256,
+            ],
+          ] satisfies Parameters<typeof facts>[0])
+        : []),
       [
         "Analysis",
         proposal.provider ? title(proposal.provider.kind) : "Reviewer bindings",
@@ -263,7 +277,29 @@ async function openProposal(id: string) {
     }
     pane.append(item);
   }
-  if (proposal.kind === "bootstrap") {
+  if (proposal.coverage) {
+    for (const target of proposal.coverage.targets) {
+      const item = node("article", undefined, "policy-item");
+      const assessment = proposal.coverage.assessments.find(
+        ({ pathway_id }) => pathway_id === target.pathway_id,
+      );
+      item.append(
+        node("h4", target.pathway_id),
+        facts([
+          ["Disposition", title(target.disposition)],
+          ["Reason and limitations", target.reason],
+        ]),
+      );
+      if (assessment?.blockers.length) {
+        const failures = node("ul");
+        for (const blocker of assessment.blockers)
+          failures.append(node("li", title(blocker)));
+        item.append(failures);
+      }
+      pane.append(item);
+    }
+  }
+  if (proposal.kind === "bootstrap" || proposal.kind === "coverage_addition") {
     pane.append(
       node(
         "p",
@@ -420,7 +456,9 @@ async function openProposal(id: string) {
   display(
     proposal.kind === "bootstrap"
       ? "Initial publication proposal"
-      : "Policy proposal",
+      : proposal.kind === "coverage_addition"
+        ? "Incremental coverage proposal"
+        : "Policy proposal",
     pane,
     "proposal",
     id,
@@ -569,7 +607,7 @@ function reviewList(section: Section) {
               ? title(proposal.decision)
               : "Pending review";
         const open = button(
-          `${proposal.kind === "bootstrap" ? "Initial publication" : proposal.draft?.sample_id ? sampleLabel(proposal.draft.sample_id) : proposal.draft?.source_id} · ${state}`,
+          `${proposal.kind === "bootstrap" ? "Initial publication" : proposal.kind === "coverage_addition" ? "Incremental coverage" : proposal.draft?.sample_id ? sampleLabel(proposal.draft.sample_id) : proposal.draft?.source_id} · ${state}`,
           () =>
             run(async () => {
               await openProposal(proposal.proposal_id);
@@ -663,7 +701,11 @@ function renderLists() {
   byId("release-list").replaceChildren(historyList(section));
 }
 async function refresh() {
-  workspace = await policy<PolicyState>("/state");
+  const [state, coverage] = await Promise.all([
+    policy<PolicyState>("/state"),
+    policy<CoverageCatalogue>("/coverage"),
+  ]);
+  workspace = state;
   const sourceActions = {
     run,
     write,
@@ -673,6 +715,13 @@ async function refresh() {
     notify: notice,
   };
   byId("source-list").replaceChildren(sourceList(workspace, sourceActions));
+  byId("additional-source").replaceChildren(
+    newSourceForm(coverage, sourceActions),
+  );
+  const incremental = coverageForm(coverage, workspace, sourceActions);
+  byId("coverage-review").replaceChildren(
+    ...(incremental ? [incremental] : []),
+  );
   const bootstrap = initialReview(workspace, sourceActions);
   byId("initial-review").replaceChildren(...(bootstrap ? [bootstrap] : []));
   renderLists();

@@ -1,7 +1,14 @@
 import { AppError } from "../../shared/types.js";
+import {
+  getBaselinePathwayDetails,
+  type PathwayId,
+} from "../adapters/module-adapters.js";
+import { sha256 } from "../rules/release-reader.js";
+import { canonicalJson } from "../rules/replay-fixtures.js";
 import { id } from "../storage/store.js";
 import type { RuleNamespace } from "../storage/rule-packages.js";
 import {
+  describeSource,
   findPolicySource,
   policySources,
   type PolicySource,
@@ -22,6 +29,18 @@ export type Registration = {
   rule_ids: string[];
   actor: string;
   registered_at: string;
+  added_source?: Omit<PolicySource, "host" | "path" | "mappings">;
+};
+export const registrationHash = (registration: Registration) =>
+  sha256(canonicalJson(registration));
+export type SourceRegistration = {
+  source_id: string;
+  title: string;
+  publisher: string;
+  url: string;
+  scope: NonNullable<PolicySource["scope"]>;
+  pathway_ids: PathwayId[];
+  rule_ids: string[];
 };
 type Attempt = {
   attempt_id: string;
@@ -51,6 +70,66 @@ export class PolicyIntake {
       .get<{ body: string }>(sourceId);
     return row ? (JSON.parse(row.body) as Registration) : null;
   }
+  async source(sourceId: string): Promise<PolicySource> {
+    const preset = findPolicySource(sourceId);
+    if (preset) return preset;
+    const existing = await this.registration(sourceId);
+    if (!existing?.added_source) throw notFound();
+    return describeSource(existing.added_source);
+  }
+
+  async registerSource(input: SourceRegistration, actor: string) {
+    if (findPolicySource(input.source_id)) throw invalid();
+    const url = URL.parse(input.url);
+    if (
+      !url ||
+      !url.hostname.includes(".") ||
+      /^\d+(?:\.\d+){3}$/.test(url.hostname)
+    )
+      throw invalid();
+    const paths = input.pathway_ids.map((path) =>
+      getBaselinePathwayDetails(path),
+    );
+    const sources = describeSource({
+      source_id: input.source_id,
+      destination: [
+        ...new Set(paths.map(({ destination_label }) => destination_label)),
+      ].join(", "),
+      title: input.title.trim(),
+      publisher: input.publisher.trim(),
+      url: url.href,
+      scope: {
+        authority: input.scope.authority,
+        jurisdiction: input.scope.jurisdiction.trim(),
+        applicability: input.scope.applicability.trim(),
+      },
+      paths: input.pathway_ids,
+    });
+    const allowed = new Set(
+      sources.mappings.flatMap(({ rules }) =>
+        rules.map(({ rule_id }) => rule_id),
+      ),
+    );
+    if (
+      input.rule_ids.some((rule) => !allowed.has(rule)) ||
+      (!input.rule_ids.length && allowed.size)
+    )
+      throw invalid();
+    const matched = allowedPolicyUrl(input.url, sources);
+    const {
+      host: _host,
+      path: _path,
+      mappings: _mappings,
+      ...added_source
+    } = sources;
+    return this.saveRegistration(
+      input.source_id,
+      matched.href,
+      input.rule_ids,
+      actor,
+      added_source,
+    );
+  }
   async register(
     sourceId: string,
     url: unknown,
@@ -73,23 +152,41 @@ export class PolicyIntake {
     if (ruleIds.some((key) => typeof key !== "string" || !allowed.has(key)))
       throw invalid();
     const matched = allowedPolicyUrl(url, source);
+    return this.saveRegistration(sourceId, matched.href, ruleIds, actor);
+  }
+  private saveRegistration(
+    sourceId: string,
+    url: string,
+    ruleIds: string[],
+    actor: string,
+    added_source?: Registration["added_source"],
+  ) {
     const at = Date.now();
     const registration: Registration = {
       source_id: sourceId,
-      url: matched.href,
+      url,
       rule_ids: [...ruleIds].sort(),
       actor,
       registered_at: new Date(at).toISOString(),
+      ...(added_source ? { added_source } : {}),
     };
     return this.data.db.transaction(async () => {
       const existing = await this.registration(sourceId);
       if (
         existing &&
         existing.url === registration.url &&
-        JSON.stringify(existing.rule_ids) ===
-          JSON.stringify(registration.rule_ids)
+        canonicalJson(existing.rule_ids) ===
+          canonicalJson(registration.rule_ids) &&
+        canonicalJson(existing.added_source ?? null) ===
+          canonicalJson(added_source ?? null)
       )
         return existing;
+      if (
+        existing?.added_source &&
+        (existing.url !== registration.url ||
+          existing.added_source.publisher !== added_source?.publisher)
+      )
+        throw new AppError("VERSION_CONFLICT", 409);
       await this.data.db
         .prepare(
           `INSERT INTO policy_sources VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET
@@ -105,8 +202,16 @@ export class PolicyIntake {
     return current;
   }
   async sources() {
+    const extra = await this.data.db
+      .prepare(
+        "SELECT body FROM policy_sources WHERE json_type(body,'$.added_source')='object' ORDER BY id",
+      )
+      .all<{ body: string }>();
+    const dynamic = extra.map(({ body }) =>
+      describeSource((JSON.parse(body) as Registration).added_source!),
+    );
     return Promise.all(
-      policySources.map(async (source) => {
+      [...policySources, ...dynamic].map(async (source) => {
         const registration = await this.registration(source.source_id);
         const [lastAttempt] = await this.data.entries<Attempt>(
           "genuine",
@@ -145,6 +250,7 @@ export class PolicyIntake {
       method,
       Date.now(),
       raw,
+      registration.added_source ? registrationHash(registration) : undefined,
     );
     return this.data.db.transaction(async () => {
       const current = await this.requireRegistration(source.source_id);
@@ -210,7 +316,7 @@ export class PolicyIntake {
       throw invalid();
     const sources = await Promise.all(
       ids.map(async (id) => ({
-        source: sourceById(id),
+        source: await this.source(id),
         registration: await this.requireRegistration(id),
       })),
     );
@@ -254,7 +360,7 @@ export class PolicyIntake {
     );
   }
   async import(sourceId: string, input: SnapshotInput) {
-    const source = sourceById(sourceId);
+    const source = await this.source(sourceId);
     const registration = await this.requireRegistration(sourceId);
     if (
       input.kind === "synthetic" ||

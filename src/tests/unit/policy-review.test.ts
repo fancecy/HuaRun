@@ -36,6 +36,10 @@ import { sourceById } from "../../server/policy/intake.js";
 import { provesOverlay } from "../../server/policy/semantic.js";
 import { conversationLanguage } from "../../server/agents/user-agent-language.js";
 import { groundProfileEvidence } from "../../server/agents/user-agent-chinese-profile.js";
+import {
+  asmtpOfferRule,
+  coverageManifestHash,
+} from "../../server/policy/coverage.js";
 const origin = "http://127.0.0.1:3100",
   prefix = "/api/v1/internal/policy",
   scenario = "/api/v1/course-demo";
@@ -1298,6 +1302,452 @@ async function publishPrivateHongKongSwedenFixture(app: Instance) {
     ),
   );
 }
+
+test("reviewer coverage adds successive genuine packages, preserves pins and fails closed on unsupported bindings", async (t) => {
+  const { app, restart } = await setup(t);
+  const original = await publishPrivateHongKongSwedenFixture(app);
+  const operator = await login(app);
+  assert.equal(
+    (await app.app.inject({ url: prefix + "/coverage" })).statusCode,
+    401,
+  );
+  const catalogue = async () => result(await operator.get("/coverage"));
+  const firstCatalogue = await catalogue();
+  assert.equal(firstCatalogue.identity.descriptor_sha256, coverageManifestHash);
+  assert.equal(firstCatalogue.pathways.length, 190);
+  assert.equal(
+    firstCatalogue.pathways.flatMap(({ rules }: any) => rules).length,
+    473,
+  );
+  assert.ok(
+    firstCatalogue.pathways.filter(
+      ({ release_contracts }: any) => release_contracts.length,
+    ).length > 2,
+  );
+  assert.deepEqual(
+    firstCatalogue.pathways
+      .filter(
+        ({ evaluation_state }: any) => evaluation_state === "not_evaluated",
+      )
+      .map(({ pathway_id }: any) => pathway_id),
+    ["main:ge-visafree", "student:georgia-long-stay"],
+  );
+  const opened = await app.app.inject({
+    method: "POST",
+    url: "/api/v1/sessions",
+    headers: { origin },
+    payload: { workflow: "user_agent" },
+  });
+  let owner = result(opened, 201);
+  const headers = {
+    origin,
+    cookie: `${opened.cookies[0].name}=${opened.cookies[0].value}`,
+    "x-csrf-token": owner.csrf_token,
+  };
+  const session = `/api/v1/sessions/${owner.session_id}`;
+  const detail = async (path: PathwayId, status = 200) =>
+    result(
+      await app.app.inject({ url: session + "/pathways/" + path, headers }),
+      status,
+    );
+  const before = await detail("hk:ttps-a");
+  assert.equal(before.provenance.release_id, original.release_id);
+  const reg = {
+    source_id: "immd-asmtp-english",
+    title: "Admission Scheme for Mainland Talents and Professionals",
+    publisher: "Immigration Department",
+    url: "https://www.immd.gov.hk/eng/services/visas/ASMTP.html",
+    scope: {
+      authority: "government",
+      jurisdiction: "HK",
+      applicability: "mainland_chinese_residents",
+    },
+    pathway_ids: ["hk:asmtp"],
+    rule_ids: [asmtpOfferRule],
+  };
+  const other = {
+    ...reg,
+    source_id: "th-dtv-private-fixture",
+    title: "Destination Thailand Visa",
+    url: "https://www.thaievisa.go.th/visa/dtv",
+    publisher: "Private typing fixture",
+    scope: {
+      authority: "government",
+      jurisdiction: "Thailand",
+      applicability: "all_applicants",
+    },
+    pathway_ids: ["main:th-dtv"],
+    rule_ids: ["main:th-dtv/req.fundsUSD"],
+  };
+  const register = async (payload: typeof reg) =>
+    result(await operator.post("/sources/register", payload));
+  const csrfFailure = await app.app.inject({
+    method: "POST",
+    url: prefix + "/sources/register",
+    headers: { ...operator.headers, "x-csrf-token": "stale" },
+    payload: reg,
+  });
+  assert.equal(csrfFailure.statusCode, 403);
+  assert.equal(
+    (
+      await operator.post("/sources/register", {
+        ...reg,
+        rule_ids: other.rule_ids,
+      })
+    ).statusCode,
+    422,
+  );
+  await register(reg);
+  await register(other);
+  const importText = async (source: typeof reg, text: string) =>
+    result(
+      await operator.post(`/sources/${source.source_id}/import`, {
+        text,
+        url: source.url,
+        source_locator: "Private test database evidence fixture",
+        kind: "real_current",
+        language: "en",
+      }),
+    ).snapshot;
+  const offer = "the applicant has a confirmed offer of employment";
+  const audienceLine =
+    "Chinese residents of the Mainland who possess the specified experience may apply to come to work under the ASMTP.";
+  const offerLine =
+    offer +
+    " and is employed in a job relevant to their academic qualifications or work experience that cannot be readily taken up by the local work force; and";
+  const snap = await importText(
+    reg,
+    [reg.title, audienceLine, offerLine].join("\n\n"),
+  );
+  const locate = (snapshot: any, excerpt: string) => ({
+    snapshot_id: snapshot.snapshot_id,
+    paragraph_id: snapshot.paragraphs.find((p: any) => p.text.includes(excerpt))
+      .id,
+    excerpt,
+  });
+  const makeTarget = (
+    pathway_id: string,
+    rule_id: string,
+    locator: ReturnType<typeof locate>,
+  ) => ({
+    pathway_id,
+    disposition: "add",
+    reason:
+      "Record a limited evidence-bound screening condition in the private fixture.",
+    bindings: [{ rule_id, locators: [locator] }],
+  });
+  const asmtp = makeTarget("hk:asmtp", asmtpOfferRule, locate(snap, offer));
+  const propose = async (
+    targets: object[],
+    key: string,
+    parent = firstCatalogue.parent,
+  ) =>
+    result(
+      await operator.post("/coverage/proposals", { parent, targets }, key),
+    );
+  const prepare = async (proposal: any) => {
+    const body = await approve(operator, proposal);
+    const validation = result(
+      await operator.post(body.path + "/validate", body.body),
+    );
+    return { ...body, validation };
+  };
+  const rejected = await propose([asmtp], "coverage-to-reject");
+  await operator.post(`/proposals/${rejected.proposal_id}/review-start`, {
+    proposal_hash: rejected.proposal_hash,
+  });
+  assert.equal(
+    result(
+      await operator.post(`/proposals/${rejected.proposal_id}/decision`, {
+        proposal_hash: rejected.proposal_hash,
+        decision: "reject",
+        reason: "Private negative reviewer scenario",
+      }),
+    ).decision,
+    "reject",
+  );
+  assert.equal(
+    (await catalogue()).parent.generation,
+    firstCatalogue.parent.generation,
+  );
+
+  const draftWithWrongScope = await importText(
+    reg,
+    [
+      reg.title,
+      "Overseas applicants are outside the ordinary ASMTP route.",
+      offerLine,
+    ].join("\n\n"),
+  );
+  const wrongAudience = await propose(
+    [
+      makeTarget(
+        "hk:asmtp",
+        asmtpOfferRule,
+        locate(draftWithWrongScope, offer),
+      ),
+    ],
+    "coverage-wrong-audience",
+  );
+  assert.equal((await prepare(wrongAudience)).validation.status, "failed");
+  assert.ok(
+    wrongAudience.coverage.assessments[0].blockers.includes(
+      "source_does_not_prove_modeled_assertion",
+    ),
+  );
+  const altered = {
+    ...asmtp,
+    bindings: [
+      {
+        rule_id: asmtpOfferRule,
+        locators: [
+          { ...locate(snap, offer), excerpt: "An invented employment claim." },
+        ],
+      },
+    ],
+  };
+  const fake = await propose([altered], "coverage-altered-quote");
+  assert.ok(
+    fake.coverage.assessments[0].blockers.includes(
+      "excerpt_not_found_in_snapshot",
+    ),
+  );
+  const demo = result(await operator.post("/samples/sg-age-threshold/import"));
+  const synthetic = await propose(
+    [
+      makeTarget(
+        "hk:asmtp",
+        asmtpOfferRule,
+        locate(demo.after, demo.after.paragraphs[0].text),
+      ),
+    ],
+    "coverage-synthetic-proof",
+  );
+  assert.ok(
+    synthetic.coverage.assessments[0].blockers.includes(
+      "snapshot_missing_or_untrusted",
+    ),
+  );
+  const mixed = await propose(
+    [
+      asmtp,
+      {
+        pathway_id: "student:nl-aupair",
+        disposition: "requires_code_change",
+        reason: "The native threshold is broader.",
+        bindings: [],
+      },
+      {
+        pathway_id: "hk:iang",
+        disposition: "requires_code_change",
+        reason: "The native graduation period is broader.",
+        bindings: [],
+      },
+    ],
+    "coverage-conflicting-models",
+  );
+  assert.ok(
+    mixed.coverage.assessments[1].blockers.includes(
+      "native_age_18_to_30_conflicts_with_reviewed_scope",
+    ),
+  );
+  assert.ok(
+    mixed.coverage.assessments[2].blockers.includes(
+      "native_one_year_graduation_band_conflicts_with_reviewed_scope",
+    ),
+  );
+  assert.equal((await prepare(mixed)).validation.status, "failed");
+
+  const draft = await propose([asmtp], "coverage-hk-first-draft");
+  assert.equal(
+    (await propose([asmtp], "coverage-hk-first-draft")).proposal_id,
+    draft.proposal_id,
+  );
+  const rival = await propose([asmtp], "coverage-hk-rival-draft");
+  assert.equal(draft.coverage.assessments[0].blockers.length, 0);
+  const ready = await prepare(draft);
+  const alsoReady = await prepare(rival);
+  assert.equal(ready.validation.status, "passed");
+  assert.equal(alsoReady.validation.status, "passed");
+  assert.equal(
+    (
+      await operator.post(
+        ready.path + "/publish",
+        { ...ready.body, passed: true },
+        "coverage-spoof-validation",
+      )
+    ).statusCode,
+    422,
+  );
+  const secondInstance = await restart();
+  const outcomes = await Promise.all([
+    operator.post(ready.path + "/publish", ready.body, "coverage-hk-publish"),
+    operator.post(
+      alsoReady.path + "/publish",
+      alsoReady.body,
+      "coverage-hk-publish-rival",
+      secondInstance,
+    ),
+  ]);
+  assert.deepEqual(
+    outcomes.map(({ statusCode }) => statusCode).sort(),
+    [200, 409],
+  );
+  const winner = outcomes[0].statusCode === 200 ? ready : alsoReady;
+  const key =
+    winner === ready ? "coverage-hk-publish" : "coverage-hk-publish-rival";
+  assert.equal(
+    result(await operator.post(winner.path + "/publish", winner.body, key))
+      .replayed,
+    true,
+  );
+  const secondCatalogue = await catalogue();
+  assert.equal(
+    secondCatalogue.pathways.filter(({ recommendable }: any) => recommendable)
+      .length,
+    3,
+  );
+  assert.equal(
+    (await detail("hk:ttps-a")).provenance.release_id,
+    original.release_id,
+  );
+  await detail("hk:asmtp", 409);
+
+  const currencyWrong =
+    "Applicants must show at least THB 14,000 in available funds.";
+  const wrongFunds = await importText(
+    other,
+    [other.title, currencyWrong].join("\n\n"),
+  );
+  const weak = await propose(
+    [
+      makeTarget(
+        "main:th-dtv",
+        other.rule_ids[0],
+        locate(wrongFunds, currencyWrong),
+      ),
+    ],
+    "coverage-invalid-funds",
+    secondCatalogue.parent,
+  );
+  assert.equal((await prepare(weak)).validation.status, "failed");
+  const funds = "Applicants must show at least USD 14,000 in available funds.";
+  const typed = await importText(other, [other.title, funds].join("\n\n"));
+  const fundsTarget = makeTarget(
+    "main:th-dtv",
+    other.rule_ids[0],
+    locate(typed, funds),
+  );
+  const staleSource = await propose(
+    [fundsTarget],
+    "coverage-stale-registry",
+    secondCatalogue.parent,
+  );
+  const staleReady = await prepare(staleSource);
+  assert.equal(staleReady.validation.status, "passed");
+  await register({ ...other, title: "Amended private fixture scope record" });
+  assert.equal(
+    (
+      await operator.post(
+        staleReady.path + "/publish",
+        staleReady.body,
+        "coverage-stale-source-publish",
+      )
+    ).statusCode,
+    409,
+  );
+  const currentFunds = await importText(
+    other,
+    [other.title, funds].join("\n\n"),
+  );
+  const third = await propose(
+    [makeTarget("main:th-dtv", other.rule_ids[0], locate(currentFunds, funds))],
+    "coverage-real-typed-draft",
+    secondCatalogue.parent,
+  );
+  const typedReady = await prepare(third);
+  assert.equal(typedReady.validation.status, "passed");
+  const released = result(
+    await operator.post(
+      typedReady.path + "/publish",
+      typedReady.body,
+      "coverage-typed-publish",
+    ),
+  );
+  assert.equal(released.generation, original.generation + 2);
+  const fresh = await catalogue();
+  assert.equal(
+    fresh.pathways.filter(({ recommendable }: any) => recommendable).length,
+    4,
+  );
+  assert.equal(result(await app.app.inject({ url: scenario })).ready, false);
+
+  const ownerPatch = async (profile: object) =>
+    (owner = result(
+      await app.app.inject({
+        method: "PATCH",
+        url: session + "/profile",
+        headers: { ...headers, "if-match": String(owner.revision) },
+        payload: { profile },
+      }),
+    ));
+  await ownerPatch({ hasOffer: { state: "known", value: true } });
+  result(
+    await app.app.inject({
+      method: "POST",
+      url: session + "/rules/latest",
+      headers: { ...headers, "if-match": String(owner.revision) },
+      payload: {},
+    }),
+  );
+  assert.deepEqual(
+    (await detail("hk:ttps-a")).evidence.reviewed_sources,
+    before.evidence.reviewed_sources,
+  );
+  const scoped = (known: string) => ({ state: "known", value: known });
+  await ownerPatch({
+    nationality: { state: "known", value: ["CN"] },
+    currentResidence: scoped("CN"),
+  });
+  assert.equal(
+    (await detail("hk:asmtp")).result.condition_states[0].status,
+    "unknown",
+  );
+  await ownerPatch({ hkHasOffer: scoped("yes") });
+  const limited = await detail("hk:asmtp");
+  assert.equal(limited.result.condition_states[0].status, "met");
+  assert.equal(limited.result.match_status, "conditional");
+  assert.ok(
+    limited.result.unmodeled_conditions.some((note: string) =>
+      note.includes("Mainland resident status"),
+    ),
+  );
+  assert.equal(limited.evidence.reviewed_sources[0].url, reg.url);
+  await ownerPatch({ currentResidence: scoped("SE") });
+  assert.equal(
+    (await detail("hk:asmtp")).result.condition_states[0].status,
+    "unknown",
+  );
+  const restored = result(
+    await operator.post(
+      "/restore",
+      {
+        namespace: "genuine",
+        release_id: original.release_id,
+        expected_generation: released.generation,
+        reason: "Isolated restore fixture",
+      },
+      "coverage-restore-original",
+    ),
+  );
+  assert.equal(restored.release_id, original.release_id);
+  assert.equal(
+    (await catalogue()).pathways.filter(
+      ({ recommendable }: any) => recommendable,
+    ).length,
+    2,
+  );
+});
 
 test("reviewed Sweden evaluates only an explicitly confirmed signed employment agreement for Sweden", async (t) => {
   const { app } = await setup(t);

@@ -232,6 +232,25 @@ export class ResearchExport {
       mapping_incomplete: proposal.draft?.mapping_incomplete ?? null,
       requires_code_change: proposal.draft?.requires_code_change ?? null,
       parent_release_id: proposal.parent.release_id,
+      ...(proposal.coverage
+        ? {
+            parent_release_hash: proposal.parent.release_hash,
+            parent_generation: proposal.parent.generation,
+            baseline_descriptor_sha256:
+              proposal.coverage.identity.descriptor_sha256,
+            coverage_targets: proposal.coverage.targets.map(
+              ({ pathway_id, disposition, bindings }) => ({
+                pathway_id,
+                disposition,
+                rule_ids: bindings.map(({ rule_id }) => rule_id),
+                blockers:
+                  proposal.coverage!.assessments.find(
+                    (item) => item.pathway_id === pathway_id,
+                  )?.blockers ?? [],
+              }),
+            ),
+          }
+        : {}),
       proposed_changes: (proposal.draft?.changes ?? []).map(
         ({ rule_id, before, after }) => ({
           rule_id,

@@ -74,6 +74,8 @@ const versions = {
 
 const questionLabels: Partial<Record<UserAgentFieldId, string>> = {
   age: "your age in years",
+  nationality: "your nationality or nationalities",
+  currentResidence: "your current country or territory of residence",
   degree: "your highest completed education level",
   uniRank: "the ranking band for your institution",
   ugRank: "the ranking band for your undergraduate institution",
