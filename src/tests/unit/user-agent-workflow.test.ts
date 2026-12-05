@@ -358,7 +358,7 @@ test("null, unknown and malicious tool replies cannot produce a screening result
   }
 });
 
-test("an invalid extracted span fails without creating a pending patch or revision", async (t) => {
+test("an invented extracted quote fails without creating a pending patch or revision", async (t) => {
   const provider = new (class extends RecordingProvider {
     override async generate(request: ProviderRequest) {
       const result = await super.generate(request);
@@ -369,7 +369,7 @@ test("an invalid extracted span fails without creating a pending patch or revisi
               field: "age",
               proposed: { state: "known", value: 28 },
               reason: "literal",
-              span: { start: 0, end: 2, text: "28" },
+              span: { start: 0, end: 2, text: "29" },
             },
           ],
         });

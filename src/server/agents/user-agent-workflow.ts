@@ -34,7 +34,7 @@ import {
   conversationLanguage,
   type ConversationLanguage,
 } from "./user-agent-language.js";
-import { validateChineseProfileEvidence } from "./user-agent-chinese-profile.js";
+import { groundProfileEvidence } from "./user-agent-chinese-profile.js";
 import {
   evidenceToolFor,
   readToolCall,
@@ -435,8 +435,11 @@ export class UserAgentWorkflow {
         async (_name, args) => {
           if (args.changes.length) {
             try {
-              validateChineseProfileEvidence(input.message, args.changes);
-              pending = await this.sessions.proposePatch(context, args.changes);
+              const changes = groundProfileEvidence(
+                input.message,
+                args.changes,
+              );
+              pending = await this.sessions.proposePatch(context, changes);
             } catch (error) {
               if (
                 error instanceof AppError &&

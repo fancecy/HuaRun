@@ -22,10 +22,30 @@ const extraCurrencyNames: Record<string, string[]> = {
   USD: ["美金"],
 };
 
-function sentenceFor(message: string, span: Suggestion["span"]) {
-  const before = message.slice(0, span.start).split(sentenceEnd).at(-1);
-  const after = message.slice(span.end).split(sentenceEnd)[0];
-  return (before ?? "") + span.text + after;
+function containingSpan(
+  message: string,
+  span: Suggestion["span"],
+  boundary: RegExp,
+) {
+  const before = message.slice(0, span.start).split(boundary).at(-1) ?? "";
+  const after = message.slice(span.end).split(boundary)[0];
+  return {
+    start: span.start - before.length,
+    end: span.end + after.length,
+    text: before + span.text + after,
+  };
+}
+
+function locateQuote(message: string, span: Suggestion["span"]) {
+  if (!span.text.trim() || Buffer.from(span.text).toString() !== span.text) {
+    throw new AppError("VALIDATION_ERROR", 422);
+  }
+  if (message.slice(span.start, span.end) === span.text) return span;
+  const start = message.indexOf(span.text);
+  if (start < 0 || message.indexOf(span.text, start + 1) !== -1) {
+    throw new AppError("VALIDATION_ERROR", 422);
+  }
+  return { start, end: start + span.text.length, text: span.text };
 }
 
 function hasExplicitCurrency(text: string, value: unknown) {
@@ -42,7 +62,7 @@ function hasExplicitCurrency(text: string, value: unknown) {
   ].some((name) => name && text.includes(name));
 }
 
-function hongKongIncomeBand(text: string, sentence: string) {
+function hongKongIncome(text: string, sentence: string) {
   if (
     uncertain.test(sentence) ||
     /并非|並非|不是|未达|未達|不到|不超过|不超過|低于|低於|少于|少於|(?:没有|沒有)(?:这|這|该|該|取得|收到|获得|獲得)?(?:笔|筆)?收入/u.test(
@@ -63,22 +83,36 @@ function hongKongIncomeBand(text: string, sentence: string) {
 
   const amounts = [
     ...text.matchAll(
-      /(?:HKD|港[元圆圓币幣])\s*(\d[\d,，]*(?:\.\d+)?)\s*([万萬亿億])?|(?<![0-9.,，])(\d[\d,，]*(?:\.\d+)?)\s*([万萬亿億])?\s*(?:HKD|港[元圆圓币幣])/giu,
+      /(?:HKD|港[元圆圓币幣])\s*(\d[\d,，]*(?:\.\d+)?)\s*([万萬亿億])?|(?<![0-9.,，])(\d[\d,，]*(?:\.\d+)?)\s*([万萬亿億])?\s*(?:HKD|港[元圆圓币幣])/dgiu,
     ),
   ];
   if (amounts.length !== 1) return undefined;
-  const [, leading, leadingScale, trailing, trailingScale] = amounts[0];
+  const [match] = amounts;
+  const [, leading, leadingScale, trailing, trailingScale] = match;
+  const amountSpan = match.indices?.[leading ? 1 : 3];
+  if (!amountSpan) return undefined;
+  const [amountStart, amountEnd] = amountSpan;
   const scale = leadingScale ?? trailingScale ?? "";
   const raw = leading ?? trailing;
   const amount =
     Number(raw.replaceAll(/[,，]/g, "")) *
     (/[万萬]/u.test(scale) ? 10_000 : /[亿億]/u.test(scale) ? 100_000_000 : 1);
   if (!Number.isFinite(amount)) return undefined;
-  if (amount >= 2_500_000) return "over250";
-  if (amount >= 2_000_000) return "200to250";
-  if (amount >= 1_000_000) return "100to200";
-  return "under100";
+  const band =
+    amount >= 2_500_000
+      ? "over250"
+      : amount >= 2_000_000
+        ? "200to250"
+        : amount >= 1_000_000
+          ? "100to200"
+          : "under100";
+  return { band, amountStart, amountEnd };
 }
+
+const swedishContract =
+  /瑞典(?:当地|當地)?(?:工作|就业|就業|任[职職]|[岗崗]位|[职職]位)(?:的|之)?(?:正式|书面|書面)?(?:[雇僱][佣傭]|[劳勞][动動]|就业|就業|工作)?(?:合同|合[约約]|[协協][议議])/u;
+const swedishTopic =
+  /^\s*[关關][于於]瑞典工作\s*[，,]\s*(?:我|本人)(?:与|與|和|及|跟)(?:我的|本人的)?[雇僱]主(?:双方|雙方|共同|都|均|各自)?\s*(?:已经|已經|已|尚未|还没|還沒|没有|沒有|未曾|未)?\s*[签簽](?:署|订|訂|字|了|下)(?:该|該|这份|這份)?(?:正式|书面|書面)?(?:[雇僱][佣傭]|[劳勞][动動]|就业|就業|工作)?(?:合同|合[约約]|[协協][议議])\s*$/u;
 
 function swedishAgreement(text: string, sentence: string) {
   if (
@@ -86,9 +120,7 @@ function swedishAgreement(text: string, sentence: string) {
     /单方|單方|一方|只有|仅|僅|取消|撤销|撤銷|[失无無]效|解除/u.test(
       sentence,
     ) ||
-    !/瑞典(?:当地|當地)?(?:工作|就业|就業|任[职職]|[岗崗]位|[职職]位)/u.test(
-      text,
-    ) ||
+    (!swedishContract.test(text) && !swedishTopic.test(text)) ||
     !/[雇僱]主|用人单位|用人單位/u.test(text) ||
     !/双方|雙方|共同|都|均|各自|(?:我|本人)(?:与|與|和|及|跟)(?:我的|本人的)?[雇僱]主|[雇僱]主(?:与|與|和|及|跟)(?:我|本人)/u.test(
       text,
@@ -109,14 +141,18 @@ function swedishAgreement(text: string, sentence: string) {
   return true;
 }
 
-export function validateChineseProfileEvidence(
+export function groundProfileEvidence<T extends Suggestion>(
   message: string,
-  changes: readonly Suggestion[],
+  changes: readonly T[],
 ) {
-  if (!han.test(message)) return;
-  for (const { field, proposed, span } of changes) {
-    if (proposed.state !== "known") continue;
-    const text = span.text;
+  const containsChinese = han.test(message);
+  return changes.map((change) => {
+    const { field, proposed } = change;
+    let span = locateQuote(message, change.span);
+    if (!containsChinese || proposed.state !== "known") {
+      return { ...change, span };
+    }
+    const { text } = span;
     const destinations = proposed.value;
     if (
       field === "destinationPreferences" &&
@@ -128,15 +164,36 @@ export function validateChineseProfileEvidence(
       throw new AppError("VALIDATION_ERROR", 422);
     if (field === "funds" && !hasExplicitCurrency(text, proposed.value))
       throw new AppError("VALIDATION_ERROR", 422);
-    if (
-      field === "hkIncome" &&
-      hongKongIncomeBand(text, sentenceFor(message, span)) !== proposed.value
-    )
-      throw new AppError("VALIDATION_ERROR", 422);
-    if (
-      field === "swedenSignedEmploymentAgreement" &&
-      swedishAgreement(text, sentenceFor(message, span)) !== proposed.value
-    )
-      throw new AppError("VALIDATION_ERROR", 422);
-  }
+    if (field === "hkIncome") {
+      const sentence = containingSpan(message, span, sentenceEnd);
+      const income = hongKongIncome(sentence.text, sentence.text);
+      if (!income || income.band !== proposed.value)
+        throw new AppError("VALIDATION_ERROR", 422);
+      if (hongKongIncome(text, sentence.text)?.band !== proposed.value) {
+        if (
+          span.start > sentence.start + income.amountStart ||
+          span.end < sentence.start + income.amountEnd ||
+          sentence.text.length > 160
+        )
+          throw new AppError("VALIDATION_ERROR", 422);
+        span = sentence;
+      }
+    }
+    if (field === "swedenSignedEmploymentAgreement") {
+      const sentence = containingSpan(message, span, sentenceEnd);
+      if (swedishAgreement(text, sentence.text) !== proposed.value) {
+        const evidence = swedishTopic.test(sentence.text)
+          ? sentence
+          : containingSpan(message, span, /[。！？!?；;，,\n]/u);
+        if (
+          !/[签簽](?:署|订|訂|字|了|下)/u.test(text) ||
+          evidence.text.length > 160 ||
+          swedishAgreement(evidence.text, sentence.text) !== proposed.value
+        )
+          throw new AppError("VALIDATION_ERROR", 422);
+        span = evidence;
+      }
+    }
+    return { ...change, span };
+  });
 }

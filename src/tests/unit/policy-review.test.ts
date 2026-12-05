@@ -35,7 +35,7 @@ import {
 import { sourceById } from "../../server/policy/intake.js";
 import { provesOverlay } from "../../server/policy/semantic.js";
 import { conversationLanguage } from "../../server/agents/user-agent-language.js";
-import { validateChineseProfileEvidence } from "../../server/agents/user-agent-chinese-profile.js";
+import { groundProfileEvidence } from "../../server/agents/user-agent-chinese-profile.js";
 const origin = "http://127.0.0.1:3100",
   prefix = "/api/v1/internal/policy",
   scenario = "/api/v1/course-demo";
@@ -1370,16 +1370,20 @@ test("reviewed Sweden evaluates only an explicitly confirmed signed employment a
 });
 
 test("Chinese turns retain exact evidence, switch real candidate questions, and screen both reviewed paths in a private test-only database", async (t) => {
-  const firstText = "🙂我28岁，想去香港工作。";
+  const firstText = "🙂我28歲，想去香港工作。";
   const switchText = "计划有变，我想去瑞典工作。";
   const income = "我申请前一年的应税就业收入为260万港元";
   const agreement = "我与雇主已共同签署在瑞典工作的劳动合同";
   const finalText = `我考虑香港和瑞典。${income}。${agreement}。`;
-  const proposals = new Map<string, [string, string, unknown][]>([
+  const realText = "我有三年软件开发经验，希望比较香港和瑞典的工作路径";
+  const proposals = new Map<
+    string,
+    [string, string, unknown, [number, number]?][]
+  >([
     [
       firstText,
       [
-        ["age", "28岁", 28],
+        ["age", "28歲", 28, [2, 5]],
         ["destinationPreferences", "想去香港工作", ["中国香港"]],
       ],
     ],
@@ -1388,8 +1392,22 @@ test("Chinese turns retain exact evidence, switch real candidate questions, and 
       finalText,
       [
         ["destinationPreferences", "我考虑香港和瑞典", ["中国香港", "瑞典"]],
-        ["hkIncome", income, "over250"],
-        ["swedenSignedEmploymentAgreement", agreement, true],
+        ["hkIncome", "260万港元", "over250"],
+        ["swedenSignedEmploymentAgreement", "共同签署", true],
+      ],
+    ],
+    [
+      realText,
+      [
+        ["workExp", "三年软件开发经验", 3, [2, 12]],
+        ["occupation", "软件开发", "软件开发", [4, 8]],
+        ["skills", "软件开发", ["tech"], [4, 8]],
+        [
+          "destinationPreferences",
+          "香港和瑞典",
+          ["中国香港", "瑞典"],
+          [13, 19],
+        ],
       ],
     ],
   ]);
@@ -1415,16 +1433,22 @@ test("Chinese turns retain exact evidence, switch real candidate questions, and 
       const call = completion.message.tool_calls?.[0];
       assert.ok(call);
       call.function.arguments = JSON.stringify({
-        changes: (proposals.get(text) ?? []).map(([field, excerpt, value]) => {
-          const start = text.indexOf(excerpt);
-          assert.ok(start >= 0);
-          return {
-            field,
-            proposed: { state: "known", value },
-            reason: "normalized",
-            span: { start, end: start + excerpt.length, text: excerpt },
-          };
-        }),
+        changes: (proposals.get(text) ?? []).map(
+          ([field, excerpt, value, reportedOffsets]) => {
+            const exactStart = text.indexOf(excerpt);
+            assert.ok(exactStart >= 0);
+            const [start, end] = reportedOffsets ?? [
+              exactStart,
+              exactStart + excerpt.length,
+            ];
+            return {
+              field,
+              proposed: { state: "known", value },
+              reason: "normalized",
+              span: { start, end, text: excerpt },
+            };
+          },
+        ),
       });
       return completion;
     }
@@ -1497,7 +1521,7 @@ test("Chinese turns retain exact evidence, switch real candidate questions, and 
   assert.deepEqual(first.result.pending_patch.candidates[0].span, {
     start: 3,
     end: 6,
-    text: "28岁",
+    text: "28歲",
   });
   await confirm(first.result.pending_patch);
   assert.equal(owner.profile.age.value, 28);
@@ -1553,6 +1577,12 @@ test("Chinese turns retain exact evidence, switch real candidate questions, and 
     (await refresh()).profile.swedenSignedEmploymentAgreement.state,
     "declined",
   );
+  assert.deepEqual(
+    qualified.result.pending_patch.candidates
+      .slice(1)
+      .map(({ span }: any) => span.text),
+    [income, agreement],
+  );
   await confirm(qualified.result.pending_patch);
   const screened = await turn({ action: "continue" });
   assert.equal(screened.result.provenance.release_id, published.release_id);
@@ -1586,11 +1616,36 @@ test("Chinese turns retain exact evidence, switch real candidate questions, and 
   );
   assert.equal(compared.provenance.release_hash, published.release_hash);
   assert.equal(compared.columns.length, 2);
+
+  const extracted = await turn({ message: realText });
+  assert.equal(extracted.result.kind, "needs_confirmation");
+  const pending = extracted.result.pending_patch;
+  assert.deepEqual(
+    pending.candidates.map(({ field, span }: any) => [field, span]),
+    [
+      ["workExp", { start: 2, end: 10, text: "三年软件开发经验" }],
+      ["occupation", { start: 4, end: 8, text: "软件开发" }],
+      ["skills", { start: 4, end: 8, text: "软件开发" }],
+      ["destinationPreferences", { start: 15, end: 20, text: "香港和瑞典" }],
+    ],
+  );
+  assert.equal((await refresh()).profile.workExp, undefined);
+  await confirm(pending);
+  assert.deepEqual(owner.profile.workExp, { state: "known", value: 3 });
+  assert.deepEqual(owner.profile.occupation, {
+    state: "known",
+    value: "软件开发",
+  });
+  assert.deepEqual(owner.profile.skills, { state: "known", value: ["tech"] });
+  assert.deepEqual(owner.profile.destinationPreferences.value, [
+    "中国香港",
+    "瑞典",
+  ]);
 });
 
 test("Chinese scoped evidence rejects ambiguous currency and unsupported HK or Sweden assertions", () => {
   const check = (field: string, value: unknown, text: string) =>
-    validateChineseProfileEvidence(text, [
+    groundProfileEvidence(text, [
       {
         field,
         proposed: { state: "known", value },
@@ -1667,6 +1722,100 @@ test("Chinese scoped evidence rejects ambiguous currency and unsupported HK or S
       user("123"),
     ]),
     "en",
+  );
+});
+
+test("quote repair requires an exact occurrence and does not infer context from an unrelated clause", () => {
+  const reason = "normalized";
+  const age = {
+    field: "age",
+    proposed: { state: "known" as const, value: 28 },
+    span: { start: 0, end: 3, text: "28歲" },
+    reason,
+  };
+  const repeated = "🙂我28歲，妹妹也28歲。";
+  assert.throws(() => groundProfileEvidence(repeated, [age]), {
+    code: "VALIDATION_ERROR",
+  });
+  const anchored = { ...age, span: { ...age.span, start: 3, end: 6 } };
+  assert.deepEqual(groundProfileEvidence(repeated, [anchored]), [anchored]);
+  const sweden = "关于瑞典工作，我和雇主双方尚未签署雇佣合同";
+  for (const text of ["双方尚未签署雇佣合同", "尚未签署"]) {
+    const [grounded] = groundProfileEvidence(`${sweden}。`, [
+      {
+        field: "swedenSignedEmploymentAgreement",
+        proposed: { state: "known", value: false },
+        span: { start: 0, end: 1, text },
+      },
+    ]);
+    assert.deepEqual(grounded.span, {
+      start: 0,
+      end: sweden.length,
+      text: sweden,
+    });
+  }
+  for (const text of ["28岁", "\ud83d"]) {
+    assert.throws(
+      () =>
+        groundProfileEvidence(repeated, [
+          { ...age, span: { ...age.span, text } },
+        ]),
+      { code: "VALIDATION_ERROR" },
+    );
+  }
+  const reject = (
+    message: string,
+    field: string,
+    text: string,
+    value: unknown,
+  ) =>
+    assert.throws(
+      () =>
+        groundProfileEvidence(message, [
+          {
+            field,
+            proposed: { state: "known", value },
+            span: { start: 0, end: 1, text },
+          },
+        ]),
+      { code: "VALIDATION_ERROR" },
+    );
+  reject("去年我有260萬港幣存款。", "hkIncome", "260萬港幣", "over250");
+  reject(
+    "2024年开始准备，申请前一年的受雇应课税收入合计260万港元。",
+    "hkIncome",
+    "2024",
+    "over250",
+  );
+  reject(
+    "申请前一年的受雇应课税收入是240万港元，260万港元是存款。",
+    "hkIncome",
+    "260万港元",
+    "over250",
+  );
+  reject(
+    "我和雇主還沒簽署在瑞典工作的合同。",
+    "swedenSignedEmploymentAgreement",
+    "簽署",
+    true,
+  );
+  reject(
+    "我和雇主共同簽署在德國工作的合同。另有瑞典工作機會。",
+    "swedenSignedEmploymentAgreement",
+    "簽署",
+    true,
+  );
+  reject(
+    "我與雇主共同簽署德國合同，在瑞典工作的是我妹妹。",
+    "swedenSignedEmploymentAgreement",
+    "共同簽署",
+    true,
+  );
+  reject(
+    "关于瑞典工作，我和德国雇主双方尚未签署雇佣合同。",
+    "swedenSignedEmploymentAgreement",
+    "尚未签署",
+    false,
   );
 });
 
