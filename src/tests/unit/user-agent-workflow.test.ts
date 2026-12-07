@@ -686,20 +686,48 @@ test("bilingual free background confirms into all-catalogue triage with same-lan
 });
 
 test("public DeepSeek delivers the grouped plan after confirmed extraction and evidence", async (t) => {
-  const message = "I am 28 years old. I have a bachelor's degree.";
-  const change = (field: string, text: string, value: number) => ({
-    field,
-    proposed: { state: "known", value },
-    span: {
-      start: message.indexOf(text),
-      end: message.indexOf(text) + text.length,
-      text,
-    },
-    reason: "normalized",
-  });
-  for (const badEvidence of [false, true]) {
+  const openBackground =
+    "I’m 26 years old. I have a bachelor’s degree in computer science, and I want to work abroad. I’m open to different countries.";
+  for (const [scenario, message, badEvidence, openScope] of [
+    [
+      "complete public workflow",
+      "I am 28 years old. I have a bachelor's degree.",
+      false,
+      false,
+    ],
+    [
+      "reject unrelated evidence",
+      "I am 28 years old. I have a bachelor's degree.",
+      true,
+      false,
+    ],
+    [
+      "keep background facts with an open destination preference",
+      openBackground,
+      false,
+      true,
+    ],
+    [
+      "keep facts with pasted opening quote and omitted final punctuation",
+      "“" + openBackground.slice(0, -1),
+      false,
+      true,
+    ],
+  ] as const) {
+    const change = (field: string, text: string, value: unknown) => ({
+      field,
+      proposed: { state: "known", value },
+      span: {
+        // Live extraction can offset all four literal spans. The unique quote
+        // must relocate them within the exact message that the user submitted.
+        start: openScope ? 0 : message.indexOf(text),
+        end: openScope ? 1 : message.indexOf(text) + text.length,
+        text,
+      },
+      reason: "normalized",
+    });
     await t.test(
-      badEvidence ? "reject unrelated evidence" : "complete public workflow",
+      scenario,
       async (sub) => {
         const dir = mkdtempSync(join(tmpdir(), "huarun-public-triage-"));
         const now = Date.now();
@@ -735,10 +763,25 @@ test("public DeepSeek delivers the grouped plan after confirmed extraction and e
               const args =
                 name === "update_user_profile"
                   ? {
-                      changes: [
-                        change("age", "28 years old", 28),
-                        change("degree", "bachelor's degree", 3),
-                      ],
+                      changes: openScope
+                        ? [
+                            change("age", "26 years old", 26),
+                            change("degree", "bachelor’s degree", 3),
+                            change(
+                              "fieldOfStudy",
+                              "computer science",
+                              "computer science",
+                            ),
+                            change(
+                              "destinationPreferences",
+                              "open to different countries",
+                              [],
+                            ),
+                          ]
+                        : [
+                            change("age", "28 years old", 28),
+                            change("degree", "bachelor's degree", 3),
+                          ],
                     }
                   : name === "match_pathways"
                     ? instruction.scope
@@ -791,8 +834,24 @@ test("public DeepSeek delivers the grouped plan after confirmed extraction and e
         assert.equal(pending.state, "succeeded", JSON.stringify(pending.error));
         assert.equal(pending.result.kind, "needs_confirmation");
         assert.deepEqual(calls, ["update_user_profile"]);
+        if (openScope) {
+          assert.equal(pending.result.pending_patch.candidates.length, 4);
+          for (const { span } of pending.result.pending_patch.candidates)
+            assert.equal(message.slice(span.start, span.end), span.text);
+          assert.equal(owner.profile.profile.age, undefined);
+        }
         await owner.review(pending.result.pending_patch);
-        assert.equal(owner.profile.profile.age.value, 28);
+        if (openScope) {
+          assert.equal(
+            owner.profile.profile.fieldOfStudy.value,
+            "computer science",
+          );
+          assert.deepEqual(
+            owner.profile.profile.destinationPreferences.value,
+            [],
+          );
+        }
+        assert.equal(owner.profile.profile.age.value, openScope ? 26 : 28);
         assert.equal(owner.profile.profile.degree.value, 3);
         const plan = await run({ action: "continue" });
         assert.deepEqual(calls, [
@@ -902,6 +961,11 @@ test("location history never implies destination intent, while explicit preferen
     "I live in Canada and studied in Germany. My employer is in Sweden.",
     "我是中国公民，住在加拿大，曾在日本工作，收入来自瑞典。",
     "I do not want to work in Sweden.",
+    "I’m not open to different countries.",
+    "My colleague is open to different countries.",
+    "I am open to different countries if my visa is refused.",
+    "Does that mean I’m open to different countries?",
+    "I am open to different countries in Europe.",
     "我不想去瑞典工作。",
   ])
     assert.equal(destinationIntent(message), undefined, message);
@@ -918,6 +982,18 @@ test("location history never implies destination intent, while explicit preferen
     destinationIntent("No destination preference")?.destinations,
     [],
   );
+  for (const lead of ["I'm", "I’m", "I am"]) {
+    assert.deepEqual(
+      destinationIntent(lead + " open to different countries.")?.destinations,
+      [],
+    );
+    assert.deepEqual(
+      destinationIntent(
+        lead + " open to different countries. I want to work in Sweden.",
+      )?.destinations,
+      ["瑞典"],
+    );
+  }
   const residence = "I live in Canada.";
   assert.throws(
     () =>
