@@ -26,6 +26,7 @@ import {
   recommendationPolicy,
   referenceSummary,
 } from "../../server/rules/reference-policy.js";
+import { groundedBackground } from "../../server/agents/user-agent-background.js";
 import { groundProfileEvidence } from "../../server/agents/user-agent-chinese-profile.js";
 import { destinationIntent } from "../../server/agents/user-agent-destination-intent.js";
 
@@ -688,6 +689,35 @@ test("bilingual free background confirms into all-catalogue triage with same-lan
 test("public DeepSeek delivers the grouped plan after confirmed extraction and evidence", async (t) => {
   const openBackground =
     "I’m 26 years old. I have a bachelor’s degree in computer science, and I want to work abroad. I’m open to different countries.";
+  // The seven original tool candidates from the synthetic Production case.
+  const capturedChanges = [
+    ["age", 26, "literal", 4, 17, "26 years old"],
+    ["degree", 3, "literal", 22, 48, "bachelor’s degree"],
+    ["fieldOfStudy", "computer science", "literal", 52, 68, "computer science"],
+    [
+      "graduation",
+      { status: "graduated" },
+      "normalized",
+      20,
+      48,
+      "have a bachelor’s degree",
+    ],
+    ["skills", ["tech"], "normalized", 52, 68, "computer science"],
+    ["employmentGoal", "work abroad", "literal", 75, 86, "work abroad"],
+    [
+      "destinationPreferences",
+      [],
+      "literal",
+      89,
+      110,
+      "open to different countries",
+    ],
+  ].map(([field, value, reason, start, end, text]) => ({
+    field,
+    proposed: { state: "known", value },
+    reason,
+    span: { start, end, text },
+  }));
   for (const [scenario, message, badEvidence, openScope] of [
     [
       "complete public workflow",
@@ -710,6 +740,18 @@ test("public DeepSeek delivers the grouped plan after confirmed extraction and e
     [
       "keep facts with pasted opening quote and omitted final punctuation",
       "“" + openBackground.slice(0, -1),
+      false,
+      true,
+    ],
+    [
+      "seven-field extraction from the public provider",
+      openBackground,
+      false,
+      true,
+    ],
+    [
+      "empty provider extraction with clear self declarations",
+      openBackground,
       false,
       true,
     ],
@@ -763,25 +805,32 @@ test("public DeepSeek delivers the grouped plan after confirmed extraction and e
               const args =
                 name === "update_user_profile"
                   ? {
-                      changes: openScope
-                        ? [
-                            change("age", "26 years old", 26),
-                            change("degree", "bachelor’s degree", 3),
-                            change(
-                              "fieldOfStudy",
-                              "computer science",
-                              "computer science",
-                            ),
-                            change(
-                              "destinationPreferences",
-                              "open to different countries",
-                              [],
-                            ),
-                          ]
-                        : [
-                            change("age", "28 years old", 28),
-                            change("degree", "bachelor's degree", 3),
-                          ],
+                      changes:
+                        scenario ===
+                        "seven-field extraction from the public provider"
+                          ? capturedChanges
+                          : scenario ===
+                              "empty provider extraction with clear self declarations"
+                            ? []
+                            : openScope
+                              ? [
+                                  change("age", "26 years old", 26),
+                                  change("degree", "bachelor’s degree", 3),
+                                  change(
+                                    "fieldOfStudy",
+                                    "computer science",
+                                    "computer science",
+                                  ),
+                                  change(
+                                    "destinationPreferences",
+                                    "open to different countries",
+                                    [],
+                                  ),
+                                ]
+                              : [
+                                  change("age", "28 years old", 28),
+                                  change("degree", "bachelor's degree", 3),
+                                ],
                     }
                   : name === "match_pathways"
                     ? instruction.scope
@@ -835,7 +884,18 @@ test("public DeepSeek delivers the grouped plan after confirmed extraction and e
         assert.equal(pending.result.kind, "needs_confirmation");
         assert.deepEqual(calls, ["update_user_profile"]);
         if (openScope) {
-          assert.equal(pending.result.pending_patch.candidates.length, 4);
+          const fields = pending.result.pending_patch.candidates
+            .map((c: any) => c.field)
+            .sort();
+          const expected = [
+            "age",
+            "degree",
+            "destinationPreferences",
+            "fieldOfStudy",
+          ];
+          if (scenario === "seven-field extraction from the public provider")
+            expected.push("employmentGoal");
+          assert.deepEqual(fields, expected.sort());
           for (const { span } of pending.result.pending_patch.candidates)
             assert.equal(message.slice(span.start, span.end), span.text);
           assert.equal(owner.profile.profile.age, undefined);
@@ -1098,6 +1158,24 @@ test("null, unknown and malicious tool replies cannot produce a screening result
       !JSON.stringify(f.provider.requests).includes("Prior unrelated text"),
     );
   }
+});
+
+test("empty profile extraction only recovers affirmative complete first-person statements", () => {
+  for (const text of [
+    "My daughter is 26 years old. My son has a bachelor's degree in chemistry.",
+    "I am not 31 years old. I do not have a master's degree.",
+    "If I have a bachelor's degree in physics, can I apply?",
+    "I am pursuing a master's degree in mathematics.",
+    "I have a bachelor's degree in progress.",
+    "My friend said “I'm 26 years old.”",
+    "She said. I am 42 years old. I hold a master's degree in physics.",
+    "Imagine this. I am 42 years old. I hold a master's degree in physics.",
+    "I have a master's degree in mind. I am 31 years old.",
+    "Am I 26 years old? I have a master's degree?",
+    "I am 26 years old. I am 30 years old.",
+  ]) assert.deepEqual(groundedBackground(text,[]),[],text);
+  const statement = "I am 42 years old. I hold a master's degree in physics.";
+  assert.deepEqual(groundedBackground(statement,[]).map(c=>c.proposed.value), [42,4,"physics"]);
 });
 
 test("an invented extracted quote fails without creating a pending patch or revision", async (t) => {

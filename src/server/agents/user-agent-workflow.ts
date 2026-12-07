@@ -30,7 +30,6 @@ import type { BoundPathway } from "../rules/rule-types.js";
 import type { Config } from "../config.js";
 import type { Session, Store, Turn } from "../storage/store.js";
 import type {
-  CandidateProposal,
   UserAgentContext,
   UserAgentSessions,
 } from "../storage/user-agent-sessions.js";
@@ -44,7 +43,7 @@ import {
   conversationLanguage,
   type ConversationLanguage,
 } from "./user-agent-language.js";
-import { groundProfileEvidence } from "./user-agent-chinese-profile.js";
+import { groundedBackground } from "./user-agent-background.js";
 import { groundMaltaCandidates } from "./malta-offer-evidence.js";
 import {
   evidenceToolFor,
@@ -325,9 +324,6 @@ type BoundToolResult = {
   id: string;
   payload: Record<string, unknown>;
 };
-type ExtractedCandidate = CandidateProposal & {
-  proposed: { state: "known"; value: unknown } | { state: "unknown" };
-};
 
 export class UserAgentWorkflow {
   constructor(
@@ -557,10 +553,7 @@ export class UserAgentWorkflow {
           try {
             const changes = groundMaltaCandidates(
               input.message,
-              groundProfileEvidence<ExtractedCandidate>(
-                input.message,
-                args.changes,
-              ),
+              groundedBackground(input.message, args.changes),
               Boolean(
                 scope.pathway_ids?.includes(maltaPathwayId) ||
                 currentOfferFields.some((field) => profile[field]),
